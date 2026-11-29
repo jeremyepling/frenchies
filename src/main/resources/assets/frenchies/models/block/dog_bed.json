@@ -1,0 +1,107 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/red_wool",
+    "fabric": "minecraft:block/red_wool",
+    "piping": "minecraft:block/red_terracotta",
+    "pillow": "minecraft:block/white_wool"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        1,
+        16
+      ],
+      "faces": {
+        "down": {
+          "texture": "#piping"
+        },
+        "up": {
+          "texture": "#piping"
+        },
+        "north": {
+          "texture": "#piping"
+        },
+        "south": {
+          "texture": "#piping"
+        },
+        "west": {
+          "texture": "#piping"
+        },
+        "east": {
+          "texture": "#piping"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        1,
+        1
+      ],
+      "to": [
+        15,
+        3,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#fabric"
+        },
+        "up": {
+          "texture": "#fabric"
+        },
+        "north": {
+          "texture": "#fabric"
+        },
+        "south": {
+          "texture": "#fabric"
+        },
+        "west": {
+          "texture": "#fabric"
+        },
+        "east": {
+          "texture": "#fabric"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        3,
+        2
+      ],
+      "to": [
+        13,
+        3.5,
+        6
+      ],
+      "faces": {
+        "down": {
+          "texture": "#pillow"
+        },
+        "up": {
+          "texture": "#pillow"
+        },
+        "north": {
+          "texture": "#pillow"
+        },
+        "south": {
+          "texture": "#pillow"
+        },
+        "west": {
+          "texture": "#pillow"
+        },
+        "east": {
+          "texture": "#pillow"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "B B",
+    "G G"
+  ],
+  "key": {
+    "B": "minecraft:bamboo",
+    "G": "minecraft:green_wool"
+  },
+  "result": {
+    "id": "frenchies:agility_weave",
+    "count": 1
+  }
+}

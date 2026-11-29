@@ -1,0 +1,118 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "lilac": "minecraft:block/purple_wool",
+    "gold": "minecraft:block/yellow_wool",
+    "particle": "minecraft:block/purple_wool"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 7],
+      "to": [16, 1, 9],
+      "faces": {
+        "north": {"texture": "#lilac", "uv": [0, 0, 16, 1]},
+        "south": {"texture": "#lilac", "uv": [0, 0, 16, 1]},
+        "east": {"texture": "#lilac", "uv": [0, 0, 2, 1]},
+        "west": {"texture": "#lilac", "uv": [0, 0, 2, 1]},
+        "up": {"texture": "#lilac", "uv": [0, 0, 16, 2]},
+        "down": {"texture": "#lilac", "uv": [0, 0, 16, 2]}
+      }
+    },
+    {
+      "from": [0, 1, 7],
+      "to": [0.5, 14, 9],
+      "faces": {
+        "north": {"texture": "#gold", "uv": [0, 0, 0.5, 13]},
+        "south": {"texture": "#gold", "uv": [0, 0, 0.5, 13]},
+        "east": {"texture": "#gold", "uv": [0, 0, 2, 13]},
+        "west": {"texture": "#gold", "uv": [0, 0, 2, 13]},
+        "up": {"texture": "#gold", "uv": [0, 0, 0.5, 2]},
+        "down": {"texture": "#gold", "uv": [0, 0, 0.5, 2]}
+      }
+    },
+    {
+      "from": [15.5, 1, 7],
+      "to": [16, 14, 9],
+      "faces": {
+        "north": {"texture": "#gold", "uv": [0, 0, 0.5, 13]},
+        "south": {"texture": "#gold", "uv": [0, 0, 0.5, 13]},
+        "east": {"texture": "#gold", "uv": [0, 0, 2, 13]},
+        "west": {"texture": "#gold", "uv": [0, 0, 2, 13]},
+        "up": {"texture": "#gold", "uv": [0, 0, 0.5, 2]},
+        "down": {"texture": "#gold", "uv": [0, 0, 0.5, 2]}
+      }
+    },
+    {
+      "from": [0, 14, 7],
+      "to": [0.5, 18, 9],
+      "faces": {
+        "north": {"texture": "#lilac", "uv": [0, 0, 0.5, 4]},
+        "south": {"texture": "#lilac", "uv": [0, 0, 0.5, 4]},
+        "east": {"texture": "#lilac", "uv": [0, 0, 2, 4]},
+        "west": {"texture": "#lilac", "uv": [0, 0, 2, 4]},
+        "up": {"texture": "#lilac", "uv": [0, 0, 0.5, 2]},
+        "down": {"texture": "#lilac", "uv": [0, 0, 0.5, 2]}
+      }
+    },
+    {
+      "from": [15.5, 14, 7],
+      "to": [16, 18, 9],
+      "faces": {
+        "north": {"texture": "#lilac", "uv": [0, 0, 0.5, 4]},
+        "south": {"texture": "#lilac", "uv": [0, 0, 0.5, 4]},
+        "east": {"texture": "#lilac", "uv": [0, 0, 2, 4]},
+        "west": {"texture": "#lilac", "uv": [0, 0, 2, 4]},
+        "up": {"texture": "#lilac", "uv": [0, 0, 0.5, 2]},
+        "down": {"texture": "#lilac", "uv": [0, 0, 0.5, 2]}
+      }
+    },
+    {
+      "from": [0, 18, 7],
+      "to": [3, 20, 9],
+      "faces": {
+        "north": {"texture": "#lilac", "uv": [0, 0, 3, 2]},
+        "south": {"texture": "#lilac", "uv": [0, 0, 3, 2]},
+        "east": {"texture": "#lilac", "uv": [0, 0, 2, 2]},
+        "west": {"texture": "#lilac", "uv": [0, 0, 2, 2]},
+        "up": {"texture": "#lilac", "uv": [0, 0, 3, 2]},
+        "down": {"texture": "#lilac", "uv": [0, 0, 3, 2]}
+      }
+    },
+    {
+      "from": [13, 18, 7],
+      "to": [16, 20, 9],
+      "faces": {
+        "north": {"texture": "#lilac", "uv": [0, 0, 3, 2]},
+        "south": {"texture": "#lilac", "uv": [0, 0, 3, 2]},
+        "east": {"texture": "#lilac", "uv": [0, 0, 2, 2]},
+        "west": {"texture": "#lilac", "uv": [0, 0, 2, 2]},
+        "up": {"texture": "#lilac", "uv": [0, 0, 3, 2]},
+        "down": {"texture": "#lilac", "uv": [0, 0, 3, 2]}
+      }
+    },
+    {
+      "from": [3, 18, 7],
+      "to": [13, 20, 9],
+      "faces": {
+        "north": {"texture": "#gold", "uv": [0, 0, 10, 2]},
+        "south": {"texture": "#gold", "uv": [0, 0, 10, 2]},
+        "east": {"texture": "#gold", "uv": [0, 0, 2, 2]},
+        "west": {"texture": "#gold", "uv": [0, 0, 2, 2]},
+        "up": {"texture": "#gold", "uv": [0, 0, 10, 2]},
+        "down": {"texture": "#gold", "uv": [0, 0, 10, 2]}
+      }
+    },
+    {
+      "from": [3, 20, 7],
+      "to": [13, 21, 9],
+      "faces": {
+        "north": {"texture": "#gold", "uv": [0, 0, 10, 1]},
+        "south": {"texture": "#gold", "uv": [0, 0, 10, 1]},
+        "east": {"texture": "#gold", "uv": [0, 0, 2, 1]},
+        "west": {"texture": "#gold", "uv": [0, 0, 2, 1]},
+        "up": {"texture": "#gold", "uv": [0, 0, 10, 2]},
+        "down": {"texture": "#gold", "uv": [0, 0, 10, 2]}
+      }
+    }
+  ]
+}

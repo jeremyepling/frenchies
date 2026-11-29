@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "frenchies:block/agility_ramp"
+    },
+    "facing=east": {
+      "model": "frenchies:block/agility_ramp",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "frenchies:block/agility_ramp",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "frenchies:block/agility_ramp",
+      "y": 270
+    }
+  }
+}

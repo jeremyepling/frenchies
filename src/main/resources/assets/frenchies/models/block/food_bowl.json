@@ -1,0 +1,267 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/spruce_planks",
+    "rim": "minecraft:block/spruce_planks",
+    "food": "minecraft:block/packed_mud",
+    "bits": "minecraft:block/brown_terracotta"
+  },
+  "elements": [
+    {
+      "from": [
+        4,
+        0,
+        4
+      ],
+      "to": [
+        12,
+        1,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        1,
+        4
+      ],
+      "to": [
+        12,
+        3,
+        5
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        1,
+        11
+      ],
+      "to": [
+        12,
+        3,
+        12
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        1,
+        5
+      ],
+      "to": [
+        5,
+        3,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        11,
+        1,
+        5
+      ],
+      "to": [
+        12,
+        3,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#rim"
+        },
+        "up": {
+          "texture": "#rim"
+        },
+        "north": {
+          "texture": "#rim"
+        },
+        "south": {
+          "texture": "#rim"
+        },
+        "west": {
+          "texture": "#rim"
+        },
+        "east": {
+          "texture": "#rim"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        1,
+        5
+      ],
+      "to": [
+        11,
+        1.8,
+        11
+      ],
+      "faces": {
+        "down": {
+          "texture": "#food"
+        },
+        "up": {
+          "texture": "#food"
+        },
+        "north": {
+          "texture": "#food"
+        },
+        "south": {
+          "texture": "#food"
+        },
+        "west": {
+          "texture": "#food"
+        },
+        "east": {
+          "texture": "#food"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        1.8,
+        6
+      ],
+      "to": [
+        8,
+        2.4,
+        8
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bits"
+        },
+        "up": {
+          "texture": "#bits"
+        },
+        "north": {
+          "texture": "#bits"
+        },
+        "south": {
+          "texture": "#bits"
+        },
+        "west": {
+          "texture": "#bits"
+        },
+        "east": {
+          "texture": "#bits"
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        1.8,
+        8
+      ],
+      "to": [
+        10.5,
+        2.3,
+        10
+      ],
+      "faces": {
+        "down": {
+          "texture": "#bits"
+        },
+        "up": {
+          "texture": "#bits"
+        },
+        "north": {
+          "texture": "#bits"
+        },
+        "south": {
+          "texture": "#bits"
+        },
+        "west": {
+          "texture": "#bits"
+        },
+        "east": {
+          "texture": "#bits"
+        }
+      }
+    }
+  ]
+}

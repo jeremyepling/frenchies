@@ -247,6 +247,15 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
             head.zRot += renderState.playPose == PlayPose.SLIME_NOTICE ? 0.23F : -0.15F;
             attention = 1;
         }
+        if (renderState.playPose == PlayPose.BOWL_DIP) {
+            float age = renderState.playPoseAge;
+            float dip = Math.clamp(age / 4F, 0F, 1F);
+            head.xRot = dip * (0.64F + 0.1F * Mth.sin(age * 0.85F));
+            head.y -= 0.7F * dip;
+        } else if (renderState.playPose == PlayPose.BASKET_WAIT) {
+            head.zRot += 0.20F;
+            head.xRot -= 0.14F;
+        }
         if (renderState.playPose == PlayPose.BUBBLE_WATCH && (renderState.isSleeping || renderState.isSitting)) {
             head.yRot += Mth.clamp(renderState.yRot, -25F, 25F) * Mth.DEG_TO_RAD;
             head.xRot -= 0.1F;

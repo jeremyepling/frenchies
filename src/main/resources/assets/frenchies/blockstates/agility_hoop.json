@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "frenchies:block/agility_hoop"
+    },
+    "facing=east": {
+      "model": "frenchies:block/agility_hoop",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "frenchies:block/agility_hoop",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "frenchies:block/agility_hoop",
+      "y": 270
+    }
+  }
+}

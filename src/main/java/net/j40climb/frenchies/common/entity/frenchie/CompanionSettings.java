@@ -32,6 +32,10 @@ public final class CompanionSettings {
                         sideSleeping=true
                         lavaReactions=true
                         stickRetrieval=true
+                        villageDoghouses=true
+                        toyBasketInteractions=true
+                        agilityEquipment=true
+                        tetherPost=true
                         """, StandardOpenOption.CREATE_NEW);
             }
             var loaded = new Properties();
@@ -61,4 +65,8 @@ public final class CompanionSettings {
     public static boolean sideSleeping() { return enabled("sideSleeping"); }
     public static boolean lavaReactions() { return enabled("lavaReactions"); }
     public static boolean stickRetrieval() { return enabled("stickRetrieval"); }
+    public static boolean villageDoghouses() { return enabled("villageDoghouses"); }
+    public static boolean toyBasketInteractions() { return enabled("toyBasketInteractions"); }
+    public static boolean agilityEquipment() { return enabled("agilityEquipment"); }
+    public static boolean tetherPost() { return enabled("tetherPost"); }
 }

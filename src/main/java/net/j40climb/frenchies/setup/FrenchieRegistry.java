@@ -1,7 +1,10 @@
 package net.j40climb.frenchies.setup;
 
 import net.j40climb.frenchies.Frenchies;
+import net.j40climb.frenchies.common.block.CompanionFurnitureBlock;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
+import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackElytraRecipe;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayBubbleEntity;
 import net.j40climb.frenchies.common.item.BubbleToyItem;
@@ -21,6 +24,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
@@ -29,6 +33,10 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -52,6 +60,20 @@ public final class FrenchieRegistry extends FrenchieRegistries {
                             Component.translatable("item.frenchies.frenchie_whistle.select"))))));
     public static final Supplier<SqueakyToyItem> SQUEAKY_TOY = item("squeaky_toy", SqueakyToyItem::new);
     public static final Supplier<BubbleToyItem> BUBBLE_TOY = item("bubble_toy", BubbleToyItem::new);
+    public static final Supplier<Block> DOG_BED = furniture("dog_bed", SoundType.WOOL, CompanionFurnitureBlock.BED);
+    public static final Supplier<Block> FOOD_BOWL = furniture("food_bowl", SoundType.WOOD, CompanionFurnitureBlock.BOWL);
+    public static final Supplier<Block> WATER_BOWL = furniture("water_bowl", SoundType.WOOD, CompanionFurnitureBlock.BOWL);
+    public static final Supplier<Block> TOY_BASKET = furniture("toy_basket", SoundType.WOOD, CompanionFurnitureBlock.BASKET);
+    public static final Supplier<Block> TETHER_POST = furniture("tether_post", SoundType.WOOD, CompanionFurnitureBlock.POST);
+    public static final Supplier<Block> AGILITY_HURDLE = obstacle("agility_hurdle", AgilityObstacleBlock.Kind.HURDLE);
+    public static final Supplier<Block> AGILITY_HOOP = obstacle("agility_hoop", AgilityObstacleBlock.Kind.HOOP);
+    public static final Supplier<Block> AGILITY_WEAVE = obstacle("agility_weave", AgilityObstacleBlock.Kind.WEAVE);
+    public static final Supplier<Block> AGILITY_RAMP = obstacle("agility_ramp", AgilityObstacleBlock.Kind.RAMP);
+    public static final Supplier<Block> AGILITY_TUNNEL = obstacle("agility_tunnel", AgilityObstacleBlock.Kind.TUNNEL);
+    public static final Supplier<AgilityBatonItem> AGILITY_BATON = item("agility_baton", AgilityBatonItem::new);
+    private static final List<Supplier<Block>> FURNITURE = List.of(
+            DOG_BED, FOOD_BOWL, WATER_BOWL, TOY_BASKET, TETHER_POST,
+            AGILITY_HURDLE, AGILITY_HOOP, AGILITY_WEAVE, AGILITY_RAMP, AGILITY_TUNNEL);
 
     public static final Supplier<EntityType<PlayBubbleEntity>> PLAY_BUBBLE = ENTITY_TYPES.register("play_bubble",
             () -> EntityType.Builder.of(PlayBubbleEntity::new, MobCategory.MISC)
@@ -89,14 +111,40 @@ public final class FrenchieRegistry extends FrenchieRegistries {
         return ITEMS.register(name, () -> factory.apply(new Item.Properties().setId(key)));
     }
 
+    private static Supplier<Block> furniture(String name, SoundType sound, VoxelShape shape) {
+        return blockWithItem(name, properties -> new CompanionFurnitureBlock(properties.sound(sound), shape));
+    }
+
+    private static Supplier<Block> obstacle(String name, AgilityObstacleBlock.Kind kind) {
+        return blockWithItem(name, properties -> new AgilityObstacleBlock(kind, properties.sound(SoundType.WOOD)));
+    }
+
+    private static Supplier<Block> blockWithItem(String name, Function<BlockBehaviour.Properties, Block> factory) {
+        var key = ResourceKey.create(Registries.BLOCK, id(name));
+        Supplier<Block> block = BLOCKS.register(name, () -> factory.apply(
+                BlockBehaviour.Properties.of().setId(key).strength(0.8F).noOcclusion()));
+        item(name, properties -> {
+            var blockItem = new BlockItem(block.get(), properties.useBlockDescriptionPrefix());
+            //? if fabric {
+            /*blockItem.registerBlocks(Item.BY_BLOCK, blockItem);
+            *///?}
+            return blockItem;
+        });
+        return block;
+    }
+
     public static void creativeItems(ResourceKey<CreativeModeTab> tab, Consumer<Item> add) {
         if (tab == CreativeModeTabs.SPAWN_EGGS) add.accept(FRENCHIE_SPAWN_EGG.get());
         if (tab == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             add.accept(FRENCHIE_WHISTLE.get());
             add.accept(SQUEAKY_TOY.get());
             add.accept(BUBBLE_TOY.get());
+            add.accept(AGILITY_BATON.get());
             add.accept(FRONT_PACK.get());
             add.accept(WINGED_FRONT_PACK.get());
+        }
+        if (tab == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            FURNITURE.forEach(block -> add.accept(block.get().asItem()));
         }
     }
 

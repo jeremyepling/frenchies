@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BCB",
+    "C C"
+  ],
+  "key": {
+    "B": "minecraft:blue_wool",
+    "C": "minecraft:cyan_wool"
+  },
+  "result": {
+    "id": "frenchies:agility_tunnel",
+    "count": 1
+  }
+}

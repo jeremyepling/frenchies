@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "frenchies:block/agility_hurdle"
+    },
+    "facing=east": {
+      "model": "frenchies:block/agility_hurdle",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "frenchies:block/agility_hurdle",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "frenchies:block/agility_hurdle",
+      "y": 270
+    }
+  }
+}
