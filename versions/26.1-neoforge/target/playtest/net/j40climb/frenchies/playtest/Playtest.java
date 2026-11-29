@@ -61,6 +61,7 @@ public final class Playtest {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
             case "adventureflight" -> AdventureOutfitPlaytest.flight(this, phase);
             case "adventurenether" -> AdventureOutfitPlaytest.nether(this, phase);
+            case "adventureend" -> AdventureOutfitPlaytest.end(this, phase);
             case "frontpack" -> FrontpackPlaytest.steps(this, phase);
             case "companions" -> CompanionIconsPlaytest.steps(this);
             case "delivery" -> DeliveryPlaytest.steps(this, phase);

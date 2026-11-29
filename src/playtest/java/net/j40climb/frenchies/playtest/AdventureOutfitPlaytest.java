@@ -70,6 +70,12 @@ final class AdventureOutfitPlaytest {
         visitNether(test, new int[1]);
     }
 
+    static void end(Playtest test, int phase) {
+        Playtest.require(phase == 1, "The End case runs in one client session");
+        test.server("Prepare a hidden observer in the disposable world", AdventureOutfitPlaytest::prepareObserver);
+        visitEnd(test, new int[1]);
+    }
+
     static void flight(Playtest test, int phase) {
         Playtest.require(phase == 1, "The adventure flight case runs in one client session");
         test.server("Use the front pack to pick up the fixture Frenchie", player -> {
@@ -367,7 +373,7 @@ final class AdventureOutfitPlaytest {
 
     private static void visitEnd(Playtest test, int[] dogId) {
         test.server("Stage the owner and Frenchie above the End island", player -> {
-            dog(player, dogId[0]).discard();
+            if (dogId[0] != 0) dog(player, dogId[0]).discard();
             ServerLevel level = player.level().getServer().getLevel(Level.END);
             Playtest.require(level != null, "Missing End dimension");
             teleport(player, level, END.south(2));
@@ -401,6 +407,7 @@ final class AdventureOutfitPlaytest {
             return dog != null && renderState(mc, dog).dragonDuckTime <= 0;
         });
         test.screenshot("end-astronaut-after-flyover");
+        portrait(test, dogId, AdventureOutfit.ASTRONAUT, "end-astronaut-pack-and-boots", new Vec3(1.6, 0.65, -1.5));
         restoreCamera(test);
     }
 
