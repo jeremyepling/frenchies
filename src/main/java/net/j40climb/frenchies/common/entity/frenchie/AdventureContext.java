@@ -41,7 +41,9 @@ final class AdventureContext {
 
         // Keep the outfit briefly after leaving the water, but give normal buoyancy back immediately.
         boolean deep = together && dog.distanceToSqr(owner) <= 24 * 24 && deepWater(owner, scubaUntil > now ? 1 : 2);
-        boolean canDive = deep && dog.isInWater() && !dog.isPassenger();
+        boolean fetching = dog.toyPlay().swimmingForToy();
+        boolean fetchDive = fetching && deepWater(dog, 1);
+        boolean canDive = !fetching && deep && dog.isInWater() && !dog.isPassenger();
         if (canDive) scubaUntil = now + 30;
         wantsDive = deep && !dog.isPassenger() && !dog.isOrderedToSit();
 
@@ -50,11 +52,11 @@ final class AdventureContext {
         if (flying) flightUntil = now + 50;
 
         AdventureOutfit outfit = CompanionSettings.automaticAdventureOutfits()
-                ? AdventureOutfit.select(scubaUntil > now && !dog.isPassenger(), flightUntil > now,
+                ? AdventureOutfit.select(fetching ? fetchDive : scubaUntil > now && !dog.isPassenger(), flightUntil > now,
                         dog.getVehicle() instanceof AbstractBoat, level.dimension() == Level.NETHER,
                         level.dimension() == Level.END, cave.active(), winter.active())
                 : AdventureOutfit.NONE;
-        dog.syncAdventure(outfit, flying, hot, CompanionSettings.miningHelmetDynamicLight());
+        dog.syncAdventure(outfit, flying, hot, CompanionSettings.miningHelmetDynamicLight(), fetching && !fetchDive);
 
     }
 

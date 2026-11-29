@@ -2,6 +2,7 @@ package net.j40climb.frenchies.common.entity.frenchie.play;
 
 import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieSwimNavigation;
 
 import java.util.EnumSet;
 import java.util.UUID;
@@ -9,6 +10,7 @@ import net.j40climb.frenchies.common.item.SqueakyToyItem;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -17,12 +19,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** A loose toy stays a normal pickup until a dog actually reaches it. Only the equipped stack is durable. */
 public class ToyPlayGoal extends Goal {
+    private static final double RETURN_RANGE_SQR = 24 * 24;
     private final FrenchieEntity dog;
     private final TreeStickSearch treeSticks;
     private final FetchAnticipation anticipation;
+    private final FrenchieSwimNavigation swim;
+    private boolean running;
+    private boolean steeringInWater;
     private ItemEntity thrown;
     private boolean fetchingStick;
     private long returnStickUntil;
@@ -39,6 +46,7 @@ public class ToyPlayGoal extends Goal {
 
     public ToyPlayGoal(FrenchieEntity dog) {
         this.dog = dog;
+        swim = new FrenchieSwimNavigation(dog);
         treeSticks = new TreeStickSearch(dog);
         anticipation = new FetchAnticipation(dog);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -53,6 +61,10 @@ public class ToyPlayGoal extends Goal {
         return carrying() || (!fetchingStick && liveThrow());
     }
 
+    public boolean pursuingNearbyOwner() {
+        return hasJob() && dog.getOwner() instanceof Player owner && dog.distanceToSqr(owner) < RETURN_RANGE_SQR;
+    }
+
     public boolean canAnticipate() {
         return anticipation.owner() != null;
     }
@@ -63,14 +75,14 @@ public class ToyPlayGoal extends Goal {
                 && dog.level().getGameTime() < fetchUntil;
     }
 
-    private boolean available() {
+    private boolean available(boolean allowWater) {
         return !dog.play().interruptedByOtherActivity() && dog.isAlive() && !dog.hasCompanionJob() && !dog.isOrderedToSit() && !dog.isPassenger()
                 && !dog.isFrenchieSleeping() && !dog.isInLove() && !dog.isOnFire() && dog.hurtTime == 0
-                && dog.getTarget() == null && !dog.isInWater();
+                && dog.getTarget() == null && !dog.isInLava() && (allowWater || !dog.isInWater());
     }
 
     public boolean fetch(ItemEntity toy) {
-        if (!available() || (liveThrow() && !fetchingStick) || !dog.getOffhandItem().isEmpty()) return false;
+        if (!available(true) || (liveThrow() && !fetchingStick) || !dog.getOffhandItem().isEmpty()) return false;
         treeSticks.clear();
         beginFetch(toy, false);
         return true;
@@ -97,7 +109,7 @@ public class ToyPlayGoal extends Goal {
     /** Returns true only when filling a new audience place. Dog squeaks can turn heads, never recruit. */
     public boolean hear(Entity source, boolean space) {
         long now = dog.level().getGameTime();
-        if (!available() || carrying() || liveThrow() || now < reactAgainAt) return false;
+        if (!available(false) || carrying() || liveThrow() || now < reactAgainAt) return false;
         boolean alreadyWatching = watching(source);
         if (audience && now < watchUntil && !alreadyWatching) return false;
         boolean recruit = source instanceof Player && space && source.getUUID().equals(lastPlayer)
@@ -125,7 +137,7 @@ public class ToyPlayGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!available()) {
+        if (!available(hasJob())) {
             thrown = null;
             clearAudience();
             clearAnticipation();
@@ -139,7 +151,7 @@ public class ToyPlayGoal extends Goal {
             if (stick != null) beginFetch(stick, true);
         }
         return thrown != null || ((carrying() || returningStick()) && dog.getOwner() instanceof Player p && p.isAlive() && !p.isSpectator()
-                && dog.distanceToSqr(p) < 24 * 24)
+                && dog.distanceToSqr(p) < RETURN_RANGE_SQR)
                 || (soundSource != null && soundSource.isAlive() && !soundSource.isRemoved()
                 && dog.distanceToSqr(soundSource) <= 12 * 12 && dog.level().getGameTime() < watchUntil);
     }
@@ -165,13 +177,27 @@ public class ToyPlayGoal extends Goal {
     }
 
     @Override
+    public void start() {
+        running = true;
+    }
+
+    public boolean swimmingForToy() {
+        return running && dog.isInWater() && hasJob();
+    }
+
+    public boolean steeringInWater() {
+        return swimmingForToy() && steeringInWater;
+    }
+
+    @Override
     public void tick() {
         if (thrown != null) {
-            if (fetchingStick && !treeSticks.availableStick(thrown)) {
+            if (!liveThrow() || fetchingStick && !treeSticks.availableStick(thrown)) {
                 stop();
                 return;
             }
-            if (dog.distanceToSqr(thrown) < 2.25 && thrown.onGround() && dog.hasLineOfSight(thrown)
+            BlockPos water = fetchingStick ? null : waterAt(thrown);
+            if (dog.distanceToSqr(thrown) < 2.25 && (thrown.onGround() || water != null) && dog.hasLineOfSight(thrown)
                     && dog.getOffhandItem().isEmpty()) {
                 ItemStack stack = thrown.getItem();
                 dog.setItemSlot(EquipmentSlot.OFFHAND, stack.split(1));
@@ -184,13 +210,20 @@ public class ToyPlayGoal extends Goal {
                     offerStickAgain = 0;
                 }
                 thrown = null;
+                resetSwim();
                 pathTicks = 0;
             } else {
-                approach(thrown, fetchingStick ? 1.15 : 1.35);
+                approach(thrown, fetchingStick ? 1.15 : 1.35, water);
             }
         } else if ((carrying() || returningStick()) && dog.getOwner() instanceof Player owner) {
-            if (dog.distanceToSqr(owner) > 3.2) approach(owner, carrying() ? 1.25 : 1.15);
-            else dog.getNavigation().stop();
+            BlockPos water = carrying() ? waterAt(owner) : null;
+            // Finish climbing onto a reachable bank even when the owner's feet are already in reach.
+            if (dog.distanceToSqr(owner) > 3.2 || carrying() && dog.isInWater() && water == null) {
+                approach(owner, carrying() ? 1.25 : 1.15, water);
+            } else {
+                resetSwim();
+                dog.getNavigation().stop();
+            }
             dog.getLookControl().setLookAt(owner, 20, 20);
             if (dog.getOffhandItem().is(Items.STICK)) {
                 if (dog.distanceToSqr(owner) <= 3.2 && dog.hasLineOfSight(owner)) offerStick(owner);
@@ -230,16 +263,56 @@ public class ToyPlayGoal extends Goal {
         restFromStickReturn(dog.level().getGameTime());
     }
 
-    private void approach(Entity target, double speed) {
+    private static @Nullable BlockPos waterAt(Entity target) {
+        BlockPos feet = target.blockPosition();
+        if (target.level().getFluidState(feet).is(FluidTags.WATER)) return feet;
+        // An item can bob just above its water cell. A dry player's feet belong to the shore.
+        if (target instanceof ItemEntity && target.getY() - feet.getY() < 0.25
+                && target.level().getFluidState(feet.below()).is(FluidTags.WATER)) return feet.below();
+        return null;
+    }
+
+    private void resetSwim() {
+        steeringInWater = false;
+        swim.reset();
+    }
+
+    private void approach(Entity target, double speed, @Nullable BlockPos water) {
         dog.getLookControl().setLookAt(target, 30, 25);
+        if (water != null && dog.isInWater() && (steeringInWater
+                || dog.level().getFluidState(dog.blockPosition()).is(FluidTags.WATER)
+                || dog.getNavigation().isDone())) {
+            if (!steeringInWater) {
+                dog.getNavigation().stop();
+                dog.setSpeed(0);
+                steeringInWater = true;
+            }
+            swim.swimTo(water);
+            return;
+        }
+        if (steeringInWater) {
+            resetSwim();
+            pathTicks = 0;
+        }
         if (pathTicks-- <= 0) {
-            dog.getNavigation().moveTo(target.getX(), target.getY(), target.getZ(), speed);
+            if (water == null) {
+                dog.getNavigation().moveTo(target.getX(), target.getY(), target.getZ(), speed);
+            } else {
+                var route = dog.getNavigation().createPath(water, 0);
+                if (route == null || !route.canReach()) {
+                    var entry = swim.findShorePath(true);
+                    if (entry != null && entry.canReach()) route = entry;
+                }
+                dog.getNavigation().moveTo(route, speed);
+            }
             pathTicks = 7;
         }
     }
 
     @Override
     public void stop() {
+        running = false;
+        resetSwim();
         dog.getNavigation().stop();
         clearAudience();
         clearAnticipation();
