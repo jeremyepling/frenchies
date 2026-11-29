@@ -91,6 +91,7 @@ public record CompanionTests(
         registerPlayTest(yard, "play_belly_rub", 200, TrickBellyTests::belly);
         registerPlayTest(yard, "play_whistle_interruptions", 400, PlayInterruptionGameTests::whistleDuringPlay);
         registerPlayTest(yard, "companion_fetch", 550, CompanionTravelTests::fetch);
+        registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);
         registerStructureTest(defaultEnv, "companion_captain", yard, 550, CompanionTravelTests::captain);
         registerPlayTest(yard, "companion_audience", 550, CompanionPlayTests::audience);
         registerPlayTest(yard, "frenchie_warning_sight", 160, FrenchieAwarenessGameTests::warningSight);

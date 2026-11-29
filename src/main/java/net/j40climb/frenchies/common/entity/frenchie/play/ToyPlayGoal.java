@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 public class ToyPlayGoal extends Goal {
     private final FrenchieEntity dog;
     private final TreeStickSearch treeSticks;
+    private final FetchAnticipation anticipation;
     private ItemEntity thrown;
     private boolean fetchingStick;
     private long returnStickUntil;
@@ -39,6 +40,7 @@ public class ToyPlayGoal extends Goal {
     public ToyPlayGoal(FrenchieEntity dog) {
         this.dog = dog;
         treeSticks = new TreeStickSearch(dog);
+        anticipation = new FetchAnticipation(dog);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
 
@@ -49,6 +51,10 @@ public class ToyPlayGoal extends Goal {
     public boolean hasJob() {
         // Significant reactions and commands may preempt a spontaneous stick fetch.
         return carrying() || (!fetchingStick && liveThrow());
+    }
+
+    public boolean canAnticipate() {
+        return anticipation.owner() != null;
     }
 
     private boolean liveThrow() {
@@ -75,6 +81,7 @@ public class ToyPlayGoal extends Goal {
     }
 
     private void beginFetch(ItemEntity toy, boolean stick) {
+        clearAnticipation();
         fetchingStick = stick;
         thrown = toy;
         fetchUntil = dog.level().getGameTime() + 240;
@@ -112,14 +119,21 @@ public class ToyPlayGoal extends Goal {
         audience = false;
     }
 
+    void clearAnticipation() {
+        anticipation.clear();
+    }
+
     @Override
     public boolean canUse() {
         if (!available()) {
             thrown = null;
             clearAudience();
+            clearAnticipation();
             return false;
         }
         if (!liveThrow()) thrown = null;
+        if (thrown == null && canAnticipate()) return true;
+        clearAnticipation();
         if (thrown == null && !carrying()) {
             ItemEntity stick = treeSticks.find();
             if (stick != null) beginFetch(stick, true);
@@ -172,10 +186,10 @@ public class ToyPlayGoal extends Goal {
                 thrown = null;
                 pathTicks = 0;
             } else {
-                approach(thrown);
+                approach(thrown, fetchingStick ? 1.15 : 1.35);
             }
         } else if ((carrying() || returningStick()) && dog.getOwner() instanceof Player owner) {
-            if (dog.distanceToSqr(owner) > 3.2) approach(owner);
+            if (dog.distanceToSqr(owner) > 3.2) approach(owner, carrying() ? 1.25 : 1.15);
             else dog.getNavigation().stop();
             dog.getLookControl().setLookAt(owner, 20, 20);
             if (dog.getOffhandItem().is(Items.STICK)) {
@@ -184,17 +198,23 @@ public class ToyPlayGoal extends Goal {
                 squeaked = true;
                 SqueakyToyItem.squeak((ServerLevel) dog.level(), dog);
             }
-        } else if (soundSource != null) {
-            dog.getLookControl().setLookAt(soundSource, 25, 22);
-            if (audience && dog.distanceToSqr(soundSource) > 14 && pathTicks-- <= 0) {
-                // Stop outside the player's space and spread dogs around the source.
-                double angle = dog.getUUID().hashCode() * 2.399963;
-                Vec3 spot = soundSource.position().add(Math.cos(angle) * 2.8, 0, Math.sin(angle) * 2.8);
-                dog.getNavigation().moveTo(spot.x, spot.y, spot.z, 1.0);
-                pathTicks = 12;
-            } else if (dog.distanceToSqr(soundSource) <= 14) {
-                dog.getNavigation().stop();
-            }
+        } else {
+            Player owner = anticipation.owner();
+            if (owner != null) anticipation.tick(owner);
+            else if (soundSource != null) watchSound();
+        }
+    }
+
+    private void watchSound() {
+        dog.getLookControl().setLookAt(soundSource, 25, 22);
+        if (audience && dog.distanceToSqr(soundSource) > 14 && pathTicks-- <= 0) {
+            // Stop outside the player's space and spread dogs around the source.
+            double angle = dog.getUUID().hashCode() * 2.399963;
+            Vec3 spot = soundSource.position().add(Math.cos(angle) * 2.8, 0, Math.sin(angle) * 2.8);
+            dog.getNavigation().moveTo(spot.x, spot.y, spot.z, 1.0);
+            pathTicks = 12;
+        } else if (dog.distanceToSqr(soundSource) <= 14) {
+            dog.getNavigation().stop();
         }
     }
 
@@ -210,10 +230,10 @@ public class ToyPlayGoal extends Goal {
         restFromStickReturn(dog.level().getGameTime());
     }
 
-    private void approach(Entity target) {
+    private void approach(Entity target, double speed) {
         dog.getLookControl().setLookAt(target, 30, 25);
         if (pathTicks-- <= 0) {
-            dog.getNavigation().moveTo(target.getX(), target.getY(), target.getZ(), 1.15);
+            dog.getNavigation().moveTo(target.getX(), target.getY(), target.getZ(), speed);
             pathTicks = 7;
         }
     }
@@ -222,6 +242,7 @@ public class ToyPlayGoal extends Goal {
     public void stop() {
         dog.getNavigation().stop();
         clearAudience();
+        clearAnticipation();
         treeSticks.clear();
         thrown = null;
         fetchingStick = false;

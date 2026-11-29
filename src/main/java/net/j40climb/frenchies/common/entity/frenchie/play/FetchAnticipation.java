@@ -1,0 +1,190 @@
+package net.j40climb.frenchies.common.entity.frenchie.play;
+
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+/** Runs inside the toy goal, so a throw can take over immediately. */
+final class FetchAnticipation {
+    private static final double RADIUS = 2.5;
+    private static final double STEP = 0.58;
+    private static final double TURN = Math.PI * 2;
+    private static final int ORBIT_LIMIT = 100;
+    private static final int LINE_UP_LIMIT = 70;
+
+    private enum Phase { ORBIT, REAR, PAUSE, LINE_UP, READY }
+
+    private final FrenchieEntity dog;
+    private Phase phase;
+    private long phaseStart;
+    private long nextPant;
+    private double orbitProgress;
+    private double lastAngle;
+    private int direction;
+    private int rears;
+
+    FetchAnticipation(FrenchieEntity dog) {
+        this.dog = dog;
+    }
+
+    @Nullable Player owner() {
+        if (!(dog.getOwner() instanceof Player owner) || !owner.isAlive() || owner.isSpectator()
+                || owner.isPassenger() || !owner.onGround() || owner.isInWater()
+                || dog.distanceToSqr(owner) > 8 * 8 || !dog.getOffhandItem().isEmpty()
+                || !holdsToy(owner) || !dog.canPlay() || !dog.hasLineOfSight(owner)) return null;
+        return owner;
+    }
+
+    private static boolean holdsToy(Player owner) {
+        var toy = FrenchieRegistry.SQUEAKY_TOY.get();
+        return owner.getMainHandItem().is(toy) || owner.getOffhandItem().is(toy);
+    }
+
+    void tick(Player owner) {
+        long now = dog.level().getGameTime();
+        if (phase == null) {
+            if (dog.celebrationBow(0F) > 0F) return;
+            dog.getNavigation().stop();
+            dog.perkToyEars();
+            orbitProgress = 0;
+            rears = 0;
+            lastAngle = bearing(owner);
+            direction = dog.getRandom().nextBoolean() ? 1 : -1;
+            nextPant = now + 4;
+            stage(Phase.ORBIT, now);
+        }
+        if (dog.distanceToSqr(owner) <= 16 && now >= nextPant) {
+            var pant = dog.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
+                    .getOrThrow(WolfSoundVariants.CLASSIC).value().adultSounds().pantSound().value();
+            dog.level().playSound(null, dog.getX(), dog.getY(), dog.getZ(), pant, SoundSource.NEUTRAL, 0.35F, 1.22F);
+            nextPant = now + 48 + dog.getRandom().nextInt(17);
+        }
+        dog.getLookControl().setLookAt(owner, 35, 30);
+        long elapsed = now - phaseStart;
+        switch (phase) {
+            case ORBIT -> orbit(owner, now, elapsed);
+            case REAR -> {
+                face(owner);
+                if (elapsed >= PlayPose.FETCH_REAR_TICKS) stage(rears == 1 ? Phase.PAUSE : Phase.LINE_UP, now);
+            }
+            case PAUSE -> {
+                face(owner);
+                if (elapsed >= 7) rear(owner, now);
+            }
+            case LINE_UP -> lineUp(owner, now, elapsed);
+            case READY -> {
+                Vec3 front = front(owner);
+                if (dog.tickCount % 4 == 0 && dog.distanceToSqr(front) > 0.9 * 0.9
+                        && moveTowardFront(owner, front, 1.05)) {
+                    stage(Phase.LINE_UP, now);
+                } else {
+                    face(owner);
+                }
+            }
+        }
+    }
+
+    private void orbit(Player owner, long now, long elapsed) {
+        if (!dog.onGround()) return;
+        double angle = bearing(owner);
+        double distance = dog.distanceToSqr(owner);
+        if (distance < 3.3 * 3.3) orbitProgress += direction * angleDelta(angle - lastAngle);
+        lastAngle = angle;
+        if (orbitProgress >= TURN || elapsed >= ORBIT_LIMIT) {
+            rear(owner, now);
+        } else if (distance >= 3.3 * 3.3) {
+            if (!runTo(ringSpot(owner, angle), 1.3)) rear(owner, now);
+        } else if (!runTo(ringSpot(owner, angle + direction * STEP), 1.45)) {
+            if (orbitProgress > STEP || !runTo(ringSpot(owner, angle - direction * STEP), 1.45)) rear(owner, now);
+            else direction = -direction;
+        }
+    }
+
+    private void rear(Player owner, long now) {
+        if (dog.onGround() && dog.distanceToSqr(owner) <= 3.5 * 3.5
+                && PlaySafety.clearGroundSegment(dog, dog.position(), dog.position())) {
+            stopMoving();
+            face(owner);
+            dog.setDeltaMovement(0, 0.22, 0);
+            ++rears;
+            stage(Phase.REAR, now);
+        } else {
+            stage(Phase.LINE_UP, now);
+        }
+    }
+
+    private void lineUp(Player owner, long now, long elapsed) {
+        if (!dog.onGround()) return;
+        Vec3 front = front(owner);
+        if (dog.distanceToSqr(front) <= 0.45 * 0.45 || elapsed >= LINE_UP_LIMIT
+                || !moveTowardFront(owner, front, 1.2)) {
+            stopMoving();
+            face(owner);
+            stage(Phase.READY, now);
+        }
+    }
+
+    private boolean moveTowardFront(Player owner, Vec3 front, double speed) {
+        double angle = bearing(owner);
+        double facing = Math.atan2(front.z - owner.getZ(), front.x - owner.getX());
+        double remaining = angleDelta(facing - angle);
+        // Follow the ring when the dog would have to cross the owner's feet.
+        Vec3 next = Math.abs(remaining) <= STEP ? front : ringSpot(owner, angle + Math.copySign(STEP, remaining));
+        return runTo(next, speed);
+    }
+
+    private Vec3 front(Player owner) {
+        Vec3 facing = Vec3.directionFromRotation(0, owner.getYRot());
+        return new Vec3(owner.getX() + facing.x * RADIUS, dog.getY(), owner.getZ() + facing.z * RADIUS);
+    }
+
+    private double bearing(Player owner) {
+        return Math.atan2(dog.getZ() - owner.getZ(), dog.getX() - owner.getX());
+    }
+
+    private static double angleDelta(double angle) {
+        return Math.atan2(Math.sin(angle), Math.cos(angle));
+    }
+
+    private Vec3 ringSpot(Player owner, double angle) {
+        return new Vec3(owner.getX() + RADIUS * Math.cos(angle), dog.getY(), owner.getZ() + RADIUS * Math.sin(angle));
+    }
+
+    private boolean runTo(Vec3 target, double speed) {
+        if (!dog.onGround() || !PlaySafety.clearGroundSegment(dog, dog.position(), target)) return false;
+        dog.getMoveControl().setWantedPosition(target.x, target.y, target.z, speed);
+        return true;
+    }
+
+    private void face(Player owner) {
+        dog.lookAt(owner, 45, 35);
+        dog.setYBodyRot(dog.getYRot());
+        dog.setYHeadRot(dog.getYRot());
+    }
+
+    private void stage(Phase next, long now) {
+        phase = next;
+        phaseStart = now;
+        dog.setPlayPose(switch (next) {
+            case REAR -> PlayPose.FETCH_REAR;
+            case READY -> PlayPose.FETCH_READY;
+            default -> PlayPose.FETCH_RUN;
+        });
+    }
+
+    private void stopMoving() {
+        dog.getMoveControl().setWantedPosition(dog.getX(), dog.getY(), dog.getZ(), 0);
+        dog.setDeltaMovement(0, dog.getDeltaMovement().y, 0);
+    }
+
+    void clear() {
+        if (phase == null) return;
+        phase = null;
+        if (dog.playPose().isFetchAnticipation()) dog.setPlayPose(PlayPose.NONE);
+    }
+}

@@ -124,6 +124,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.bellyStage = entity.bellyStage();
         reusedState.bellyAge = entity.level().getGameTime() - entity.bellyStageStart() + partialTick;
         reusedState.playPose = entity.playPose();
+        reusedState.playPoseAge = entity.playPoseAge(partialTick);
         reusedState.dangerReaction = entity.dangerReaction();
         reusedState.dangerAge = entity.dangerReactionAge(partialTick);
         reusedState.weatherStage = entity.weatherStage();

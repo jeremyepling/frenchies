@@ -159,6 +159,7 @@ public class FrenchieEntity extends TamableAnimal {
     private static final EntityDataAccessor<Long> CELEBRATION_UNTIL = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.LONG);
     private static final int CELEBRATION_TICKS = 16;
     private static final EntityDataAccessor<Byte> PLAY_POSE = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Long> PLAY_POSE_START = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Integer> DIG_STAGE = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> DIG_STAGE_START = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> HAS_TOY_STICK = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BOOLEAN);
@@ -168,7 +169,15 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public void setPlayPose(PlayPose pose) {
-        entityData.set(PLAY_POSE, (byte) pose.ordinal());
+        byte id = (byte) pose.ordinal();
+        if (entityData.get(PLAY_POSE) != id) {
+            entityData.set(PLAY_POSE_START, level().getGameTime());
+            entityData.set(PLAY_POSE, id);
+        }
+    }
+
+    public float playPoseAge(float partialTick) {
+        return level().getGameTime() - entityData.get(PLAY_POSE_START) + partialTick;
     }
 
     public BubblePlayGoal bubblePlay() {
@@ -295,8 +304,8 @@ public class FrenchieEntity extends TamableAnimal {
         this.goalSelector.addGoal(3, new TemptGoal(this, 1.25, Ingredient.of(Items.GLOW_BERRIES), false) {
             @Override
             public boolean canUse() {
-                // A treat still in the thrower's other hand should not strand the toy on the ground.
-                return !hasToyJob() && super.canUse();
+                // The owner can show or throw the toy while holding a treat in the other hand.
+                return !hasToyJob() && !play.toy().canAnticipate() && super.canUse();
             }
         });
         this.goalSelector.addGoal(4, new AdventureFollowGoal(this));
@@ -388,6 +397,7 @@ public class FrenchieEntity extends TamableAnimal {
         builder.define(WEATHER_START, 0L);
         builder.define(SNOW_LAYER, (byte) 0);
         builder.define(PLAY_POSE, (byte) PlayPose.NONE.ordinal());
+        builder.define(PLAY_POSE_START, 0L);
         builder.define(DIG_STAGE, PlayStages.Digging.NONE);
         builder.define(DIG_STAGE_START, 0L);
         builder.define(HAS_TOY_STICK, false);

@@ -34,6 +34,8 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     private final ModelPart root;
     private final ModelPart body;
     private final ModelPart head;
+    private final ModelPart tongue;
+    private final ModelPart openMouth;
     private final ModelPart[] feet;
 
     public FrenchieModel(ModelPart root) {
@@ -41,6 +43,8 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         this.root = root.getChild("root");
         this.body = this.root.getChild("body");
         this.head = this.body.getChild("head");
+        this.tongue = head.getChild("tongue");
+        this.openMouth = head.getChild("open_mouth");
         this.feet = new ModelPart[]{body.getChild("leg_front_left"), body.getChild("leg_front_right"),
                 body.getChild("leg_back_left"), body.getChild("leg_back_right")};
 
@@ -77,6 +81,10 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
                 .texOffs(1, 24).addBox(0.0F, -2.8377F, 2.9087F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.2618F));
 
         FrenchieTravelGesture.addTongue(head);
+        // Use the dark muzzle colors already present in both coat textures.
+        head.addOrReplaceChild("open_mouth", CubeListBuilder.create().texOffs(48, 3)
+                        .addBox(-1.65F, -0.2F, -1.3F, 3.3F, 0.85F, 1.3F),
+                PartPose.offset(0.017F, 2.55F, -4.04F));
 
         PartDefinition chest = body.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(1, 1).addBox(-3.5F, -4.25F, -5.5F, 7.0F, 7.0F, 11.0F, new CubeDeformation(0.0F)), PartPose.offset(0.5F, 1.25F, 1.5F));
 
@@ -96,7 +104,8 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     @Override
     public void setupAnim(FrenchieRenderState renderState) {
         super.setupAnim(renderState);
-        head.getChild("tongue").visible = renderState.captain;
+        tongue.visible = renderState.captain;
+        openMouth.visible = false;
         if (renderState.outfit == AdventureOutfit.CAPTAIN) head.zScale = 1.4F;
 
         if (renderState.dangerReaction != DangerReaction.NONE) {
@@ -139,6 +148,12 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         }
         if (renderState.weatherStage != PlayStages.Weather.NONE) {
             applyWeatherPlay(renderState);
+            return;
+        }
+        if (renderState.playPose.isFetchAnticipation() && !renderState.isSleeping
+                && !renderState.isSitting && !renderState.isSwimming && !renderState.captain) {
+            applyFetchAnticipation(renderState);
+            applyAdventurePose(renderState);
             return;
         }
 
@@ -259,6 +274,48 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
                 feet[1].xRot -= 0.39F * duck;
             }
         }
+    }
+
+    private void applyFetchAnticipation(FrenchieRenderState state) {
+        applyHeadRotation(state.yRot, state.xRot);
+        if (state.playPose == PlayPose.FETCH_RUN) {
+            walkingAnimation.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 3F, 2.5F);
+        } else if (state.playPose == PlayPose.FETCH_REAR) {
+            float progress = Mth.clamp(state.playPoseAge / PlayPose.FETCH_REAR_TICKS, 0F, 1F);
+            float lift = Mth.sin(Mth.PI * progress);
+            float pitch = -0.94F * lift;
+            // Rotate around the hind leg joints so the forepaws come up together.
+            body.xRot = pitch;
+            body.y += 3F * (1F - Mth.cos(pitch)) + 5F * Mth.sin(pitch);
+            body.z += 5F * (1F - Mth.cos(pitch)) - 3F * Mth.sin(pitch);
+            feet[0].xRot += 0.57F * lift;
+            feet[1].xRot += 0.76F * lift;
+            feet[2].xRot -= pitch;
+            feet[3].xRot -= pitch;
+            head.xRot -= 0.38F * pitch;
+        } else {
+            // One small weight shift every few seconds, with the forepaws and gaze held steady.
+            float cycle = Math.max(0F, state.playPoseAge) % 76F;
+            float scoot = Mth.sin(Mth.PI * Mth.clamp((cycle - 36F) / 15F, 0F, 1F));
+            float side = ((int) (state.playPoseAge / 76F) & 1) == 0 ? 1F : -1F;
+            body.x += 0.65F * scoot * side;
+            body.y += 0.4F * scoot;
+            head.x -= body.x;
+            feet[0].x -= body.x;
+            feet[1].x -= body.x;
+            feet[0].y -= 0.4F * scoot;
+            feet[1].y -= 0.4F * scoot;
+            feet[2].z += 0.47F * scoot * side;
+            feet[3].z -= 0.47F * scoot * side;
+        }
+        float pant = 0.5F + 0.5F * Mth.sin(state.ageInTicks * 0.9F);
+        openMouth.visible = true;
+        openMouth.xRot = 0.10F + 0.17F * pant;
+        tongue.visible = true;
+        tongue.y += 0.27F + 0.17F * pant;
+        tongue.xRot += 0.12F * pant;
+        head.getChild("earL").zRot -= 0.15F;
+        head.getChild("earR").zRot += 0.15F;
     }
 
     void translateToHead(PoseStack pose) {

@@ -2,6 +2,7 @@ package net.j40climb.frenchies.playtest;
 
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -22,15 +23,25 @@ import java.nio.file.Files;
 
 @EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 public final class CompanionClient {
-    private enum Step { WAIT, TIP, THROW, FETCH, TAKE, CELEBRATE }
+    private enum Step { WAIT, TIP, ANTICIPATE, THROW, FETCH, TAKE, CELEBRATE }
     private static Step step = Step.WAIT;
     private static int frames;
+    private static PlayPose lastPose;
+    private static int rearCount;
+    private static int poseTicks;
+    private static boolean capturedRun;
 
     @SubscribeEvent
     public static void message(ClientChatReceivedEvent.System event) {
         switch (event.getMessage().getString()) {
             case "FF fixture tip" -> step = Step.TIP;
-            case "FF fixture throw" -> step = Step.THROW;
+            case "FF fixture throw" -> {
+                step = Step.ANTICIPATE;
+                lastPose = PlayPose.NONE;
+                rearCount = 0;
+                poseTicks = 0;
+                capturedRun = false;
+            }
             case "FF fixture fetch" -> step = Step.FETCH;
             default -> { return; }
         }
@@ -44,8 +55,8 @@ public final class CompanionClient {
         if (step == Step.WAIT || mc.level == null || mc.screen != null || mc.player == null || mc.gameMode == null) return;
         if (step == Step.THROW) {
             if (!mc.player.getMainHandItem().is(FrenchieRegistry.SQUEAKY_TOY.get())) return;
-            mc.player.setYRot(100);
-            mc.player.setXRot(35);
+            mc.player.setYRot(90);
+            mc.player.setXRot(15);
             if (++frames < 6) return;
             // Send the same crouch, item use and release packets as a player, in order,
             // even while the other client's window has focus.
@@ -57,12 +68,16 @@ public final class CompanionClient {
             return;
         }
         var id = switch (step) {
-            case FETCH, TAKE, CELEBRATE -> CompanionServer.RETRIEVER;
+            case ANTICIPATE, FETCH, TAKE, CELEBRATE -> CompanionServer.RETRIEVER;
             default -> DeliveryMultiplayerServer.DOG;
         };
         var target = mc.level.getEntity(id);
         if (!(target instanceof FrenchieEntity dog)) return;
         mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
+        if (step == Step.ANTICIPATE) {
+            observeAnticipation(mc, dog);
+            return;
+        }
         if (++frames < 7) return;
         switch (step) {
             case TIP -> {
@@ -72,11 +87,7 @@ public final class CompanionClient {
             }
             case FETCH -> {
                 if (!dog.getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get()) || mc.player.distanceToSqr(dog) > 8) return;
-                //? if <26.3 {
-                Screenshot.grab(mc.gameDirectory, "toy.png", mc.getMainRenderTarget(), 1, ignored -> {});
-                //?} else {
-                /*Screenshot.grab(mc.gameDirectory, "toy.png", mc.gameRenderer.mainRenderTarget(), 1, ignored -> {});
-                *///?}
+                capture(mc, "toy");
                 step = Step.TAKE;
                 return;
             }
@@ -88,13 +99,42 @@ public final class CompanionClient {
             }
             case CELEBRATE -> {
                 if (dog.celebrationBow(0f) < 0.65F || !dog.onGround()) return;
-                //? if <26.3 {
-                Screenshot.grab(mc.gameDirectory, "fetch-celebration.png", mc.getMainRenderTarget(), 1, ignored -> {});
-                //?} else {
-                /*Screenshot.grab(mc.gameDirectory, "fetch-celebration.png", mc.gameRenderer.mainRenderTarget(), 1, ignored -> {});
-                *///?}
+                capture(mc, "fetch-celebration");
             }
         }
         step = Step.WAIT;
+    }
+
+    private static void observeAnticipation(Minecraft mc, FrenchieEntity dog) {
+        PlayPose pose = dog.playPose();
+        if (pose != lastPose) {
+            lastPose = pose;
+            poseTicks = 0;
+            if (pose == PlayPose.FETCH_REAR) rearCount++;
+        }
+        // Wait for the new pose to reach the framebuffer before capturing it.
+        if (++poseTicks != 3) return;
+        switch (pose) {
+            case FETCH_RUN -> {
+                if (!capturedRun) capture(mc, "fetch-run");
+                capturedRun = true;
+            }
+            case FETCH_REAR -> capture(mc, "fetch-rear-" + rearCount);
+            case FETCH_READY -> {
+                if (rearCount != 2) return;
+                capture(mc, "fetch-ready");
+                frames = 0;
+                step = Step.THROW;
+            }
+            default -> {}
+        }
+    }
+
+    private static void capture(Minecraft mc, String name) {
+        //? if <26.3 {
+        Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), 1, ignored -> {});
+        //?} else {
+        /*Screenshot.grab(mc.gameDirectory, name + ".png", mc.gameRenderer.mainRenderTarget(), 1, ignored -> {});
+        *///?}
     }
 }

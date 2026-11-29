@@ -25,7 +25,7 @@ final class CompanionServer {
 
     static final UUID CAPTAIN = UUID.fromString("6ead329d-1399-4e5b-a646-d01716fccfdc");
     static final UUID RETRIEVER = UUID.fromString("eadfad9e-2071-47fd-95c9-86405af347d1");
-    private enum Stage { CAPTAIN, FETCH, FINISH, PICKUP, GLIDE }
+    private enum Stage { CAPTAIN, FETCH, RETURN, FINISH, PICKUP, GLIDE }
     private static Stage stage = Stage.CAPTAIN;
 
     static boolean finished(ServerPlayer owner, ServerPlayer visitor, Path root) {
@@ -35,9 +35,9 @@ final class CompanionServer {
             case CAPTAIN -> {
                 if (!CaptainCourse.finished(owner, visitor)) return false;
                 visitor.stopRiding();
-                var start = new BlockPos(9, 200, -2);
-                spawn(visitor, start, RETRIEVER);
-                visitor.teleportTo(level, start.getX() + 2.8, start.getY(), start.getZ() + 1.3, Set.of(), 100, 35, true);
+                var start = new BlockPos(15, 200, 0);
+                spawn(visitor, start, RETRIEVER).standUp();
+                visitor.teleportTo(level, start.getX() + 2.8, start.getY(), start.getZ() + 0.5, Set.of(), 90, 15, true);
                 visitor.getInventory().setItem(8, visitor.getMainHandItem().copyAndClear());
                 var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
                 toy.set(DataComponents.CUSTOM_NAME, Component.literal("The pocket squeaker"));
@@ -49,14 +49,21 @@ final class CompanionServer {
                 var dog = (FrenchieEntity) level.getEntity(RETRIEVER);
                 if (!dog.getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get())) return false;
                 require(visitor.getMainHandItem().isEmpty(), "Throw duplicated the toy");
-                visitor.teleportTo(level, dog.getX() + 1.85, dog.getY(), dog.getZ() + 0.85, Set.of(), 110, 25, true);
+                require(dog.distanceToSqr(visitor) > 2.5 * 2.5, "Fixture throw was too short to test the return");
+                stage = Stage.RETURN;
+            }
+            case RETURN -> {
+                var dog = (FrenchieEntity) level.getEntity(RETRIEVER);
+                if (dog.distanceToSqr(visitor) > 1.8 * 1.8) return false;
                 visitor.sendSystemMessage(Component.literal("FF fixture fetch"));
                 stage = Stage.FINISH;
             }
             case FINISH -> {
                 var dog = (FrenchieEntity) level.getEntity(RETRIEVER);
                 if (!dog.getOffhandItem().isEmpty() || !frameExists(root, "fetch-celebration")) return false;
-                require(frameExists(root, "courier-arrival") && frameExists(root, "toy"), "Missing companion frame");
+                require(frameExists(root, "courier-arrival") && frameExists(root, "toy")
+                                && frameExists(root, "fetch-run") && frameExists(root, "fetch-rear-1")
+                                && frameExists(root, "fetch-rear-2") && frameExists(root, "fetch-ready"), "Missing companion frame");
                 require(visitor.getInventory().countItem(FrenchieRegistry.SQUEAKY_TOY.get()) == 1
                         && Component.literal("The pocket squeaker").equals(visitor.getMainHandItem().get(DataComponents.CUSTOM_NAME)),
                         "Toy handoff lost, changed or duplicated the named toy");

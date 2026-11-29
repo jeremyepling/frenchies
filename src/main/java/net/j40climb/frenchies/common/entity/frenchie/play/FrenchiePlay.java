@@ -115,6 +115,7 @@ public final class FrenchiePlay {
     public void fallAsleep(GoalSelector selector) {
         // Vanilla suspends the selector while asleep, so stop these running goals now.
         stopRunning(selector, this::stopsOnSleep);
+        toy.clearAnticipation();
     }
 
     public void interrupt(GoalSelector selector) {

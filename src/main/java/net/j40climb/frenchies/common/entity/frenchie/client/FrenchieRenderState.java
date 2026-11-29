@@ -36,6 +36,7 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public int bellyStage;
     public float bellyAge;
     public PlayPose playPose = PlayPose.NONE;
+    public float playPoseAge;
     public DangerReaction dangerReaction = DangerReaction.NONE;
     public float dangerAge;
     public int weatherStage;

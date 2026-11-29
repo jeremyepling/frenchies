@@ -1,11 +1,15 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.common.item.SqueakyToyItem;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import java.util.ArrayList;
 
 import static net.j40climb.frenchies.test.CompanionTravelTests.disconnect;
@@ -13,6 +17,62 @@ import static net.j40climb.frenchies.test.CompanionTravelTests.player;
 
 final class CompanionPlayTests {
     private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
+
+    static void fetchReady(GameTestHelper h) {
+        var owner = player(h, 5.5, 3.5);
+        owner.setOnGround(true);
+        var dog = CompanionTravelTests.dog(h, owner);
+        var start = dog.position();
+        var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        var offhand = InteractionHand.OFF_HAND;
+        owner.setItemInHand(offhand, new ItemStack(Items.GLOW_BERRIES));
+        h.startSequence()
+                .thenExecuteAfter(12, () -> owner.setItemInHand(HAND, toy.copy()))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_RUN
+                                && dog.position().distanceToSqr(start) > 0.25,
+                        "Equipping the main-hand toy with a treat in the other hand did not start the run; " + playState(h, dog)))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_REAR, "First rear pose was missing"))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() != PlayPose.FETCH_REAR, "First rear pose never ended"))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_REAR, "Second rear pose was missing"))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_READY, "Dog did not settle after rearing"))
+                .thenWaitUntil(() -> h.assertTrue(readyInFront(owner.position(), dog, owner.getLookAngle()),
+                        "Ready dog did not settle in front, facing the owner; " + playState(h, dog)))
+                .thenExecuteFor(35, () -> h.assertTrue(dog.playPose() == PlayPose.FETCH_READY
+                                && readyInFront(owner.position(), dog, owner.getLookAngle())
+                                && dog.getOffhandItem().isEmpty(),
+                        "Ready dog moved out of position or took the equipped toy"))
+                .thenExecute(() -> owner.setItemInHand(HAND, ItemStack.EMPTY))
+                .thenWaitUntil(() -> h.assertTrue(!dog.playPose().isFetchAnticipation(), "Putting away the toy did not clear the ready pose"))
+                .thenExecuteFor(8, () -> h.assertTrue(!dog.playPose().isFetchAnticipation(), "Anticipation restarted with empty hands"))
+                .thenExecute(() -> owner.setItemInHand(offhand, toy.copy()))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_RUN,
+                        "Equipping the offhand toy did not start the run; " + playState(h, dog)))
+                .thenExecute(() -> {
+                    owner.setXRot(35);
+                    owner.setShiftKeyDown(true);
+                    owner.getItemInHand(offhand).use(owner.level(), owner, offhand);
+                    owner.setShiftKeyDown(false);
+                    h.assertTrue(owner.getItemInHand(offhand).isEmpty() && dog.toyPlay().hasJob(),
+                            "Early offhand throw should transfer the equipped toy into an active fetch");
+                    h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(3),
+                                    item -> ItemStack.matches(item.getItem(), toy)).size() == 1,
+                            "Early offhand throw should release exactly one toy");
+                })
+                .thenWaitUntil(() -> h.assertTrue(!dog.playPose().isFetchAnticipation(),
+                        "Fetch did not interrupt the equip animation"))
+                .thenExecuteFor(10, () -> h.assertTrue(!dog.playPose().isFetchAnticipation(),
+                        "Fetch resumed the equip animation after the throw"))
+                .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getOffhandItem(), toy), "Dog missed the early throw"))
+                .thenExecute(() -> disconnect(owner))
+                .thenSucceed();
+    }
+
+    private static boolean readyInFront(Vec3 owner, FrenchieEntity dog, Vec3 forward) {
+        Vec3 offset = dog.position().subtract(owner).multiply(1, 0, 1);
+        Vec3 dogFacing = Vec3.directionFromRotation(0, dog.getYHeadRot());
+        return offset.horizontalDistanceSqr() >= 1.75 * 1.75 && offset.horizontalDistanceSqr() <= 3.35 * 3.35
+                && offset.normalize().dot(forward) >= 0.6 && offset.normalize().dot(dogFacing) <= -0.7;
+    }
 
     static String playState(GameTestHelper h, FrenchieEntity dog) {
         var owner = dog.getOwner();

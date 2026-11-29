@@ -2,6 +2,7 @@ package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -90,6 +91,16 @@ final class CompanionTravelTests {
                 .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getOffhandItem(), toy), "Dog never picked up the toy"))
                 .thenExecute(() -> {
                     h.assertTrue(loose.getFirst().isRemoved(), "Dog and ground both retained the thrown toy");
+                    owner.snapTo(h.absoluteVec(new Vec3(2.5, 1, 7.5)), 0, 0);
+                    owner.setOnGround(true);
+                    h.assertTrue(dog.distanceToSqr(owner) > 9 && owner.getInventory().isEmpty(),
+                            "Fixture must leave the named toy with the dog several blocks from the owner");
+                })
+                .thenWaitUntil(() -> h.assertTrue(dog.distanceToSqr(owner) <= 1.8 * 1.8
+                                && ItemStack.matches(dog.getOffhandItem(), toy) && owner.getInventory().isEmpty(),
+                        "Dog did not return within handoff distance while carrying the named toy; "
+                                + CompanionPlayTests.playState(h, dog)))
+                .thenExecute(() -> {
                     dog.sitDown();
                     var restored = reload(h, dog);
                     h.assertTrue(restored.isOrderedToSit() && ItemStack.matches(restored.getOffhandItem(), toy),
@@ -98,10 +109,16 @@ final class CompanionTravelTests {
                     visitor.interactOn(restored, HAND, Vec3.ZERO);
                     h.assertTrue(visitor.getMainHandItem().isEmpty() && ItemStack.matches(restored.getOffhandItem(), toy),
                             "Visitor took the owner's toy");
-                    owner.snapTo(restored.position().add(-1, 0, 0), 0, 0);
                     owner.interactOn(restored, HAND, Vec3.ZERO);
-                    h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy) && current(h, id).getOffhandItem().isEmpty(),
+                    h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy)
+                                    && owner.getInventory().countItem(toy.getItem()) == 1
+                                    && current(h, id).getOffhandItem().isEmpty(),
                             "The owner should recover exactly one named toy from the seated dog");
+                    restored.standUp();
+                })
+                .thenWaitUntil(() -> h.assertTrue(current(h, id).playPose() == PlayPose.FETCH_RUN,
+                        "The recovered toy did not start another round after the dog stood up"))
+                .thenExecute(() -> {
                     disconnect(visitor, owner);
                 }).thenSucceed();
     }
