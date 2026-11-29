@@ -103,7 +103,7 @@ public class FrenchieEntity extends TamableAnimal {
             SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Long> DRAGON_DUCK_UNTIL =
             SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.LONG);
-    private static final int FLYING = 1, HEAT = 2, MINING_LIGHT = 4;
+    private static final int FLYING = 1, HEAT = 2, MINING_LIGHT = 4, FETCH_VEST = 8;
     private float fanAngle;
     private float fanStep;
     private long nextDangerReaction;
@@ -291,7 +291,7 @@ public class FrenchieEntity extends TamableAnimal {
         this.goalSelector.addGoal(0, new FloatGoal(this) {
             @Override
             public boolean canUse() {
-                return !isDivingWithOwner() && super.canUse();
+                return !isDivingWithOwner() && !play.toy().steeringInWater() && super.canUse();
             }
         });
         this.goalSelector.addGoal(0, reactions.lavaAvoidance());
@@ -310,9 +310,9 @@ public class FrenchieEntity extends TamableAnimal {
         });
         this.goalSelector.addGoal(4, new AdventureFollowGoal(this));
         this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.25d, 18f, 7f) {
-            @Override public boolean canUse() { return !waitingAtLava() && !isDivingWithOwner() && super.canUse(); }
+            @Override public boolean canUse() { return !waitingAtLava() && !isDivingWithOwner() && !play.toy().pursuingNearbyOwner() && super.canUse(); }
             @Override public boolean canContinueToUse() {
-                return !waitingAtLava() && !isDivingWithOwner() && super.canContinueToUse();
+                return !waitingAtLava() && !isDivingWithOwner() && !play.toy().pursuingNearbyOwner() && super.canContinueToUse();
             }
         });
         this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.25));
@@ -426,10 +426,11 @@ public class FrenchieEntity extends TamableAnimal {
     boolean adventureHot() { return (entityData.get(ADVENTURE_FLAGS) & HEAT) != 0; }
     public float adventureFanAngle(float partial) { return fanAngle + fanStep * partial; }
 
-    void syncAdventure(AdventureOutfit outfit, boolean flying, boolean hot, boolean light) {
+    void syncAdventure(AdventureOutfit outfit, boolean flying, boolean hot, boolean light, boolean fetchVest) {
         entityData.set(ADVENTURE_OUTFIT, (byte) outfit.ordinal());
         entityData.set(ADVENTURE_FLAGS, (byte) ((flying && outfit == AdventureOutfit.AVIATOR ? FLYING : 0)
-                | (hot && outfit == AdventureOutfit.NETHER ? HEAT : 0) | (light && outfit == AdventureOutfit.MINING ? MINING_LIGHT : 0)));
+                | (hot && outfit == AdventureOutfit.NETHER ? HEAT : 0) | (light && outfit == AdventureOutfit.MINING ? MINING_LIGHT : 0)
+                | (fetchVest ? FETCH_VEST : 0)));
     }
 
     void startDragonDuck(long now) { entityData.set(DRAGON_DUCK_UNTIL, now + 22); }
@@ -440,7 +441,7 @@ public class FrenchieEntity extends TamableAnimal {
         return adventure.wantsDive() && canTakeAdventureMovement(explorerOutfit() != ExplorerOutfit.NONE);
     }
     boolean isDivingWithOwner() { return isInWater() && wantsToDiveWithOwner(); }
-    public boolean inScubaContext() { return isInWater() && adventure.wantsDive(); }
+    public boolean inScubaContext() { return isInWater() && (adventure.wantsDive() || play.toy().steeringInWater()); }
     boolean waitingAtLava() { return adventure.ownerNearLava(); }
     boolean miningWithOwner() { return CompanionSettings.automaticAdventureOutfits() && adventure.mining(); }
 
@@ -632,7 +633,7 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public boolean hasFlotationVest() {
-        return getVehicle() instanceof AbstractBoat boat && boat.isInWater();
+        return (entityData.get(ADVENTURE_FLAGS) & FETCH_VEST) != 0 || getVehicle() instanceof AbstractBoat boat && boat.isInWater();
     }
 
     public DangerReaction dangerReaction() {
