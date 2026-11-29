@@ -2,12 +2,22 @@
 
 **Take a French bulldog along on your next Minecraft adventure.** Throw a squeaky ball after a long mining trip, carry your copilot into the sky, or send your dog across dimensions with a gift for a friend.
 
-![A Frenchie wearing an orange life jacket sits at the bow in front of its owner.](docs/images/frenchie-boat-captain.png)
+![A Frenchie in a captain’s hat and orange life jacket faces forward at the bow as its owner rows through a jungle waterway.](docs/images/frenchie-boat-captain.png)
 
 - **Play together.** Watch your Frenchie circle and bounce when it sees the squeaky toy, then throw it for a game of fetch. Blow bubbles, ask for a backflip, or stop for a belly rub.
 - **Travel with a copilot.** Your Frenchie rides at the bow, puts on scuba gear for deep dives, or peeks out of a dyeable front pack as you glide with elytra.
 - **Send a courier across dimensions.** Hand your dog a bundle to deliver to a friend or bring home to your bed.
 - **Find your way with a friend.** Use a compass to get back to your dropped gear, or give your Frenchie an explorer map and follow it to the marked destination.
+
+## Frenchies in motion
+
+| Squeaky-toy excitement · [MP4](docs/media/squeaky-toy-excitement.mp4?raw=true) | Belly-rub kicks · [MP4](docs/media/belly-rub-kicks.mp4?raw=true) |
+| --- | --- |
+| ![Two Frenchies run around their owner and rear up when they see the squeaky toy.](docs/media/squeaky-toy-excitement.gif) | ![A Frenchie kicks its paws in the air while a second rolls over behind it.](docs/media/belly-rub-kicks.gif) |
+| **Captain rowing** · [MP4](docs/media/captain-rowing.mp4?raw=true) | **Astronaut duck** · [MP4](docs/media/astronaut-duck.mp4?raw=true) |
+| ![A Frenchie in a captain’s hat and life jacket rides at the bow as its owner rows.](docs/media/captain-rowing.gif) | ![A Frenchie in a spacesuit ducks during a dragon flyover in the End.](docs/media/astronaut-duck.gif) |
+
+## Install Frenchies
 
 **Standalone Fabric and NeoForge mod for Minecraft Java 26.1, 26.1.1, 26.1.2, and 26.3.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.19.5 or later and Fabric API for your Minecraft version.
 
@@ -64,6 +74,10 @@ In dark caves a Frenchie puts on a hard hat, keeps close, and sometimes looks at
 A snowy biome brings out boots and a scarf wrapped around the shoulders. Exposed snowfall gradually collects on the coat and melts under cover or in warmer surroundings. Frenchies sometimes shake off snow or rain, and a nearby thunderclap can send them back to their owner with a soft whimper. A dog asked to stay keeps its place.
 
 In the Nether, the backpack fan speeds up near lava and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a square white helmet with an antenna and ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit during Elytra or Happy Ghast flight and keeps its goggles on for a moment after landing.
+
+![A Frenchie in a white spacesuit stands on the End island with obsidian towers and Endermen behind it.](docs/images/frenchie-astronaut.png)
+
+The full spacesuit in the portrait and duck clip previews the [astronaut outfit update](https://github.com/jeremyepling/frenchies/commit/3ea0d45fd041c230a09cf378ec80b1d900201fd1).
 
 ## Send a special delivery
 
