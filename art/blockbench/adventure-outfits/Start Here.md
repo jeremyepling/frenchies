@@ -14,7 +14,7 @@ The mod loads its outfit geometry from [AdventureOutfitModels.java](../../../src
 
 ## What is here
 
-- **Captain, Scuba, Mining, Winter, Nether, Astronaut, Aviator** are the automatic outfit looks. Captain includes the longer boating head and life jacket. Scuba includes four flippers and its air tank. Astronaut and Scuba have separately editable clear panes.
+- **Captain, Scuba, Mining, Winter, Nether, Astronaut, Aviator** are the automatic outfit looks. Captain includes the longer boating head and life jacket. Scuba includes four flippers and its air tank. Astronaut has a full suit and four boots, with its own `Astronaut suit.png` texture. Copy texture edits to `astronaut_suit.png` in the runtime texture folder. Astronaut and Scuba have separately editable clear panes.
 - **Explorer** and **Pirate** are previews for the structure-map gear. Each includes its headwear, satchel, rolled map and compass charm.
 - **Front Pack – Upright** and **Front Pack – Elytra** show the two pouch fits. The pouch and straps are editable cubes. The dog's preview mesh is posed so you can check head and paw clearance. Edit the standalone **Aviator** file for changes to the cap, goggles or scarf before adapting them to the carried pose.
 

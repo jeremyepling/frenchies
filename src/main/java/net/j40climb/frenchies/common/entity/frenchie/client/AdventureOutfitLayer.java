@@ -55,7 +55,7 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
                         (pose, vertices) -> drawScubaGlass(pose, vertices, light, overlay));
             }
             case ASTRONAUT -> {
-                clothes.submit("astronaut", poses, solid, light, overlay);
+                clothes.submitAstronaut("helmet", poses, solid, light, overlay);
                 collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucent(ATLAS, false),
                         (pose, vertices) -> drawAstronautVisor(pose, vertices, light, overlay));
             }
@@ -74,17 +74,23 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
         if (state.explorerOutfit != ExplorerOutfit.NONE) clothes.submit("satchel", poses, solid, light, overlay);
         if (state.outfit == AdventureOutfit.WINTER) clothes.submit("winter_scarf", poses, solid, light, overlay);
         if (state.outfit == AdventureOutfit.SCUBA) clothes.submit("air_tank", poses, solid, light, overlay);
+        if (state.outfit == AdventureOutfit.ASTRONAUT) clothes.submitAstronaut("suit", poses, solid, light, overlay);
         if (state.outfit == AdventureOutfit.NETHER) {
             clothes.submitCoolingPack(poses, solid, light, overlay, state.fanAngle);
         }
         poses.popPose();
 
-        if (state.outfit == AdventureOutfit.WINTER || state.outfit == AdventureOutfit.SCUBA) {
-            String footwear = state.outfit == AdventureOutfit.WINTER ? "boot" : "flipper";
+        if (state.outfit == AdventureOutfit.WINTER || state.outfit == AdventureOutfit.SCUBA
+                || state.outfit == AdventureOutfit.ASTRONAUT) {
             for (int foot = 0; foot < 4; foot++) {
                 poses.pushPose();
                 dog.translateToFoot(poses, foot);
-                clothes.submit(footwear, poses, solid, light, overlay);
+                switch (state.outfit) {
+                    case ASTRONAUT -> clothes.submitAstronaut(foot < 2 ? "front_boot" : "boot", poses, solid, light, overlay);
+                    case WINTER -> clothes.submit("boot", poses, solid, light, overlay);
+                    case SCUBA -> clothes.submit("flipper", poses, solid, light, overlay);
+                    default -> {}
+                }
                 poses.popPose();
             }
         }

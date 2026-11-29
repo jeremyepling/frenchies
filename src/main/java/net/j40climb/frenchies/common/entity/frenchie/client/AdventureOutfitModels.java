@@ -18,6 +18,8 @@ import net.minecraft.util.Mth;
 public final class AdventureOutfitModels {
     private static final Identifier ATLAS = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID,
             "textures/entity/frenchie/adventure_outfits.png");
+    private static final Identifier ASTRONAUT_ATLAS = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID,
+            "textures/entity/frenchie/astronaut_suit.png");
     private static final int INK = 0, IVORY = 1, GOLD = 2, ORANGE = 3, TEAL = 4, AQUA = 5,
             BLUE = 6, RED = 7, LEATHER = 8, SUEDE = 9, METAL = 10, SILVER = 11,
             LENS = 12, AMBER = 13, GREEN = 14, WHITE = 15;
@@ -26,6 +28,7 @@ public final class AdventureOutfitModels {
     static final float ASTRONAUT_VISOR_Z = -5.61F;
     private static final float FAN_SIDE_X = 3.62F, FAN_CENTER_Y = -7.36F, FAN_CENTER_Z = 1.95F;
     private final ModelPart parts = bake();
+    private final ModelPart astronaut = bakeAstronaut();
 
     private static ModelPart bake() {
         // The captain's head scales depth by 1.4. Extend the crown 4 display pixels
@@ -46,18 +49,6 @@ public final class AdventureOutfitModels {
                 .box(SILVER, -0.96F, -5.22F, -5.05F, 1.92F, 1.24F, 0.3F)
                 .box(IVORY, -0.64F, -5.03F, -5.15F, 1.28F, 0.84F, 0.18F);
         Shape scuba = scubaFrame();
-        Shape astronaut = new Shape()
-                .box(WHITE, -4.7F, -7.12F, -5.68F, 9.4F, 1.24F, 6.23F)
-                .box(IVORY, -4.7F, 2.35F, -5.68F, 9.4F, 0.95F, 6.23F)
-                .box(IVORY, -4.7F, -5.88F, -5.68F, 0.66F, 8.23F, 6.23F)
-                .box(IVORY, 4.04F, -5.88F, -5.68F, 0.66F, 8.23F, 6.23F)
-                .box(WHITE, -4.7F, -5.88F, 0.54F, 9.4F, 8.23F, 0.7F)
-                .box(BLUE, -4.48F, 2.66F, -5.75F, 8.96F, 0.34F, 0.14F)
-                .box(SILVER, 4.59F, -2.8F, -2.12F, 0.70F, 2.42F, 2.36F)
-                .box(RED, 5.21F, -2.36F, -1.63F, 0.17F, 1.48F, 1.37F)
-                .box(SILVER, 3.12F, -7.51F, -1.67F, 1.10F, 0.43F, 1.12F)
-                .box(METAL, 3.49F, -9.48F, -1.28F, 0.36F, 2.06F, 0.37F)
-                .box(RED, 3.18F, -9.98F, -1.56F, 0.99F, 0.62F, 0.95F);
         Shape aviatorCap = new Shape()
                 .box(LEATHER, -3.15F, -4.35F, -3.9F, 6.3F, 1.5F, 4.0F)
                 .box(SUEDE, -2.55F, -4.9F, -3.35F, 5.1F, 0.58F, 3.2F)
@@ -139,7 +130,6 @@ public final class AdventureOutfitModels {
         captain.add(mesh, "captain");
         mining.add(mesh, "mining");
         scuba.add(mesh, "scuba");
-        astronaut.add(mesh, "astronaut");
         aviatorCap.add(mesh, "aviator");
         netherGoggles.add(mesh, "goggles");
         fanPack.add(mesh, "fan_pack");
@@ -154,6 +144,33 @@ public final class AdventureOutfitModels {
         pirate.add(mesh, "pirate");
         satchel.add(mesh, "satchel");
         return LayerDefinition.create(mesh, 128, 128).bakeRoot();
+    }
+
+    private static ModelPart bakeAstronaut() {
+        MeshDefinition mesh = new MeshDefinition();
+        // The shell and its fittings keep the same clearance around the ears and glass.
+        mesh.getRoot().addOrReplaceChild("helmet", CubeListBuilder.create()
+                .texOffs(0, 20).addBox(-4.7F, -7.12F, -5.68F, 9.4F, 1.24F, 6.23F)
+                .texOffs(0, 28).addBox(-4.7F, 2.35F, -5.68F, 9.4F, 0.95F, 6.23F)
+                .texOffs(34, 20).addBox(-4.7F, -5.88F, -5.68F, 0.66F, 8.23F, 6.23F)
+                .texOffs(34, 20).addBox(4.04F, -5.88F, -5.68F, 0.66F, 8.23F, 6.23F)
+                .texOffs(0, 36).addBox(-4.7F, -5.88F, 0.54F, 9.4F, 8.23F, 0.7F)
+                .texOffs(0, 55).addBox(-4.48F, 2.66F, -5.75F, 8.96F, 0.34F, 0.14F)
+                .texOffs(20, 55).addBox(4.59F, -2.8F, -2.12F, 0.70F, 2.42F, 2.36F)
+                .texOffs(0, 55).addBox(5.21F, -2.36F, -1.63F, 0.17F, 1.48F, 1.37F)
+                .texOffs(20, 55).addBox(3.12F, -7.51F, -1.67F, 1.10F, 0.43F, 1.12F)
+                .texOffs(0, 55).addBox(3.49F, -9.48F, -1.28F, 0.36F, 2.06F, 0.37F)
+                .texOffs(40, 55).addBox(3.18F, -9.98F, -1.56F, 0.99F, 0.62F, 0.95F), PartPose.ZERO);
+        mesh.getRoot().addOrReplaceChild("suit", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-3.5F, -4.25F, -5.5F, 7, 7, 11, new CubeDeformation(0.16F))
+                .texOffs(35, 36).addBox(-2.5F, -6.12F, 0.35F, 5, 2, 5)
+                .texOffs(35, 44).addBox(-1.5F, -0.4F, -6F, 3, 2, 1), PartPose.ZERO);
+        CubeDeformation bootPadding = new CubeDeformation(0.15F, 0.01F, 0.15F);
+        mesh.getRoot().addOrReplaceChild("boot", CubeListBuilder.create().texOffs(24, 36)
+                .addBox(-1, 0, -1, 2, 3, 2, bootPadding), PartPose.ZERO);
+        mesh.getRoot().addOrReplaceChild("front_boot", CubeListBuilder.create().texOffs(24, 44)
+                .addBox(-1, 0, -1, 2, 3, 2, bootPadding), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 64).bakeRoot();
     }
 
     private static Shape scubaFrame() {
@@ -203,6 +220,10 @@ public final class AdventureOutfitModels {
 
     void submit(String part, PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay) {
         collector.submitModelPart(parts.getChild(part), pose, RenderTypes.entityCutout(ATLAS), light, overlay, null);
+    }
+
+    void submitAstronaut(String part, PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay) {
+        collector.submitModelPart(astronaut.getChild(part), pose, RenderTypes.entityCutout(ASTRONAUT_ATLAS), light, overlay, null);
     }
 
     void submitCoolingPack(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay, float angle) {
