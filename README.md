@@ -1,6 +1,13 @@
 # Frenchies
 
-Take a French bulldog on your next expedition. It can ride on the bow while you row, carry a bundle to a friend in another dimension, and lead you back to the spot where you dropped your gear. Bring glow berries. Your courier has been known to linger after a delivery.
+**Take a French bulldog along on your next Minecraft adventure.** Throw a squeaky ball after a long mining trip, carry your copilot into the sky, or send your dog across dimensions with a gift for a friend.
+
+![A Frenchie wearing an orange life jacket sits at the bow in front of its owner.](docs/images/frenchie-boat-captain.png)
+
+- **Play together.** Watch your Frenchie circle and bounce when it sees the squeaky toy, then throw it for a game of fetch. Blow bubbles, ask for a backflip, or stop for a belly rub.
+- **Travel with a copilot.** Your Frenchie rides at the bow, puts on scuba gear for deep dives, or peeks out of a dyeable front pack as you glide with elytra.
+- **Send a courier across dimensions.** Hand your dog a bundle to deliver to a friend or bring home to your bed.
+- **Find your way with a friend.** Use a compass to get back to your dropped gear, or give your Frenchie an explorer map and follow it to the marked destination.
 
 **Standalone Fabric and NeoForge mod for Minecraft Java 26.1, 26.1.1, 26.1.2, and 26.3.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.19.5 or later and Fabric API for your Minecraft version.
 
@@ -10,8 +17,6 @@ Take a French bulldog on your next expedition. It can ride on the bow while you 
 | 26.1.1 | 26.1 | 26.1.1.15-beta | 0.145.4+26.1.1 |
 | 26.1.2 | 26.1 | 26.1.2.129 | 0.148.0+26.1.2 |
 | 26.3 | 26.3 | 26.3.0.101 | 0.165.2+26.3 |
-
-![A Frenchie wearing an orange life jacket sits at the bow in front of its owner.](docs/images/frenchie-boat-captain.png)
 
 ## Meet your Frenchie
 
