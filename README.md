@@ -120,6 +120,14 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 
 The [behavior decisions](docs/behavior-decisions.md) record the accepted scope and remaining ideas.
 
+### Agent skills for Frenchies
+
+Read the [Frenchies agent guide](AGENTS.md) in the active checkout for companion behavior, test conventions, and the authored Blockbench assets. Install shared skills through the [Minecraft workspace setup](https://github.com/jeremyepling/minecraft-workspace/blob/main/README.md).
+
+- Use [minecraft-model-iteration](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-model-iteration/SKILL.md) for outfit and carrier fit, linked textures, and saved Blockbench edits.
+- Use [minecraft-item-custody](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-item-custody/SKILL.md) for courier delivery, packages, and transfers that must preserve counts and stack components.
+- Use [minecraft-mod-playtest](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-mod-playtest/SKILL.md) to verify gameplay and [minecraft-scenario-authoring](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-scenario-authoring/SKILL.md) for a repeatable GameTest or scripted client fixture. Use [minecraft-version-parity](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/skills/minecraft-version-parity/SKILL.md) to compare loader or version behavior.
+
 ### Editing outfits in Blockbench
 
 Open and save the editable `.bbmodel` files directly in the Frenchies checkout. Minecraft loads separate Java model code and runtime textures, so apply the corresponding changes there and check the outfit in-game before committing. [Blockbench outfit workflow](art/blockbench/adventure-outfits/Start%20Here.md)
