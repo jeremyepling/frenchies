@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "F",
+    "B"
+  ],
+  "key": {
+    "F": "minecraft:glow_berries",
+    "B": "minecraft:bowl"
+  },
+  "result": {
+    "id": "frenchies:food_bowl",
+    "count": 1
+  }
+}

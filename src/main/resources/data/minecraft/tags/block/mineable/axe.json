@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "frenchies:food_bowl",
+    "frenchies:water_bowl",
+    "frenchies:toy_basket",
+    "frenchies:tether_post",
+    "frenchies:agility_hurdle",
+    "frenchies:agility_hoop",
+    "frenchies:agility_weave",
+    "frenchies:agility_ramp"
+  ]
+}

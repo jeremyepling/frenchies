@@ -16,6 +16,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -29,12 +30,16 @@ import net.minecraft.world.phys.Vec3;
  */
 public class FrontpackEvents {
 
+    private static boolean isHandlingTool(ItemStack stack) {
+        return stack.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || stack.is(FrenchieRegistry.AGILITY_BATON.get());
+    }
+
     /**
      * Handle shift-right-click on Frenchie to pick it up.
      */
     public static InteractionResult interact(Player player, Entity target, InteractionHand hand) {
-        if (player.getItemInHand(hand).is(FrenchieRegistry.FRENCHIE_WHISTLE.get())
-                || player.getMainHandItem().isEmpty() && player.getOffhandItem().is(FrenchieRegistry.FRENCHIE_WHISTLE.get())) return InteractionResult.PASS;
+        if (isHandlingTool(player.getItemInHand(hand))
+                || player.getMainHandItem().isEmpty() && isHandlingTool(player.getOffhandItem())) return InteractionResult.PASS;
         // Pickup conditions
         if (!player.isShiftKeyDown()) return InteractionResult.PASS;
         if (!(target instanceof FrenchieEntity frenchie)) return InteractionResult.PASS;

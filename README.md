@@ -97,6 +97,17 @@ On a quiet nighttime walk, your passenger can close its eyes, lower its head, an
 
 **Wear it with armor.** A regular pack also fits the **Cape** slot in Trinkets Updated. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby. For NeoForge 26.1.0.19-beta, use Trinkets Updated 4.0.0-alpha.9+26.1.
 
+## A place for your Frenchie
+
+Look for a small kennel off a village road in plains, taiga, savanna, snowy, and desert villages. Its resident Frenchie stays near the kennel until someone adopts it with a bone.
+
+Getting a Frenchie Whistle unlocks the furniture and agility recipes in your recipe book.
+
+- **Dog bed.** Use a Frenchie Whistle on a dog bed while your selected Frenchie is within 12 blocks. Use it on the same bed again to clear the assignment. Your dog can nap there while you're nearby and still joins you for your usual bedtime.
+- **Bowls and toy baskets.** A Frenchie may stop for a sip or a bite, or carry a toy from the basket over to you. The blocks stay stocked after each visit.
+- **Agility.** Use an Agility Baton on a hurdle, hoop, weave poles, ramp, or tunnel to add it to the course. Crouch and use the baton on an obstacle to start a new course there. Space the obstacles up to 12 blocks apart, with level ground and clear approaches on both sides. The course runs in the direction you faced when placing each obstacle. Use the baton on your standing Frenchie near the first obstacle and run alongside. Use it on your dog again to stop.
+- **Tether post.** Lead your Frenchie to the post and use the post to tie the lead. Your dog can move around the post and still takes sit orders. Use the knot to take the lead back, or call your Frenchie with its whistle to release it.
+
 ## Companion settings
 
 Fabric and NeoForge generate `config/frenchies.properties` on startup. The settings apply to every Frenchie on the server, or in your local game for singleplayer. All default to `true`. To lead livestock yourself, for example, set `automaticHerding=false` and restart. You can add any missing option to an existing file. Each dog's sit and follow orders still come from its owner.
@@ -115,6 +126,10 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 | `sideSleeping` | Choosing between the two sleeping poses. Set to `false` to always use the original belly-down pose |
 | `lavaReactions` | Retreating before reaching an exposed lava edge |
 | `stickRetrieval` | Fetching a dropped stick after tree chopping |
+| `villageDoghouses` | Add Frenchie doghouses to newly generated villages |
+| `toyBasketInteractions` | Occasional play with toy baskets |
+| `agilityEquipment` | Record and run agility courses |
+| `tetherPost` | Tethering at the craftable post |
 
 ## Development
 
@@ -135,7 +150,8 @@ Open and save the editable `.bbmodel` files directly in the Frenchies checkout. 
 | `travel` | Boat boarding and dismounting, and following a trail to the owner's last death |
 | `delivery` | Courier trips, parcel handoffs, the destination picker, and its packets |
 | `recall` | Whistle commands, companion selection, the saved roster, and legacy indexing |
-| `rest` | Bedside behavior and the Well Rested effect |
+| `rest` | Bedside behavior, pet beds, furniture visits, and the Well Rested effect |
+| `agility` | Directional agility equipment, baton courses, and safe obstacle traversal |
 | `weather` | Snow and rain exposure, shaking, and snow play |
 | `reaction` | Creeper warnings, danger responses, owner concern, and quiet companionship |
 | `client` | The Frenchie model, animations, and render layers |

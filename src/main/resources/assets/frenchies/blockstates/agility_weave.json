@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "frenchies:block/agility_weave"
+    },
+    "facing=east": {
+      "model": "frenchies:block/agility_weave",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "frenchies:block/agility_weave",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "frenchies:block/agility_weave",
+      "y": 270
+    }
+  }
+}

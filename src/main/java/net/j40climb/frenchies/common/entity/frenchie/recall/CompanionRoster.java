@@ -288,6 +288,17 @@ public final class CompanionRoster extends SavedData {
         player.sendOverlayMessage(Component.translatable("frenchie.frenchies.whistle." + key, args));
     }
 
+    public static @Nullable FrenchieEntity selectedNearby(ServerPlayer owner, BlockPos pos, int range) {
+        var roster = discover(owner);
+        var id = roster.selected.get(owner.getUUID());
+        if (id != null && owner.level().getEntity(id) instanceof FrenchieEntity dog
+                && dog.isAlive() && dog.isTame() && dog.isOwnedBy(owner)
+                && Vec3.atCenterOf(pos).distanceToSqr(dog.position()) <= range * range) {
+            return dog;
+        }
+        return null;
+    }
+
     public static void whistle(ServerPlayer owner, boolean dismiss) {
         if (!DeliveryGoal.available(owner)) return;
         var roster = discover(owner);

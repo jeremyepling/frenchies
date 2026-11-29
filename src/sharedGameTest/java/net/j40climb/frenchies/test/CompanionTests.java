@@ -30,6 +30,7 @@ public record CompanionTests(
                 Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "default"),
                 new TestEnvironmentDefinition.AllOf());
         var yard = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "companion_yard");
+        registerPlayTest(yard, "village_doghouse_generation", 200, VillageDoghouseGenerationTests::generation);
         registerPlayTest(yard, "companion_reaction_snow", 1400, TestEnvironmentDefinition.Weather.Type.RAIN,
                 CompanionWeatherTests::snow);
         registerPlayTest(yard, "companion_reaction_rain", 3200, TestEnvironmentDefinition.Weather.Type.RAIN,
@@ -106,6 +107,18 @@ public record CompanionTests(
         registerPlayTest(yard, "frenchie_explorer_enderman", 220, ExplorerFrenchieGameTests::enderman);
         registerStructureTest(defaultEnv, "frenchie_bedtime", yard, 100, FrenchieAwarenessGameTests::bedtime);
         registerTest(defaultEnv, "frenchie_sleep_pose_save", FrenchieGameTests::sleepPoseSave);
+        registerStructureTest(defaultEnv, "frenchie_pet_bed_assignment", yard, 100, FurnitureGameTests::bedAssignment);
+        registerPlayTest(yard, "frenchie_pet_bed_blocked_recovery", 300,
+                TestEnvironmentDefinition.Weather.Type.CLEAR, false, 14000, FurnitureGameTests::blockedBedRecovery);
+        registerStructureTest(defaultEnv, "frenchie_village_home_adoption", yard, 100, FurnitureGameTests::villageHomeAdoption);
+        registerPlayTest(yard, "frenchie_furniture_food_bowl", 900, FurnitureGameTests::foodBowlMoment);
+        registerPlayTest(yard, "frenchie_furniture_water_bowl", 900, FurnitureGameTests::waterBowlMoment);
+        registerPlayTest(yard, "frenchie_furniture_basket", 900, FurnitureGameTests::basketMoment);
+        registerPlayTest(yard, "frenchie_tether_owner_release", 180, FurnitureGameTests::tetherOwnerRelease);
+        registerPlayTest(yard, "frenchie_agility_course_success", 320, FurnitureGameTests::jumpCourse);
+        registerPlayTest(yard, "frenchie_agility_weave_ramp", 320, FurnitureGameTests::weaveAndRampCourse);
+        registerPlayTest(yard, "frenchie_agility_tunnel", 200, FurnitureGameTests::tunnelCourse);
+        registerPlayTest(yard, "frenchie_agility_course_blocked", 180, FurnitureGameTests::blockedCourse);
         registerTest(defaultEnv, "frenchie_owner_orders", FrenchieGameTests::ownerOrders);
         registerTest(defaultEnv, "frenchie_death_trail", FrenchieTrackingGameTests::trackDeath);
         registerTest(defaultEnv, "frenchie_delivery_creative_parcel", FrenchieDeliveryGameTests::creativeParcel);
@@ -146,13 +159,19 @@ public record CompanionTests(
 
     private void registerPlayTest(Identifier yard, String name, int ticks,
                                   TestEnvironmentDefinition.Weather.Type weather, boolean skyAccess, Consumer<GameTestHelper> test) {
+        registerPlayTest(yard, name, ticks, weather, skyAccess, 6000, test);
+    }
+
+    private void registerPlayTest(Identifier yard, String name, int ticks,
+                                  TestEnvironmentDefinition.Weather.Type weather, boolean skyAccess, int time,
+                                  Consumer<GameTestHelper> test) {
         var environment = addEnvironment.apply(Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name),
                 new TestEnvironmentDefinition.Weather(weather));
         registerStructureTest(environment, name, yard, ticks, skyAccess, h -> {
             // The registered dimension clock is available when the server starts the case.
             var level = h.getLevel();
             var clock = level.dimensionType().defaultClock().orElseThrow();
-            var daylight = TestEnvironmentDefinition.activate(new TestEnvironmentDefinition.ClockTime(clock, 6000), level);
+            var daylight = TestEnvironmentDefinition.activate(new TestEnvironmentDefinition.ClockTime(clock, time), level);
             h.testInfo.addListener(new GameTestListener() {
                 @Override public void testStructureLoaded(GameTestInfo info) {}
                 @Override public void testAddedForRerun(GameTestInfo original, GameTestInfo copy, GameTestRunner runner) {}

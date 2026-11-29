@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "RWR",
+    "P P"
+  ],
+  "key": {
+    "R": "minecraft:red_wool",
+    "W": "minecraft:white_wool",
+    "P": "minecraft:spruce_planks"
+  },
+  "result": {
+    "id": "frenchies:agility_hurdle",
+    "count": 1
+  }
+}

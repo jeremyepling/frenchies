@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " T ",
+    "P P",
+    "PPP"
+  ],
+  "key": {
+    "T": "frenchies:squeaky_toy",
+    "P": "#minecraft:planks"
+  },
+  "result": {
+    "id": "frenchies:toy_basket",
+    "count": 1
+  }
+}

@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.core.registries.Registries;
 import net.neoforged.bus.api.IEventBus;
@@ -26,6 +27,7 @@ class FrenchieRegistries {
         return Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name);
     }
     static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, Frenchies.MOD_ID);
+    static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, Frenchies.MOD_ID);
     static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, Frenchies.MOD_ID);
 
@@ -54,6 +56,7 @@ class FrenchieRegistries {
                             .build());
 
     public static void bind(IEventBus bus) {
+        BLOCKS.register(bus);
         ITEMS.register(bus);
         SOUNDS.register(bus);
         RECIPE_SERIALIZERS.register(bus);
