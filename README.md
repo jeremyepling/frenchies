@@ -77,8 +77,6 @@ In the Nether, the backpack fan speeds up near lava and a following dog waits if
 
 ![A Frenchie in a white spacesuit stands on the End island with obsidian towers and Endermen behind it.](docs/images/frenchie-astronaut.png)
 
-The full spacesuit in the portrait and duck clip previews the [astronaut outfit update](https://github.com/jeremyepling/frenchies/commit/3ea0d45fd041c230a09cf378ec80b1d900201fd1).
-
 ## Send a special delivery
 
 Use a bundle on your Frenchie, choose an online player or **Your bed**, check the arrival estimate, and select **Send**. A trip of 160 blocks takes about 17 seconds at normal server speed. Couriers can cross dimensions without loading terrain along the route.
