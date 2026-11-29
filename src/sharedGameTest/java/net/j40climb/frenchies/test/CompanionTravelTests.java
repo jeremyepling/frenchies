@@ -9,6 +9,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -121,6 +122,84 @@ final class CompanionTravelTests {
                 .thenExecute(() -> {
                     disconnect(visitor, owner);
                 }).thenSucceed();
+    }
+
+    static void fetchWater(GameTestHelper h, boolean submerged) {
+        // A one-block submerged shelf joins the two-block-deep bank to the deeper pool.
+        for (BlockPos pos : BlockPos.betweenClosed(0, 1, 1, 9, 4, 9)) {
+            boolean bank = pos.getX() <= 2 || pos.getX() == 9 || pos.getZ() == 1 || pos.getZ() == 9;
+            boolean shelf = pos.getX() == 3 && pos.getY() <= 3;
+            h.setBlock(pos, bank || shelf ? Blocks.STONE : Blocks.WATER);
+        }
+        var owner = player(h, 1.65, 5.5);
+        var shore = h.absoluteVec(new Vec3(1.65, 5, 5.5));
+        owner.snapTo(shore, -90, 20);
+        owner.setOnGround(true);
+        owner.setNoGravity(true);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 1, 5, 4);
+        dog.tame(owner);
+        dog.standUp();
+        var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        toy.set(DataComponents.CUSTOM_NAME, Component.literal(submerged ? "Sunken squeaker" : "Floating squeaker"));
+        var loose = new ItemEntity[1];
+        var lastDogPosition = new Vec3[]{dog.position()};
+        var depth = h.absoluteVec(new Vec3(7.5, 1.1, 5.5));
+        h.onEachTick(() -> {
+            owner.doTick();
+            h.assertTrue(!owner.isInWater() && owner.position().distanceToSqr(shore) < 0.01,
+                    "The owner must stay on the dry dock throughout the fetch");
+            h.assertTrue(dog.isAlive() && dog.position().distanceToSqr(lastDogPosition[0]) < 4,
+                    "The dog needed a teleport to complete the water fetch");
+            lastDogPosition[0] = dog.position();
+            if (submerged && loose[0] != null && loose[0].isAlive()) holdToyAtDepth(loose[0], depth);
+        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(dog.onGround() && !dog.isInWater(),
+                        "The dog did not start on the dry dock"))
+                .thenExecute(() -> {
+                    owner.setItemInHand(HAND, toy.copy());
+                    owner.setShiftKeyDown(true);
+                    owner.getMainHandItem().use(owner.level(), owner, HAND);
+                    owner.setShiftKeyDown(false);
+                    var thrown = h.getLevel().getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(10),
+                            item -> ItemStack.matches(item.getItem(), toy));
+                    h.assertTrue(thrown.size() == 1 && owner.getInventory().isEmpty(),
+                            "The crouch throw should release exactly one named toy from the owner");
+                    loose[0] = thrown.getFirst();
+                    // Items float in Minecraft. Hold the actual thrown entity under water to exercise diving.
+                    if (submerged) holdToyAtDepth(loose[0], depth);
+                })
+                .thenWaitUntil(() -> h.assertTrue(dog.isInWater() && (submerged
+                                ? dog.isEyeInFluid(FluidTags.WATER) && dog.adventureOutfit() == AdventureOutfit.SCUBA
+                                : !dog.isEyeInFluid(FluidTags.WATER) && dog.hasFlotationVest()),
+                        "Dog did not reach the expected swim state; " + CompanionPlayTests.playState(h, dog)
+                                + ", water=" + dog.isInWater() + ", eyesWet=" + dog.isEyeInFluid(FluidTags.WATER)
+                                + ", outfit=" + dog.adventureOutfit() + ", vest=" + dog.hasFlotationVest()
+                                + ", carrying=" + ItemStack.matches(dog.getOffhandItem(), toy)
+                                + ", item=" + h.relativeVec(loose[0].position()) + ", removed=" + loose[0].isRemoved()))
+                .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getOffhandItem(), toy),
+                        "Dog entered the pool but did not pick up the named toy; " + CompanionPlayTests.playState(h, dog)))
+                .thenExecute(() -> h.assertTrue(dog.isInWater() && loose[0].isRemoved() && owner.getInventory().isEmpty(),
+                        "Water pickup must transfer the toy from the water to the dog exactly once"))
+                .thenWaitUntil(() -> h.assertTrue(dog.onGround() && !dog.isInWater()
+                                && dog.distanceToSqr(owner) <= 1.8 * 1.8 && ItemStack.matches(dog.getOffhandItem(), toy),
+                        "Dog did not carry the toy out of the pool and back to the stationary owner; "
+                                + CompanionPlayTests.playState(h, dog)))
+                .thenExecute(() -> {
+                    h.assertTrue(owner.getMainHandItem().isEmpty(), "Owner must have an empty hand for the return interaction");
+                    GameTestPlayers.interact(owner, dog, HAND);
+                    h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy)
+                                    && owner.getInventory().countItem(toy.getItem()) == 1 && dog.getOffhandItem().isEmpty()
+                                    && h.getLevel().getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(10),
+                                    item -> item.getItem().is(toy.getItem())).isEmpty(),
+                            "Handoff should leave exactly one unchanged named toy with the owner");
+                    disconnect(owner);
+                }).thenSucceed();
+    }
+
+    private static void holdToyAtDepth(ItemEntity toy, Vec3 depth) {
+        toy.setPos(depth);
+        toy.setDeltaMovement(Vec3.ZERO);
     }
 
     static void captain(GameTestHelper h) {
