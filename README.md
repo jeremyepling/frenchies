@@ -73,7 +73,7 @@ In dark caves a Frenchie puts on a hard hat, keeps close, and sometimes looks at
 
 A snowy biome brings out boots and a scarf wrapped around the shoulders. Exposed snowfall gradually collects on the coat and melts under cover or in warmer surroundings. Frenchies sometimes shake off snow or rain, and a nearby thunderclap can send them back to their owner with a soft whimper. A dog asked to stay keeps its place.
 
-In the Nether, the backpack fan speeds up near lava and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit during Elytra or Happy Ghast flight and keeps its goggles on for a moment after landing.
+In the Nether, Frenchies pant silently with their tongues out, even in a front pack. The backpack fan speeds up near lava, and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit during Elytra or Happy Ghast flight and keeps its goggles on for a moment after landing.
 
 ![A Frenchie in a white spacesuit stands on the End island with obsidian towers and Endermen behind it.](docs/images/frenchie-astronaut.png)
 

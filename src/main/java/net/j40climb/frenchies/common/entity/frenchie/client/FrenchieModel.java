@@ -80,11 +80,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         earL.addOrReplaceChild("earL_behind_r1", CubeListBuilder.create().texOffs(1, 21).addBox(0.0F, -2.8377F, 2.9587F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F))
                 .texOffs(1, 24).addBox(0.0F, -2.8377F, 2.9087F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.2618F));
 
-        FrenchieTravelGesture.addTongue(head);
-        // Use the dark muzzle colors already present in both coat textures.
-        head.addOrReplaceChild("open_mouth", CubeListBuilder.create().texOffs(48, 3)
-                        .addBox(-1.65F, -0.2F, -1.3F, 3.3F, 0.85F, 1.3F),
-                PartPose.offset(0.017F, 2.55F, -4.04F));
+        FrenchieTravelGesture.addMouthParts(head);
 
         PartDefinition chest = body.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(1, 1).addBox(-3.5F, -4.25F, -5.5F, 7.0F, 7.0F, 11.0F, new CubeDeformation(0.0F)), PartPose.offset(0.5F, 1.25F, 1.5F));
 
@@ -106,6 +102,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         super.setupAnim(renderState);
         tongue.visible = renderState.captain;
         openMouth.visible = false;
+        if (renderState.inNether) FrenchieTravelGesture.applyPant(head, renderState.ageInTicks);
         if (renderState.outfit == AdventureOutfit.CAPTAIN) head.zScale = 1.4F;
 
         if (renderState.dangerReaction != DangerReaction.NONE) {
@@ -317,12 +314,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
             feet[2].z += 0.47F * scoot * side;
             feet[3].z -= 0.47F * scoot * side;
         }
-        float pant = 0.5F + 0.5F * Mth.sin(state.ageInTicks * 0.9F);
-        openMouth.visible = true;
-        openMouth.xRot = 0.10F + 0.17F * pant;
-        tongue.visible = true;
-        tongue.y += 0.27F + 0.17F * pant;
-        tongue.xRot += 0.12F * pant;
+        if (!state.inNether) FrenchieTravelGesture.applyPant(head, state.ageInTicks);
         head.getChild("earL").zRot -= 0.15F;
         head.getChild("earR").zRot += 0.15F;
     }

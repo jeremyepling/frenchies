@@ -20,6 +20,7 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public float endermanLook;
     public AdventureOutfit outfit = AdventureOutfit.NONE;
     public boolean adventureFlying;
+    public boolean inNether;
     public float fanAngle;
     public float dragonDuckTime;
     public float turnLean;

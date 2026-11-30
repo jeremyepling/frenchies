@@ -1260,7 +1260,7 @@ public class FrenchieEntity extends TamableAnimal {
 
     @Override
     protected @Nullable SoundEvent getAmbientSound() {
-        return SoundEvents.PANDA_AMBIENT;
+        return level().dimension() == Level.NETHER ? null : SoundEvents.PANDA_AMBIENT;
     }
 
     @Override

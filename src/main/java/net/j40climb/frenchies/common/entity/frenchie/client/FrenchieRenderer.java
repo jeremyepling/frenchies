@@ -23,6 +23,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -107,6 +108,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.hideExplorerHeadwear = entity.isEyeInFluid(FluidTags.WATER);
         reusedState.endermanLook = entity.endermanLook(partialTick);
         reusedState.outfit = entity.adventureOutfit();
+        reusedState.inNether = entity.level().dimension() == Level.NETHER;
         reusedState.adventureFlying = entity.adventureFlying();
         reusedState.fanAngle = entity.adventureFanAngle(partialTick);
         reusedState.dragonDuckTime = entity.dragonDuckTime(partialTick);

@@ -6,6 +6,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -58,7 +59,7 @@ final class FetchAnticipation {
             nextPant = now + 4;
             stage(Phase.ORBIT, now);
         }
-        if (dog.distanceToSqr(owner) <= 16 && now >= nextPant) {
+        if (dog.level().dimension() != Level.NETHER && dog.distanceToSqr(owner) <= 16 && now >= nextPant) {
             var pant = dog.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
                     .getOrThrow(WolfSoundVariants.CLASSIC).value().adultSounds().pantSound().value();
             dog.level().playSound(null, dog.getX(), dog.getY(), dog.getZ(), pant, SoundSource.NEUTRAL, 0.35F, 1.22F);

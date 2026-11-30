@@ -107,7 +107,7 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
                         .texOffs(5, 34).addBox(-1.983F, 0, 0, 1, 1, 0, frontFace)
                         .texOffs(8, 34).addBox(1.017F, 0, 0, 1, 1, 0, frontFace),
                 PartPose.offset(0, -1.3875F, -3.90F));
-        FrenchieTravelGesture.addTongue(head);
+        FrenchieTravelGesture.addMouthParts(head);
 
         PartDefinition chest = body.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(1, 1).addBox(-3.5F, -4.25F, -5.5F, 7.0F, 7.0F, 11.0F, new CubeDeformation(0.0F)), PartPose.offset(0.5F, 1.25F, 1.5F));
 
@@ -163,6 +163,7 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
         head.y += 0.85F * airborne;
         head.z -= 0.32F * airborne;
         var tongue = head.getChild("tongue");
+        head.getChild("open_mouth").visible = false;
         var lids = head.getChild("eyelids");
         float doze = renderState.isFallFlying || pack.alertYaw() != null ? 0F : pack.doze();
         lids.visible = doze > 0F;
@@ -183,9 +184,12 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
             // The dog's upright carrier pose points the parent's Y axis toward the viewer.
             head.yRot += tilt * 0.34F;
             tongue.visible = tilt > 0.35F;
-            tongue.z += 0.8F * (1F - tilt);
-            tongue.xRot += 0.28F * tilt;
+            if (!pack.inNether()) {
+                tongue.z += 0.8F * (1F - tilt);
+                tongue.xRot += 0.28F * tilt;
+            }
         }
+        if (pack.inNether()) FrenchieTravelGesture.applyPant(head, renderState.ageInTicks);
         Float yaw = pack.alertYaw();
         if (yaw != null) {
             head.yRot = (float) Math.toRadians(yaw);
