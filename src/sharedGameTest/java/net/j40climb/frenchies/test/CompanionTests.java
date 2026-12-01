@@ -96,6 +96,13 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
         registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);
         registerStructureTest(defaultEnv, "companion_captain", yard, 550, CompanionTravelTests::captain);
+        //? if neoforge {
+        if (net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) {
+            registerStructureTest(defaultEnv, "sophisticated_backpack_custody", yard, 60, SophisticatedBackpackGameTests::custody);
+            registerStructureTest(defaultEnv, "sophisticated_backpack_menu", yard, 60, SophisticatedBackpackGameTests::menu);
+            registerStructureTest(defaultEnv, "sophisticated_backpack_persistence", yard, 60, SophisticatedBackpackGameTests::persistence);
+        }
+        //?}
         registerPlayTest(yard, "companion_audience", 550, CompanionPlayTests::audience);
         registerPlayTest(yard, "frenchie_warning_sight", 160, FrenchieAwarenessGameTests::warningSight);
         registerPlayTest(yard, "frenchie_explorer_maps", 100, ExplorerFrenchieGameTests::maps);
