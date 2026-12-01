@@ -24,6 +24,7 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public float dragonDuckTime;
     public float turnLean;
     public final ItemStackRenderState mouthItem = new ItemStackRenderState();
+    public final ItemStackRenderState backpack = new ItemStackRenderState();
     public boolean toyStick;
     public boolean presenting;
     public float toyEarLift;

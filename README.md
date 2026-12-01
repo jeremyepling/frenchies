@@ -98,6 +98,16 @@ On a quiet nighttime walk, your passenger can close its eyes, lower its head, an
 
 **Wear it with armor.** A regular pack also fits the **Cape** slot in Trinkets Updated. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby. For NeoForge 26.1.0.19-beta, use Trinkets Updated 4.0.0-alpha.9+26.1.
 
+## Let your Frenchie wear a backpack
+
+With [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) and [Sophisticated Core](https://modrinth.com/mod/sophisticated-core) installed on NeoForge, use a backpack on your tamed Frenchie. It wears a miniature of that exact tier and color. The contents and installed upgrades travel with the backpack.
+
+- Crouch and use your Frenchie with empty hands to open the Sophisticated Backpacks screen. Take off your own Frenchie Front Pack first if you want to open the dog's backpack. Crouching with the Front Pack on still picks up your dog.
+- Crouch and use shears to return the backpack to a free inventory slot. The shears take no damage. A regular empty-handed click still gives a sit or follow order.
+- You can use the pack's inventory, settings and upgrade tabs. Upgrades that run automatically when a player wears or carries a backpack resume when that player takes it back.
+
+The integration was built against Sophisticated Backpacks 3.26.23 and Sophisticated Core 1.5.44 for Minecraft 26.1.2 and 26.3.
+
 ## A place for your Frenchie
 
 Look for a small kennel off a village road in plains, taiga, savanna, snowy, and desert villages. Its resident Frenchie stays near the kennel until someone adopts it with a bone.
