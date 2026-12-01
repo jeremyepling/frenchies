@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    uses: jeremyepling/minecraft-workspace/.github/workflows/ci.yml@44018c77f3e82791ca65684e78d9537a2bbf3d87
+    uses: jeremyepling/minecraft-workspace/.github/workflows/ci.yml@1b8576868ec11aedd06df143a5afbd9c98b3a7b1
 
   patch-server:
     needs: build
