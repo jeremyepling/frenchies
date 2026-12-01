@@ -94,7 +94,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
     public void extractRenderState(FrenchieEntity entity, FrenchieRenderState reusedState, float partialTick) {
         super.extractRenderState(entity, reusedState, partialTick);
         reusedState.captain = false;
-        reusedState.logisticsAssigned = entity.hasLogisticsAssignment();
+        reusedState.logisticsAssigned = entity.hasLogisticsAssignment() && !entity.isPassenger();
         reusedState.turnLean = 0F;
         if (entity.getVehicle() instanceof AbstractBoat boat) {
             reusedState.captain = true;
