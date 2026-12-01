@@ -12,6 +12,10 @@ apply from: rootProject.file('gradle/shared.gradle')
 
 repositories {
     exclusiveContent {
+        forRepository { maven { url = 'https://www.cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://maven.theillusivec4.top' } }
         filter { includeGroup 'top.theillusivec4.curios' }
     }
@@ -24,6 +28,10 @@ base {
 sourceSets.main.java.source(sourceSets.sharedGameTest.java)
 
 def wt = rootProject.projectDir.name
+def withCreate = minecraft_version == '26.3' && providers.gradleProperty('withCreate').getOrElse('false').toBoolean()
+if (withCreate) {
+    sourceSets.main.java.srcDir rootProject.file('src/createGameTest/java')
+}
 def devSave = providers.gradleProperty('devSave').orElse('dev').get()
 def playtestId = providers.gradleProperty('playtestId').orNull
 def playtestScenario = providers.gradleProperty('playtestScenario').orNull
@@ -143,6 +151,10 @@ configurations {
 }
 
 dependencies {
+    // Experimental provider, opt-in only. Its nested adapted libraries are supplied by the jar.
+    if (withCreate) {
+        implementation 'curse.maven:create-adapted-1651484:9075351'
+    }
     if (minecraft_version == '26.1') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
         compileOnly 'maven.modrinth:DHpbnc1G:t4UkCgZP' // Baubles 2, version 1.0
