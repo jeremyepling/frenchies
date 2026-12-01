@@ -9,6 +9,7 @@ import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -24,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
@@ -35,6 +37,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -42,11 +45,13 @@ import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 final class CreateLogisticsGameTests {
@@ -172,6 +177,35 @@ final class CreateLogisticsGameTests {
                     retained(h, dog[0], cargo);
                     startSetup(owner, dog[0]);
                     h.assertTrue(dog[0].isLogisticsWorking(), "Dismounted dog could not resume");
+                    owner.snapTo(dog[0].position().add(0, 0, -1.5), 0, 0);
+                    owner.setShiftKeyDown(false);
+                    owner.setItemInHand(HAND, new ItemStack(Items.LEAD));
+                    click(owner, dog[0]);
+                    h.assertTrue(dog[0].getLeashHolder() == owner, "Normal use did not attach the owner's lead");
+                }).thenWaitUntil(() -> h.assertTrue(dog[0].logistics().paused(),
+                        "Attaching a lead did not pause the active route"))
+                .thenExecuteFor(20, () -> retained(h, dog[0], cargo))
+                .thenExecute(() -> {
+                    dog[0].dropLeash();
+                    startSetup(owner, dog[0]);
+                    h.assertTrue(dog[0].isLogisticsWorking(), "The dog did not resume after the lead was removed");
+                    owner.setLastDeathLocation(Optional.of(GlobalPos.of(h.getLevel().dimension(), h.absolutePos(PICKUP).south(32))));
+                    owner.setShiftKeyDown(false);
+                    owner.setItemInHand(HAND, ItemStack.EMPTY);
+                    owner.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.RECOVERY_COMPASS));
+                    h.assertTrue(GameTestPlayers.interact(owner, dog[0], HAND) == InteractionResult.PASS
+                                    && dog[0].isLogisticsWorking() && !dog[0].isOrderedToSit(),
+                            "Empty main hand stopped work before the offhand compass could act");
+                    GameTestPlayers.interact(owner, dog[0], InteractionHand.OFF_HAND);
+                    h.assertTrue(dog[0].isDeathTracking() && dog[0].logistics().paused()
+                                    && owner.getOffhandItem().is(Items.RECOVERY_COMPASS),
+                            "Offhand compass did not start death tracking and pause logistics");
+                    retained(h, dog[0], cargo);
+                    owner.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+                    click(owner, dog[0]);
+                    h.assertTrue(!dog[0].isDeathTracking(), "Empty hand did not stop the tracking order");
+                    startSetup(owner, dog[0]);
+                    h.assertTrue(dog[0].isLogisticsWorking(), "The route could not resume after stopping death tracking");
                     CompanionWhistleTests.command(owner, "frenchie select " + id);
                     CompanionWhistleTests.equip(owner);
                     CompanionWhistleTests.whistle(owner, false);
@@ -198,6 +232,56 @@ final class CreateLogisticsGameTests {
                                     && ground(h, cargo) == 0,
                             "Clearing did not return the original stack exactly once");
                 }).thenSucceed();
+    }
+
+    static void reservedAndObstructed(GameTestHelper h) {
+        var owner = player(h, "ReservedWorkshop", 4.5, 3.5);
+        h.setBlock(DESTINATION, Blocks.CHEST);
+        var dog = dog(h, owner, 3, 4);
+        assign(h, owner, dog, DESTINATION, DESTINATION_FACE);
+        var visitorStack = cargo();
+        visitorStack.set(DataComponents.CUSTOM_NAME, Component.literal("Visitor's copper"));
+        var visitorDrop = drop(h, visitorStack);
+        var visitor = UUID.randomUUID();
+        visitorDrop.setTarget(visitor);
+        var marked = cargo();
+        var neutral = cargo();
+        neutral.set(DataComponents.CUSTOM_NAME, Component.literal("Unreserved copper"));
+        var wall = new BlockPos(7, 1, 4);
+        h.startSequence().thenExecuteFor(35, () -> {
+            assertReserved(h, visitorDrop, visitor, visitorStack);
+            h.assertTrue(dog.logistics().cargo().isEmpty(), "The dog picked up an item reserved for another UUID");
+        }).thenExecute(() -> drop(h, marked).setTarget(owner.getUUID()))
+                .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getMouthItem(), marked),
+                        "The dog ignored an item reserved for its own owner"))
+                .thenExecute(() -> {
+                    h.setBlock(wall, Blocks.STONE);
+                    dog.snapTo(h.absoluteVec(new Vec3(6.65, 1, 4.5)), 0, 0);
+                    var chest = Vec3.atCenterOf(h.absolutePos(DESTINATION));
+                    var hit = h.getLevel().clip(new ClipContext(dog.getEyePosition(), chest,
+                            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, dog));
+                    h.assertTrue(chest.distanceToSqr(dog.position()) < 2.25 * 2.25
+                                    && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(h.absolutePos(wall))
+                                    && stored(h, DESTINATION, DESTINATION_FACE, marked) == 0,
+                            "Fixture must place the dog in insertion range with a single wall block obstructing sight");
+                }).thenWaitUntil(() -> h.assertTrue(stored(h, DESTINATION, DESTINATION_FACE, marked) == marked.getCount(),
+                        "The dog never walked around the wall to deliver the original marked stack"))
+                .thenExecute(() -> {
+                    assertReserved(h, visitorDrop, visitor, visitorStack);
+                    drop(h, neutral);
+                }).thenWaitUntil(() -> h.assertTrue(stored(h, DESTINATION, DESTINATION_FACE, neutral) == neutral.getCount(),
+                        "The dog ignored the unreserved control stack"))
+                .thenExecute(() -> {
+                    assertReserved(h, visitorDrop, visitor, visitorStack);
+                    h.assertTrue(dog.getMouthItem().isEmpty() && ground(h, marked) == 0 && ground(h, neutral) == 0
+                                    && stored(h, DESTINATION, DESTINATION_FACE, visitorStack) == 0,
+                            "Delivery lost, duplicated, or stole a named stack");
+                }).thenSucceed();
+    }
+
+    private static void assertReserved(GameTestHelper h, ItemEntity drop, UUID target, ItemStack stack) {
+        h.assertTrue(drop.isAlive() && target.equals(drop.getTarget()) && ItemStack.matches(drop.getItem(), stack),
+                "A drop reserved for another player changed its owner, components, or count");
     }
 
     static void belt(GameTestHelper h) {
@@ -273,8 +357,10 @@ final class CreateLogisticsGameTests {
         var dog = FrenchieRegistry.FRENCHIE.get().spawn(level, pickup.north(), EntitySpawnReason.COMMAND);
         h.assertTrue(dog != null, "Could not spawn the dog for the isolated chunk fixture");
         dog.tame(owner);
+        dog.sitDown();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(level.areEntitiesActuallyLoadedAndTicking(pickupChunk)
-                        && level.areEntitiesActuallyLoadedAndTicking(holdingChunk) && level.hasChunkAt(destination),
+                        && level.areEntitiesActuallyLoadedAndTicking(holdingChunk) && level.hasChunkAt(destination)
+                        && level.getEntity(dog.getUUID()) == dog,
                 "Both sides of the unloading fixture did not finish loading"))
                 .thenExecute(() -> {
                     var observer = owner.position();
@@ -286,7 +372,11 @@ final class CreateLogisticsGameTests {
                     select(owner, destination, Direction.UP);
                     owner.snapTo(Vec3.atBottomCenterOf(pickup.south(2)), 0, 0);
                     click(owner, dog);
-                    h.assertTrue(dog.isLogisticsWorking(), "Could not assign the isolated route while both endpoints were loaded");
+                    h.assertTrue(dog.isLogisticsWorking(), "Could not assign the isolated route: dog=" + dog.position()
+                            + ", original=" + (level.getEntity(dog.getUUID()) == dog)
+                            + ", loaded pickup=" + level.hasChunkAt(pickup)
+                            + ", destination accepts top insertion="
+                            + (level.getCapability(Capabilities.Item.BLOCK, destination, Direction.UP) != null));
                     spawnDrop(level, Vec3.atBottomCenterOf(pickup), cargo);
                     owner.snapTo(observer, 0, 0);
                 }).thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getMouthItem(), cargo),

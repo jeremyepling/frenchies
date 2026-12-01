@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.item.DogTreatItem;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -16,10 +17,13 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -54,6 +58,9 @@ final class DogTreatGameTests {
     static void registration(GameTestHelper h) {
         boolean provider = hasFarmersDelight();
         var recipes = h.getLevel().getServer().getRecipeManager();
+        var food = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.FOOD_AND_DRINKS);
+        food.buildContents(new CreativeModeTab.ItemDisplayParameters(
+                h.getLevel().enabledFeatures(), false, h.getLevel().registryAccess()));
         for (String path : List.of(BISCUIT, CHICKEN, STEW)) {
             var id = id("frenchies", path);
             var item = BuiltInRegistries.ITEM.getOptional(id);
@@ -62,6 +69,9 @@ final class DogTreatGameTests {
                     id + " registration must match Farmer's Delight availability");
             h.assertTrue(recipes.byKey(ResourceKey.create(Registries.RECIPE, id)).isPresent() == provider,
                     id + " recipe must load only with Farmer's Delight");
+            h.assertTrue(food.getDisplayItems().stream().anyMatch(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(id))
+                            == provider,
+                    id + " visibility in Food & Drinks must match Farmer's Delight availability");
         }
         if (provider) {
             assertCraft(h, BISCUIT, Items.WHEAT, Items.EGG, Items.CARROT);
@@ -136,6 +146,7 @@ final class DogTreatGameTests {
                 dog.discard();
             }
 
+            crouchFeeding(h, owner, biscuit);
             var dog = CompanionTravelTests.dog(h, owner);
             owner.getInventory().clearContent();
             owner.setItemInHand(OFF, namedStack(stew, 1));
@@ -160,6 +171,38 @@ final class DogTreatGameTests {
         } finally {
             CompanionTravelTests.disconnect(visitor, owner);
         }
+    }
+
+    private static void crouchFeeding(GameTestHelper h, ServerPlayer owner, Item treat) {
+        owner.setShiftKeyDown(true);
+        for (boolean wearingPack : List.of(false, true)) {
+            owner.getInventory().clearContent();
+            var frontpack = wearingPack ? new ItemStack(FrenchieRegistry.FRONT_PACK.get()) : ItemStack.EMPTY;
+            owner.setItemSlot(EquipmentSlot.CHEST, frontpack);
+            for (var hand : List.of(MAIN, OFF)) {
+                var dog = CompanionTravelTests.dog(h, owner);
+                dog.setAge(0);
+                dog.sitDown();
+                var reward = namedStack(treat, 2);
+                owner.setItemInHand(hand, reward.copy());
+                if (hand == OFF) {
+                    h.assertTrue(GameTestPlayers.interact(owner, dog, MAIN) == InteractionResult.PASS
+                                    && ItemStack.matches(owner.getOffhandItem(), reward),
+                            "A crouched empty main hand intercepted the treat in the offhand");
+                }
+                GameTestPlayers.interact(owner, dog, hand);
+                h.assertTrue(dog.isAlive() && h.getLevel().getEntity(dog.getUUID()) == dog && dog.isOrderedToSit()
+                                && dog.celebrationBow(1) > 0 && ItemStack.matches(owner.getItemInHand(hand), reward.copyWithCount(1))
+                                && ItemStack.matches(owner.getItemBySlot(EquipmentSlot.CHEST), frontpack)
+                                && !FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
+                        "Crouch-feeding must use exactly one treat without picking up the dog or changing its sit order"
+                                + " (hand=" + hand + ", wearing pack=" + wearingPack + ")");
+                owner.setItemInHand(hand, ItemStack.EMPTY);
+                dog.discard();
+            }
+        }
+        owner.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        owner.setShiftKeyDown(false);
     }
 
     static void cooking(GameTestHelper h) {
