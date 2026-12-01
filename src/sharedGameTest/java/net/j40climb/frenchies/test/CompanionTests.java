@@ -104,6 +104,13 @@ public record CompanionTests(
         if (Boolean.getBoolean("frenchies.gameTestWaystones")) {
             registerStructureTest(defaultEnv, "companion_waystones", yard, 1500, WaystonesGameTest::travel);
         }
+        //? if neoforge {
+        if (net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) {
+            registerStructureTest(defaultEnv, "sophisticated_backpack_custody", yard, 60, SophisticatedBackpackGameTests::custody);
+            registerStructureTest(defaultEnv, "sophisticated_backpack_menu", yard, 60, SophisticatedBackpackGameTests::menu);
+            registerStructureTest(defaultEnv, "sophisticated_backpack_persistence", yard, 60, SophisticatedBackpackGameTests::persistence);
+        }
+        //?}
         registerPlayTest(yard, "companion_audience", 550, CompanionPlayTests::audience);
         registerPlayTest(yard, "frenchie_warning_sight", 160, FrenchieAwarenessGameTests::warningSight);
         registerPlayTest(yard, "frenchie_explorer_maps", 100, ExplorerFrenchieGameTests::maps);
