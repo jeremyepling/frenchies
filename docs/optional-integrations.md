@@ -42,7 +42,11 @@ Provider menu context and payload guards use narrow mixins because some native m
 
 ## Create workshop jobs
 
-See [logistics controls and limitations](create-logistics.md). Conductor baseline testing and the exercise wheel are in progress; their verification record will be added after actual provider checks.
+See [logistics controls and limitations](create-logistics.md). Conductor baseline testing and exercise-wheel gameplay checks are in progress; their verification record will be added after actual provider checks.
+
+The exercise wheel is crafted from four planks, two logs, a brass ingot and a Create shaft. Bring your selected Frenchie within five blocks and use its whistle on the wheel, or lead your dog over and use the wheel with an empty hand. Use the wheel again or recall the dog to release it. It keeps its normal entity identity and backpack.
+
+Default output is 8 RPM with 64 SU total capacity. The dog takes an eight-second break after each minute of running. An empty wheel and a resting dog provide no power. Create's wrench rotates the block; Engineer's Goggles show the native kinetic information and the dog's activity. In `config/frenchies.properties`, `exerciseWheelRpm` accepts 1–256 and `exerciseWheelCapacity` accepts 1–65536. Values are read at startup; existing files can add these keys explicitly. Capacity is total SU, not capacity per RPM.
 
 ## Farmer's Delight treats
 
