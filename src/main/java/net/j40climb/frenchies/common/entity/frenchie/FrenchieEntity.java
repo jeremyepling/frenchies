@@ -990,7 +990,7 @@ public class FrenchieEntity extends TamableAnimal {
             boolean empty = itemstack.isEmpty();
             if (pHand == InteractionHand.MAIN_HAND && empty && !isBellyRubPose()) {
                 ItemStack offhand = pPlayer.getOffhandItem();
-                if (offhand.is(Items.FILLED_MAP) || explorerOutfit() != ExplorerOutfit.NONE && isTrackingCompass(offhand)
+                if (offhand.is(Items.FILLED_MAP) || (explorerOutfit() != ExplorerOutfit.NONE || isLogisticsWorking()) && isTrackingCompass(offhand)
                         || !hasCompanionJob() && (offhand.getItem() instanceof BundleItem || isTrackingCompass(offhand)
                         || offhand.is(FrenchieRegistry.SQUEAKY_TOY.get()) || offhand.is(FrenchieRegistry.BUBBLE_TOY.get())
                         || offhand.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || isFood(offhand))) {

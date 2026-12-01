@@ -121,7 +121,7 @@ public final class LogisticsGoal extends Goal {
                     Vec3.atCenterOf(destination.pos()), net.minecraft.world.level.ClipContext.Block.COLLIDER,
                     net.minecraft.world.level.ClipContext.Fluid.NONE, dog));
             if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-                    && !hit.getBlockPos().equals(destination.pos())) { retryAt = now + 40; return; }
+                    && !hit.getBlockPos().equals(destination.pos())) { approach(destination.pos()); return; }
             int accepted = LogisticsPlatform.insert(level, destination.pos(), side, cargo);
             if (accepted > 0) {
                 cargo.shrink(accepted);
