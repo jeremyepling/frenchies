@@ -93,7 +93,7 @@ public final class LogisticsGoal extends Goal {
 
     private void sync() { dog.syncLogistics(assigned(), active(), cargo); }
 
-    @Override public boolean canUse() { return active() && !dog.isPassenger() && !dog.isOrderedToSit(); }
+    @Override public boolean canUse() { return active() && !dog.isPassenger() && !dog.isLeashed() && !dog.isOrderedToSit(); }
     @Override public boolean canContinueToUse() { return canUse(); }
     @Override public boolean requiresUpdateEveryTick() { return true; }
     @Override public void stop() { target = null; dog.getNavigation().stop(); }
@@ -132,12 +132,9 @@ public final class LogisticsGoal extends Goal {
             retryAt = now + 40;
             return;
         }
-        if (target == null || !target.isAlive() || target.hasPickUpDelay()
-                || !pickup.pos().closerToCenterThan(target.position(), PICKUP_RADIUS + 0.5)) {
+        if (target == null || !eligible(target)) {
             target = level.getEntitiesOfClass(ItemEntity.class, new AABB(pickup.pos()).inflate(PICKUP_RADIUS),
-                    item -> item.isAlive() && !item.hasPickUpDelay() && !item.getItem().isEmpty()
-                            && level.hasChunkAt(item.blockPosition())
-                            && pickup.pos().closerToCenterThan(item.position(), PICKUP_RADIUS + 0.5))
+                    this::eligible)
                     .stream().min(Comparator.comparingDouble(dog::distanceToSqr)).orElse(null);
         }
         if (target == null) {
@@ -155,6 +152,15 @@ public final class LogisticsGoal extends Goal {
         if (source.isEmpty()) target.discard(); else target.setItem(source);
         target = null;
         sync();
+    }
+
+    private boolean eligible(ItemEntity item) {
+        var recipient = item.getTarget();
+        return item.isAlive() && !item.hasPickUpDelay() && !item.getItem().isEmpty()
+                && (recipient == null || dog.getOwnerReference() != null
+                    && recipient.equals(dog.getOwnerReference().getUUID()))
+                && dog.level().hasChunkAt(item.blockPosition())
+                && pickup.pos().closerToCenterThan(item.position(), PICKUP_RADIUS + 0.5);
     }
 
     private boolean near(BlockPos pos) {
