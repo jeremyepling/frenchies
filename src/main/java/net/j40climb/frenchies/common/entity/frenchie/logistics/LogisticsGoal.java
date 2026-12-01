@@ -155,7 +155,7 @@ public final class LogisticsGoal extends Goal {
     }
 
     private boolean eligible(ItemEntity item) {
-        var recipient = item.getTarget();
+        var recipient = ((net.j40climb.frenchies.mixin.LooseItemAccess) (Object) item).frenchies$pickupTarget();
         return item.isAlive() && !item.hasPickUpDelay() && !item.getItem().isEmpty()
                 && (recipient == null || dog.getOwnerReference() != null
                     && recipient.equals(dog.getOwnerReference().getUUID()))
