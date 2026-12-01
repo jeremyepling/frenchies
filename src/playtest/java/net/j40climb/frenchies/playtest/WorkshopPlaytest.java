@@ -26,10 +26,17 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 final class WorkshopPlaytest {
     private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
@@ -37,16 +44,22 @@ final class WorkshopPlaytest {
     private static final BlockPos CHUTE = PICKUP.above(3);
     private static final BlockPos SUPPLY = CHUTE.above();
     private static final BlockPos DEPOT = new BlockPos(9, 201, 0);
+    private static final String RESTART_FILE = "workshop-restart.txt";
+    private static final int CARGO_COUNT = 11;
 
     static void steps(Playtest t, int phase) {
-        Playtest.require(phase == 1, "The workshop capture runs in one session");
+        if (phase == 2) {
+            reopen(t);
+            return;
+        }
+        Playtest.require(phase == 1, "The workshop fixture requires initial or reopened phase");
         var cargo = new ItemStack[1];
         var dogId = new int[1];
         var rendered = new int[1];
+        var restart = new Restart[1];
         t.server("Prepare a chute and depot in the workshop", owner -> {
             var level = prepareStudio(owner, Blocks.SPRUCE_PLANKS);
-            cargo[0] = new ItemStack(Items.COPPER_INGOT, 11);
-            cargo[0].set(DataComponents.CUSTOM_NAME, Component.literal("Workshop copper"));
+            cargo[0] = named(new ItemStack(Items.COPPER_INGOT, CARGO_COUNT), "Workshop copper");
             level.setBlockAndUpdate(PICKUP, Blocks.SMOOTH_STONE.defaultBlockState());
             level.setBlockAndUpdate(CHUTE, block("create", "chute").defaultBlockState());
             level.setBlockAndUpdate(SUPPLY, Blocks.CHEST.defaultBlockState());
@@ -63,8 +76,14 @@ final class WorkshopPlaytest {
         t.server("Equip the Frenchie and configure its route in the loaded workshop", owner -> {
             var dog = spawn(owner, new BlockPos(1, 201, 1));
             dogId[0] = dog.getId();
-            var pack = new ItemStack(ModItems.GOLD_BACKPACK.get());
-            BackpackWrapper.fromStack(pack).setColors(0x38668B, 0xCC9960);
+            var pack = named(new ItemStack(ModItems.GOLD_BACKPACK.get()), "Workshop travel pack");
+            var backpack = BackpackWrapper.fromStack(pack);
+            var storage = UUID.randomUUID();
+            backpack.setColors(0x38668B, 0xCC9960);
+            backpack.setContentsUuid(storage);
+            backpack.getInventoryHandler().setStackInSlot(0, markers());
+            backpack.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.PICKUP_UPGRADE.get()));
+            restart[0] = new Restart(owner.getUUID(), dog.getUUID(), storage, CARGO_COUNT);
             owner.setItemInHand(HAND, pack);
             owner.interactOn(dog, HAND, Vec3.ZERO);
             Playtest.require(owner.getMainHandItem().isEmpty() && dog.backpackAppearance().is(ModItems.GOLD_BACKPACK.get()),
@@ -124,6 +143,121 @@ final class WorkshopPlaytest {
                     && dog.position().distanceToSqr(target) < 7;
         });
         t.screenshot("create-workshop-dog-at-depot");
+
+        t.server("Collect the first delivery and close the depot with a temporary block", owner -> {
+            var depot = owner.level().getCapability(Capabilities.Item.BLOCK, DEPOT, Direction.UP);
+            try (var transaction = Transaction.openRoot()) {
+                Playtest.require(depot != null && depot.extract(0, ItemResource.of(cargo[0]), CARGO_COUNT, transaction) == CARGO_COUNT,
+                        "Could not collect the completed first delivery");
+                transaction.commit();
+            }
+            Playtest.require(owner.getInventory().add(cargo[0].copy()), "The owner's cleared inventory had no room for the first delivery");
+            owner.level().setBlockAndUpdate(DEPOT, Blocks.STONE.defaultBlockState());
+            ((ChestBlockEntity) owner.level().getBlockEntity(SUPPLY)).setItem(0, heldCargo(CARGO_COUNT));
+        });
+        t.awaitServer("Wait for the dog to pick up the second chute delivery and hold it at the blocked destination", owner -> {
+            var entity = owner.level().getEntity(dogId[0]);
+            if (!(entity instanceof FrenchieEntity dog) || !ItemStack.matches(dog.logistics().cargo(), heldCargo(CARGO_COUNT))) return false;
+            verifyBackpack(owner, dog, restart[0].storage());
+            return dog.isLogisticsWorking() && owner.level().getBlockState(DEPOT).is(Blocks.STONE)
+                    && dog.position().distanceToSqr(Vec3.atCenterOf(DEPOT)) < 6.25
+                    && noOtherCargo(owner, heldCargo(CARGO_COUNT));
+        });
+        t.client("Record both identities and held count before saving", mc -> restart[0].write(mc));
+    }
+
+    private static void reopen(Playtest t) {
+        var restart = new Restart[1];
+        t.client("Load the custody marker in the fresh client process", mc -> restart[0] = Restart.read(mc));
+        t.awaitServer("Verify the original owner, dog, active route, exact pack and cargo survived reopening", owner -> {
+            var saved = restart[0];
+            var entity = owner.level().getEntity(saved.dog());
+            if (!(entity instanceof FrenchieEntity dog)) return false;
+            Playtest.require(owner.getUUID().equals(saved.owner()) && dog.isOwnedBy(owner) && dog.isLogisticsWorking()
+                            && dog.logistics().destination().pos().equals(DEPOT)
+                            && owner.level().getBlockState(DEPOT).is(Blocks.STONE)
+                            && ItemStack.matches(dog.logistics().cargo(), heldCargo(saved.count()))
+                            && noOtherCargo(owner, heldCargo(saved.count())),
+                    "The reopened world lost or duplicated the original dog, route, or named cargo");
+            verifyBackpack(owner, dog, saved.storage());
+            return true;
+        });
+        t.server("Reopen the native depot so the dog can finish delivery", owner ->
+                owner.level().setBlockAndUpdate(DEPOT, block("create", "depot").defaultBlockState()));
+        t.awaitServer("Confirm the restarted dog finishes one delivery without losing its backpack", owner -> {
+            var saved = restart[0];
+            var depot = owner.level().getCapability(Capabilities.Item.BLOCK, DEPOT, Direction.UP);
+            var expected = heldCargo(saved.count());
+            if (depot == null || !depot.getResource(0).matches(expected) || depot.getAmountAsInt(0) != saved.count()) return false;
+            var dog = (FrenchieEntity) owner.level().getEntity(saved.dog());
+            Playtest.require(dog != null && dog.logistics().cargo().isEmpty() && noOtherCargo(owner, expected),
+                    "The delivery duplicated the original cargo across the dog, ground, supply chest or owner");
+            verifyBackpack(owner, dog, saved.storage());
+            return true;
+        });
+    }
+
+    private static boolean noOtherCargo(ServerPlayer owner, ItemStack expected) {
+        var level = owner.level();
+        var inventory = owner.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (ItemStack.isSameItemSameComponents(inventory.getItem(slot), expected)) return false;
+        }
+        return ((ChestBlockEntity) level.getBlockEntity(SUPPLY)).getItem(0).isEmpty()
+                && level.getEntitiesOfClass(ItemEntity.class, new AABB(PICKUP).inflate(16),
+                        remaining -> ItemStack.isSameItemSameComponents(remaining.getItem(), expected)).isEmpty();
+    }
+
+    private static void verifyBackpack(ServerPlayer owner, FrenchieEntity dog, UUID storage) {
+        var stack = dog.backpack().wornStack();
+        Playtest.require(stack.is(ModItems.GOLD_BACKPACK.get()) && stack.getCount() == 1
+                        && Component.literal("Workshop travel pack").equals(stack.get(DataComponents.CUSTOM_NAME))
+                        && owner.getInventory().countItem(ModItems.GOLD_BACKPACK.get()) == 0,
+                "The original named gold backpack was not on the dog");
+        var backpack = BackpackWrapper.fromStack(stack);
+        Playtest.require(backpack.getContentsUuid().filter(storage::equals).isPresent()
+                        && backpack.getMainColor() == 0x38668B && backpack.getAccentColor() == 0xCC9960
+                        && ItemStack.matches(backpack.getInventoryHandler().getStackInSlot(0), markers())
+                        && ItemStack.matches(backpack.getUpgradeHandler().getStackInSlot(0), new ItemStack(ModItems.PICKUP_UPGRADE.get())),
+                "The backpack UUID, dyes, stored markers, or installed upgrade changed");
+        Playtest.require(owner.level().getEntities(FrenchieRegistry.FRENCHIE.get(), candidate ->
+                        candidate.backpack().wornStack().is(ModItems.GOLD_BACKPACK.get())
+                                && BackpackWrapper.fromStack(candidate.backpack().wornStack()).getContentsUuid().filter(storage::equals).isPresent())
+                        .size() == 1, "The workshop loaded more than one dog wearing the original backpack");
+    }
+
+    private static ItemStack markers() {
+        return named(new ItemStack(Items.AMETHYST_SHARD, 7), "Workshop survey markers");
+    }
+
+    private static ItemStack heldCargo(int count) {
+        return named(new ItemStack(Items.COPPER_INGOT, count), "Restart custody copper");
+    }
+
+    private static ItemStack named(ItemStack stack, String name) {
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        return stack;
+    }
+
+    private record Restart(UUID owner, UUID dog, UUID storage, int count) {
+        void write(Minecraft mc) {
+            try {
+                Files.write(mc.gameDirectory.toPath().resolve(RESTART_FILE),
+                        List.of(owner.toString(), dog.toString(), storage.toString(), Integer.toString(count)));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
+
+        static Restart read(Minecraft mc) {
+            try {
+                var lines = Files.readAllLines(mc.gameDirectory.toPath().resolve(RESTART_FILE));
+                return new Restart(UUID.fromString(lines.get(0)), UUID.fromString(lines.get(1)), UUID.fromString(lines.get(2)),
+                        Integer.parseInt(lines.get(3)));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }
     }
 
     static ServerLevel prepareStudio(ServerPlayer owner, Block floor) {

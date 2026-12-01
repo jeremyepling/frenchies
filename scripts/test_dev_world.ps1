@@ -93,7 +93,7 @@ try {
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
-        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'backpack', 'workshop', 'kitchen') { @(1) } else { @(1, 2) }
+        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
         $scenarioOptions = @($options)
         if ($name -in 'backpack', 'workshop') {
             $scenarioOptions += '-PwithSophisticatedBackpacks'
