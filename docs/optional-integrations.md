@@ -52,6 +52,8 @@ For `:26.1-neoforge` provider tests add `-Pneo_version=26.1.2.129`. For Waystone
 
 Create: Adapted's client requires the official Create 1.21.1 6.0.10 asset jar in the private game directory's `create_original` folder, not `mods`. The scripted workshop and wheel scenarios accept `-CreateAssetsJar <path>` and copy it there. Dedicated-server tests need no asset jar. Provider art is not included in Frenchies.
 
+When Create: Adapted 6.0.11-adapted-1.31 and Farmer's Delight Neoforged 1.3.4-3 are installed together on Minecraft 26.1.2 or 26.3, Frenchies enables a built-in datapack that corrects the two providers' shared recipes. Minecraft 26.1.2 skips eleven malformed recipes and Minecraft 26.3 stops during datapack loading. The fixed recipes retain their original IDs, ingredients, results, chances and processing times. The pack also restores the declared milk requirement for mixing pie crust.
+
 Use `scripts/test_dev_world.ps1 -Target 26.3 -Scenario workshop`, `kitchen` or `exercisewheel` with a closed `-SourceWorld` to create disposable demo worlds. The script enables the providers each scenario needs. The wheel runs twice to check an actual save and reopen. Keep the workspace's normal Build, Headless and ScriptedClient launch locks around these commands.
 
 ## Create workshop jobs
