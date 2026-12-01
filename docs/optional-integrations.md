@@ -86,6 +86,10 @@ On 2026-12-01 all three `dog_treat_*` server GameTests passed on Fabric 26.1 and
 
 The same three tests passed with Neoforged 1.3.4-3 on NeoForge 26.1.2 and 26.3. Provider logs are in `workspace/evidence/frenchies/farmers-delight/`.
 
-The `dog_treat_registration` control also passed on Fabric and NeoForge 26.3 without the provider: no treat registry entries or recipes are present. All four Frenchies targets built and ran their unit checks. Client rendering and kitchen screenshots remain pending.
+The `dog_treat_registration` control also passed on Fabric and NeoForge 26.3 without the provider: no treat registry entries or recipes are present. All four Frenchies targets built and ran their unit checks. The NeoForge 26.3 scripted kitchen also passed: the native Cooking Pot produced stew, all three finished item textures rendered, and real client use fed the seated dog and returned its bowl.
 
 Durable local evidence: `C:/code/minecraft/workspace/evidence/frenchies/fd-treats/`. The first provider run exposed an invalid crafting category; the corrected recipes use the existing `misc` category and passed the repeat run.
+
+![Three treats in the native Cooking Pot screen](images/frenchie-treats-cooking-pot.png)
+
+![Feeding stew in the kitchen returns a bowl and shows hearts](images/frenchie-treat-feeding.png)
