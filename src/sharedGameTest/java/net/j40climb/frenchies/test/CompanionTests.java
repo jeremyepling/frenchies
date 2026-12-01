@@ -101,6 +101,9 @@ public record CompanionTests(
             registerStructureTest(defaultEnv, "dog_treat_feeding", yard, 60, DogTreatGameTests::feeding);
             registerStructureTest(defaultEnv, "dog_treat_cooking", yard, 650, DogTreatGameTests::cooking);
         }
+        if (Boolean.getBoolean("frenchies.gameTestWaystones")) {
+            registerStructureTest(defaultEnv, "companion_waystones", yard, 1500, WaystonesGameTest::travel);
+        }
         registerPlayTest(yard, "companion_audience", 550, CompanionPlayTests::audience);
         registerPlayTest(yard, "frenchie_warning_sight", 160, FrenchieAwarenessGameTests::warningSight);
         registerPlayTest(yard, "frenchie_explorer_maps", 100, ExplorerFrenchieGameTests::maps);
