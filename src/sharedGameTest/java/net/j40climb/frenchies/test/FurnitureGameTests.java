@@ -9,7 +9,10 @@ import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
@@ -67,6 +70,82 @@ final class FurnitureGameTests {
         }).thenWaitUntil(() -> h.assertTrue(dog.isFrenchieSleeping() && bed.closerToCenterThan(dog.position(), 2),
                         "Dog did not recover and sleep near the bed after access cleared"))
                 .thenSucceed();
+    }
+
+    static void petBedWake(GameTestHelper h, boolean overnight) {
+        var owner = CompanionTravelTests.player(h, 5.5, 3.5);
+        var dog = CompanionTravelTests.dog(h, owner);
+        var nap = settleAtPetBed(h, owner, dog, overnight)
+                .thenExecuteFor(20, () -> h.assertTrue(dog.isFrenchieSleeping(), "Dog woke before the nap could settle"));
+        if (overnight) {
+            nap.thenExecute(() -> {
+                var level = h.getLevel();
+                level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 1000);
+            }).thenExecuteAfter(15, () -> {
+                h.assertTrue(!dog.isPlayerSleepTime(), "The clock change did not end the nighttime sleep window");
+                h.assertTrue(!dog.isFrenchieSleeping(), "Dog stayed asleep at dawn");
+            });
+        } else {
+            nap.thenWaitUntil(() -> h.assertTrue(!dog.isFrenchieSleeping(), "Daytime nap never ended"));
+        }
+        nap.thenExecuteFor(15, () -> h.assertTrue(!dog.isFrenchieSleeping() && dog.petBed() != null,
+                        "Dog fell asleep again or lost its assigned bed after waking"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner))
+                .thenSucceed();
+    }
+
+    static void fetchFromPetBed(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 3.5);
+        owner.setOnGround(true);
+        var dog = CompanionTravelTests.dog(h, owner);
+        var hand = InteractionHand.MAIN_HAND;
+        var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        toy.set(DataComponents.CUSTOM_NAME, Component.literal("Pocket squeaker"));
+        var yard = owner.getBoundingBox().inflate(10);
+        var thrown = new ItemEntity[1];
+        settleAtPetBed(h, owner, dog, false)
+                .thenExecute(() -> {
+                    owner.setItemInHand(hand, toy.copy());
+                    owner.setXRot(45);
+                    owner.setShiftKeyDown(true);
+                    owner.gameMode.useItem(owner, owner.level(), owner.getMainHandItem(), hand);
+                    owner.setShiftKeyDown(false);
+                    var loose = h.getLevel().getEntitiesOfClass(ItemEntity.class, yard, item -> item.getItem().is(toy.getItem()));
+                    h.assertTrue(owner.getInventory().isEmpty() && dog.getOffhandItem().isEmpty()
+                                    && loose.size() == 1 && ItemStack.matches(loose.getFirst().getItem(), toy),
+                            "The crouch throw should move the one named toy from the owner's hand to the ground");
+                    thrown[0] = loose.getFirst();
+                    h.assertTrue(dog.toyPlay().hasJob(), "The owner's throw did not reach the dog in its bed nap");
+                })
+                .thenWaitUntil(() -> h.assertTrue(!dog.isFrenchieSleeping() && ItemStack.matches(dog.getOffhandItem(), toy),
+                        "The dog did not wake and collect the named toy; " + CompanionPlayTests.playState(h, dog)))
+                .thenExecute(() -> h.assertTrue(owner.getInventory().isEmpty() && thrown[0].isRemoved(),
+                        "The owner or ground retained a copy after the dog collected the toy"))
+                .thenWaitUntil(() -> h.assertTrue(dog.distanceToSqr(owner) <= 1.8 * 1.8,
+                        "The dog did not return within handoff distance; " + CompanionPlayTests.playState(h, dog)))
+                .thenExecute(() -> {
+                    owner.interactOn(dog, hand, Vec3.ZERO);
+                    h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy)
+                                    && owner.getInventory().countItem(toy.getItem()) == 1
+                                    && dog.getOffhandItem().isEmpty()
+                                    && h.getLevel().getEntitiesOfClass(ItemEntity.class, yard,
+                                            item -> item.getItem().is(toy.getItem())).isEmpty(),
+                            "The handoff should leave exactly one named toy with its owner");
+                    CompanionTravelTests.disconnect(owner);
+                })
+                .thenSucceed();
+    }
+
+    private static GameTestSequence settleAtPetBed(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog, boolean overnight) {
+        var pos = new BlockPos(6, 1, 5);
+        h.setBlock(pos, FrenchieRegistry.DOG_BED.get());
+        return h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(dog.isPlayerSleepTime() == overnight,
+                        "The test clock did not reach the selected sleep window"))
+                .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "The new dog did not land in the yard"))
+                .thenExecute(() -> h.assertTrue(dog.assignPetBed(owner, h.absolutePos(pos)), "Could not assign the dog's bed"))
+                .thenWaitUntil(() -> h.assertTrue(dog.isFrenchieSleeping() && dog.isRestingByPetBed(),
+                        "Dog did not settle at its assigned bed; " + CompanionPlayTests.playState(h, dog)));
     }
 
     static void villageHomeAdoption(GameTestHelper h) {

@@ -583,6 +583,10 @@ public class FrenchieEntity extends TamableAnimal {
         return this.entityData.get(IS_SLEEPING);
     }
 
+    public boolean isRestingByPetBed() {
+        return petBedRest.isResting();
+    }
+
     @Override
     public boolean shouldShowName() {
         return super.shouldShowName() || FrenchieStatusIcon.of(this) != null;

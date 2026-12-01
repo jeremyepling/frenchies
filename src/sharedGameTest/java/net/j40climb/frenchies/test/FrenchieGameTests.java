@@ -5,6 +5,7 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.networking.PutDownFrenchiePayload;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +27,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
@@ -106,9 +109,6 @@ final class FrenchieGameTests {
         respawned.snapTo(feet, 0, 80);
         BlockPos target = feet.south(2);
         level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(target, Blocks.STONE.defaultBlockState());
-        FrontpackEvents.putDown(respawned);
-        helper.assertTrue(FrontpackAttachments.pack(respawned).hasCarriedFrenchie(), "An obstructed release consumed the dog");
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
 
         // A UUID collision also makes ServerLevel.addFreshEntity return false.
@@ -131,6 +131,67 @@ final class FrenchieGameTests {
         helper.assertTrue(level.getEntity(id) == restored, "Repeat release replaced the dog");
         level.getServer().getPlayerList().remove(respawned);
         helper.succeed();
+    }
+
+    static void frontpackBlockedRelease(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 5.5);
+        var level = h.getLevel();
+        var dog = h.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 5, 1, 4);
+        dog.tame(owner);
+        dog.setCustomName(Component.literal("Scout"));
+        UUID id = dog.getUUID();
+        var pack = new ItemStack(FrenchieRegistry.FRONT_PACK.get());
+        owner.setItemSlot(EquipmentSlot.CHEST, pack.copy());
+        owner.setShiftKeyDown(true);
+        BlockPos feet = owner.blockPosition();
+        BlockPos target = feet.south(2);
+        var from = feet.offset(-2, 0, -2);
+        var to = feet.offset(2, 2, 2);
+        try (var pickupSounds = GameTestEffects.sounds(owner, SoundEvents.BUNDLE_INSERT, owner.position(), 16);
+             var releaseSounds = GameTestEffects.sounds(owner, SoundEvents.BUNDLE_REMOVE_ONE, owner.position(), 16)) {
+            GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
+            var carried = FrontpackAttachments.pack(owner);
+            h.assertTrue(carried.hasCarriedFrenchie() && dog.isRemoved() && level.getEntity(id) == null,
+                    "Pickup should move the owned dog into the worn pack");
+            h.assertTrue(pickupSounds.count() == 1 && releaseSounds.count() == 0,
+                    "Successful pickup should send the pack insert sound once");
+
+            owner.setXRot(-45);
+            for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+                level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+            }
+            PutDownFrenchiePayload.handle(owner);
+            h.assertTrue(FrontpackAttachments.pack(owner).equals(carried) && level.getEntity(id) == null,
+                    "The blocked area should leave the dog in the pack");
+            h.assertTrue(releaseSounds.count() == 0, "A blocked release played the release sound");
+
+            for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
+                if (!pos.equals(target) && !pos.equals(target.above())) {
+                    level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+                }
+            }
+            PutDownFrenchiePayload.handle(owner);
+            h.assertTrue(level.getEntity(id) instanceof FrenchieEntity restored && restored.isOwnedBy(owner)
+                            && restored.getName().getString().equals("Scout") && !restored.blockPosition().equals(target)
+                            && restored.distanceToSqr(Vec3.atBottomCenterOf(feet)) <= 9
+                            && level.noCollision(restored, restored.getBoundingBox()),
+                    "The blocked forward tile should release Scout onto nearby open ground");
+            h.assertTrue(!FrontpackAttachments.pack(owner).hasCarriedFrenchie()
+                            && ItemStack.matches(owner.getItemBySlot(EquipmentSlot.CHEST), pack),
+                    "Release should clear the carried dog and preserve the worn pack");
+            h.assertTrue(pickupSounds.count() == 1 && releaseSounds.count() == 1,
+                    "Successful release should send the pack removal sound once");
+
+            var restored = level.getEntity(id);
+            PutDownFrenchiePayload.handle(owner);
+            h.assertTrue(level.getEntity(id) == restored
+                            && level.getEntitiesOfClass(FrenchieEntity.class, owner.getBoundingBox().inflate(4),
+                                    pet -> pet.isOwnedBy(owner)).size() == 1,
+                    "A repeated release should leave only the restored dog");
+            h.assertTrue(releaseSounds.count() == 1, "A repeated release played a second removal sound");
+        }
+        CompanionTravelTests.disconnect(owner);
+        h.succeed();
     }
 
     static void frontpackAppearance(GameTestHelper helper) {

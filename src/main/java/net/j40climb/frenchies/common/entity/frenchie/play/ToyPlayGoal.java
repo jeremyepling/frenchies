@@ -77,14 +77,16 @@ public class ToyPlayGoal extends Goal {
 
     private boolean available(boolean allowWater) {
         return !dog.play().interruptedByOtherActivity() && dog.isAlive() && !dog.hasCompanionJob() && !dog.isOrderedToSit() && !dog.isPassenger()
-                && !dog.isFrenchieSleeping() && !dog.isInLove() && !dog.isOnFire() && dog.hurtTime == 0
+                && !dog.isNoAi() && !dog.isInLove() && !dog.isOnFire() && dog.hurtTime == 0
                 && dog.getTarget() == null && !dog.isInLava() && (allowWater || !dog.isInWater());
     }
 
     public boolean fetch(ItemEntity toy) {
-        if (!available(true) || (liveThrow() && !fetchingStick) || !dog.getOffhandItem().isEmpty()) return false;
+        if (!available(true) || (dog.isFrenchieSleeping() && !dog.isRestingByPetBed())
+                || (liveThrow() && !fetchingStick) || !dog.getOffhandItem().isEmpty()) return false;
         treeSticks.clear();
         beginFetch(toy, false);
+        dog.setFrenchieSleeping(false);
         return true;
     }
 
@@ -109,7 +111,7 @@ public class ToyPlayGoal extends Goal {
     /** Returns true only when filling a new audience place. Dog squeaks can turn heads, never recruit. */
     public boolean hear(Entity source, boolean space) {
         long now = dog.level().getGameTime();
-        if (!available(false) || carrying() || liveThrow() || now < reactAgainAt) return false;
+        if (dog.isFrenchieSleeping() || !available(false) || carrying() || liveThrow() || now < reactAgainAt) return false;
         boolean alreadyWatching = watching(source);
         if (audience && now < watchUntil && !alreadyWatching) return false;
         boolean recruit = source instanceof Player && space && source.getUUID().equals(lastPlayer)
@@ -137,7 +139,7 @@ public class ToyPlayGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!available(hasJob())) {
+        if (dog.isFrenchieSleeping() || !available(hasJob())) {
             thrown = null;
             clearAudience();
             clearAnticipation();

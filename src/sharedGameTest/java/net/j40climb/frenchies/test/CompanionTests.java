@@ -95,6 +95,7 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_fetch_water_surface", 450, h -> CompanionTravelTests.fetchWater(h, false));
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
         registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);
+        registerPlayTest(yard, "companion_fetch_from_pet_bed", 420, FurnitureGameTests::fetchFromPetBed);
         registerStructureTest(defaultEnv, "companion_captain", yard, 550, CompanionTravelTests::captain);
         registerPlayTest(yard, "companion_audience", 550, CompanionPlayTests::audience);
         registerPlayTest(yard, "frenchie_warning_sight", 160, FrenchieAwarenessGameTests::warningSight);
@@ -110,6 +111,9 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_pet_bed_assignment", yard, 100, FurnitureGameTests::bedAssignment);
         registerPlayTest(yard, "frenchie_pet_bed_blocked_recovery", 300,
                 TestEnvironmentDefinition.Weather.Type.CLEAR, false, 14000, FurnitureGameTests::blockedBedRecovery);
+        registerPlayTest(yard, "frenchie_pet_bed_daytime_wake", 280, h -> FurnitureGameTests.petBedWake(h, false));
+        registerPlayTest(yard, "frenchie_pet_bed_dawn_wake", 200, TestEnvironmentDefinition.Weather.Type.CLEAR,
+                false, 18000, h -> FurnitureGameTests.petBedWake(h, true));
         registerStructureTest(defaultEnv, "frenchie_village_home_adoption", yard, 100, FurnitureGameTests::villageHomeAdoption);
         registerPlayTest(yard, "frenchie_furniture_food_bowl", 900, FurnitureGameTests::foodBowlMoment);
         registerPlayTest(yard, "frenchie_furniture_water_bowl", 900, FurnitureGameTests::waterBowlMoment);
@@ -140,6 +144,8 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_delivery_unloaded_bed",
                 FrenchiePen.STRUCTURE, 4000, FrenchieDeliveryGameTests::unloadedHomeBed);
         registerTest(defaultEnv, "frenchie_frontpack_respawn_release", FrenchieGameTests::frontpackRespawnRelease);
+        registerStructureTest(defaultEnv, "frenchie_frontpack_blocked_release", yard, 100,
+                FrenchieGameTests::frontpackBlockedRelease);
         registerTest(defaultEnv, "frenchie_frontpack_unequip_release", FrenchieDeliveryGameTests::unequipPackedCourier);
         registerTest(defaultEnv, "frenchie_frontpack_appearance", FrenchieGameTests::frontpackAppearance);
         registerTest(defaultEnv, "frenchie_frontpack_right_click_equip", FrontpackEquipGameTest::equipFromHand);

@@ -33,6 +33,7 @@
   "frenchie.frenchies.order.follow": "%s will follow you.",
   "frenchie.frenchies.order.packed": "Job paused. Put your dog down to continue.",
   "frenchie.frenchies.frontpack.wait_for_ground": "Your Frenchie will hop down when there's safe ground nearby.",
+  "frenchie.frenchies.frontpack.no_safe_ground": "No safe spot for your Frenchie. Move to open ground and try again.",
   "frenchie.frenchies.frontpack.equip_first": "Wear a front pack to pick up your Frenchie.",
   "frenchie.frenchies.order.resumed": "Back on the job.",
   "frenchie.frenchies.order.cancel": "Trail canceled. %s will sit here.",
