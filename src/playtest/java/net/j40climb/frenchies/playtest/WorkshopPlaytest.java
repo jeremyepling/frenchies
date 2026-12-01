@@ -52,7 +52,7 @@ final class WorkshopPlaytest {
                 level.setBlockAndUpdate(pos, Blocks.STRIPPED_SPRUCE_LOG.defaultBlockState());
             }
             level.setBlockAndUpdate(new BlockPos(8, 201, -2), Blocks.BARREL.defaultBlockState());
-            level.setBlockAndUpdate(new BlockPos(10, 201, -2), Blocks.COPPER_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(10, 201, -2), block("minecraft", "copper_block").defaultBlockState());
             var dog = spawn(owner, new BlockPos(1, 201, 1));
             dogId[0] = dog.getId();
             var pack = new ItemStack(ModItems.GOLD_BACKPACK.get());
