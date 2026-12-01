@@ -19,14 +19,13 @@ public final class FurnitureVisitGoal extends Goal {
     private BlockPos target;
     private Block furniture;
     private Path path;
-    private long nextVisit;
+    private long nextVisit = Long.MIN_VALUE;
     private long deadline;
     private long phaseEnd;
     private PlayPose pose = PlayPose.NONE;
 
     public FurnitureVisitGoal(FrenchieEntity dog) {
         this.dog = dog;
-        this.nextVisit = dog.level().getGameTime() + 80 + Math.floorMod(dog.getId(), 100);
         setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
     }
 
@@ -42,6 +41,11 @@ public final class FurnitureVisitGoal extends Goal {
     @Override
     public boolean canUse() {
         long now = dog.level().getGameTime();
+        // Client spawn packets assign the entity ID after construction. Goals run on the server.
+        if (nextVisit == Long.MIN_VALUE) {
+            nextVisit = now + 80 + Math.floorMod(dog.getId(), 100);
+            return false;
+        }
         if (now < nextVisit || !available() || dog.playPose() != PlayPose.NONE) return false;
         nextVisit = now + 240 + Math.floorMod(dog.getId(), 140);
         // A bounded local scan, and at most one navigation request per attempt.
