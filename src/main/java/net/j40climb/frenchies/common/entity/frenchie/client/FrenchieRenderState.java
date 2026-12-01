@@ -13,6 +13,7 @@ import net.minecraft.world.entity.AnimationState;
 
 public class FrenchieRenderState extends LivingEntityRenderState {
     public boolean captain;
+    public boolean logisticsAssigned;
     public int travelOwnerId;
     public boolean hasVest;
     public ExplorerOutfit explorerOutfit = ExplorerOutfit.NONE;
