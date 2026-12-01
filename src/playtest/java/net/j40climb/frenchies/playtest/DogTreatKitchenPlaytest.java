@@ -40,6 +40,11 @@ final class DogTreatKitchenPlaytest {
             level.setBlockAndUpdate(new BlockPos(0, 202, -3), Blocks.BARREL.defaultBlockState());
             level.setBlockAndUpdate(new BlockPos(3, 202, -3), Blocks.LANTERN.defaultBlockState());
             owner.teleportTo(level, 2.3, 201, 2.5, Set.of(), 155, 22, true);
+        });
+        t.awaitClient("Wait for the owner and the native Cooking Pot to load in the kitchen", mc ->
+                mc.player.position().distanceToSqr(2.3, 201, 2.5) < 4
+                        && mc.level.getBlockState(POT).is(WorkshopPlaytest.block("farmersdelight", "cooking_pot")));
+        t.server("Seat the Frenchie in the loaded kitchen", owner -> {
             var dog = WorkshopPlaytest.spawn(owner, new BlockPos(2, 201, 0));
             dog.sitDown();
             dog.setNoAi(true);

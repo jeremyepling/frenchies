@@ -45,6 +45,7 @@ final class ExerciseWheelPlaytest {
 
     static void steps(Playtest t, int phase) {
         var dogId = new UUID[1];
+        var captureTick = new int[1];
         if (phase == 1) {
             t.server("Build an isolated spruce and brass workshop with the native Create shaft", p -> dogId[0] = scene(p));
             t.client("Record the dog's original UUID for an independent client restart", mc -> writeDog(mc, dogId[0]));
@@ -56,20 +57,28 @@ final class ExerciseWheelPlaytest {
             });
             t.client("Assign Pip by using the whistle on the wheel", ExerciseWheelPlaytest::useWheel);
             t.awaitServer("Verify Pip is running and sends eight RPM to the Create shaft", p -> running(p, dogId[0]));
+            t.client("Allow the workshop and wheel to finish rendering", mc -> captureTick[0] = mc.player.tickCount + 35);
             t.awaitClient("Show the native goggles overlay while targeting the wheel", mc -> {
                 look(mc, Vec3.atCenterOf(WHEEL));
-                if (!(mc.level.getBlockEntity(WHEEL) instanceof ExerciseWheelEntity wheel)
+                if (mc.player.tickCount < captureTick[0]
+                        || !(mc.level.getBlockEntity(WHEEL) instanceof ExerciseWheelEntity wheel)
                         || wheel.getSpeed() != 8
                         || !(mc.hitResult instanceof BlockHitResult hit) || !hit.getBlockPos().equals(WHEEL)) return false;
                 var tooltip = new ArrayList<Component>();
                 return wheel.addToGoggleTooltip(tooltip, false)
                         && tooltip.stream().anyMatch(line -> line.getString().contains(DOG_NAME));
             });
-            t.screenshot("exercise-wheel-create-goggles");
-            t.server("Move the camera to the open side of the wheel", p -> camera(p, 2.6, -2.7));
+            t.screenshot("exercise-wheel-create-goggles", mc -> mc.gui.toastManager().clear());
+            t.server("Remove the goggles and move the camera to the open side of the wheel", p -> {
+                p.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+                p.setItemInHand(HAND, ItemStack.EMPTY);
+                camera(p, 2.6, -2.7);
+            });
+            t.client("Allow the native overlay to fade", mc -> captureTick[0] = mc.player.tickCount + 15);
             t.awaitClient("Frame Pip's run through the open side", mc -> {
                 look(mc, Vec3.atCenterOf(WHEEL));
-                if (mc.player.getX() < WHEEL.getX() + 2) return false;
+                if (mc.player.getX() < WHEEL.getX() + 2 || mc.player.tickCount < captureTick[0]
+                        || !mc.player.getItemBySlot(EquipmentSlot.HEAD).isEmpty()) return false;
                 if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
                 return true;
             });
@@ -98,6 +107,8 @@ final class ExerciseWheelPlaytest {
                         && p.level().getBlockEntity(WHEEL) instanceof ExerciseWheelEntity wheel
                         && !wheel.hasRunner(dogId[0]) && wheel.getGeneratedSpeed() == 0 && shaftSpeed(p) == 0;
             });
+            t.client("Allow the reopened workshop to finish rendering", mc -> captureTick[0] = mc.player.tickCount + 25);
+            t.awaitClient("Wait for the release view to settle", mc -> mc.player.tickCount >= captureTick[0]);
             t.screenshot("exercise-wheel-reopened-and-released");
         }
     }

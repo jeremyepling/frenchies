@@ -12,6 +12,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -38,12 +40,13 @@ final class WorkshopPlaytest {
 
     static void steps(Playtest t, int phase) {
         Playtest.require(phase == 1, "The workshop capture runs in one session");
-        var cargo = new ItemStack(Items.COPPER_INGOT, 11);
-        cargo.set(DataComponents.CUSTOM_NAME, Component.literal("Workshop copper"));
+        var cargo = new ItemStack[1];
         var dogId = new int[1];
         var rendered = new int[1];
         t.server("Prepare a chute and depot in the workshop", owner -> {
             var level = prepareStudio(owner, Blocks.SPRUCE_PLANKS);
+            cargo[0] = new ItemStack(Items.COPPER_INGOT, 11);
+            cargo[0].set(DataComponents.CUSTOM_NAME, Component.literal("Workshop copper"));
             level.setBlockAndUpdate(PICKUP, Blocks.SMOOTH_STONE.defaultBlockState());
             level.setBlockAndUpdate(CHUTE, block("create", "chute").defaultBlockState());
             level.setBlockAndUpdate(SUPPLY, Blocks.CHEST.defaultBlockState());
@@ -53,6 +56,11 @@ final class WorkshopPlaytest {
             }
             level.setBlockAndUpdate(new BlockPos(8, 201, -2), Blocks.BARREL.defaultBlockState());
             level.setBlockAndUpdate(new BlockPos(10, 201, -2), block("minecraft", "copper_block").defaultBlockState());
+        });
+        t.awaitClient("Wait for the owner and native depot to load in the workshop", mc ->
+                mc.player.position().distanceToSqr(3.5, 201, 2.5) < 4
+                        && mc.level.getBlockState(DEPOT).is(block("create", "depot")));
+        t.server("Equip the Frenchie and configure its route in the loaded workshop", owner -> {
             var dog = spawn(owner, new BlockPos(1, 201, 1));
             dogId[0] = dog.getId();
             var pack = new ItemStack(ModItems.GOLD_BACKPACK.get());
@@ -71,6 +79,7 @@ final class WorkshopPlaytest {
             owner.interactOn(dog, HAND, Vec3.ZERO);
             Playtest.require(dog.isLogisticsWorking(), "The wrench clicks did not establish the workshop route");
             owner.setItemInHand(HAND, ItemStack.EMPTY);
+            owner.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 1200, 0, false, false));
         });
         t.awaitClient("Wait for the tracked dog and its backpack", mc -> mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog
                 && dog.isLogisticsWorking() && dog.backpackAppearance().is(ModItems.GOLD_BACKPACK.get()));
@@ -83,13 +92,13 @@ final class WorkshopPlaytest {
             return mc.player.tickCount >= rendered[0];
         });
         t.server("Feed the marked copper into the native chute", owner ->
-                ((ChestBlockEntity) owner.level().getBlockEntity(SUPPLY)).setItem(0, cargo.copy()));
+                ((ChestBlockEntity) owner.level().getBlockEntity(SUPPLY)).setItem(0, cargo[0].copy()));
         t.awaitServer("Observe the physical stack ejected by Create", owner ->
                 owner.level().getEntitiesOfClass(ItemEntity.class, new AABB(PICKUP).inflate(4),
-                        e -> ItemStack.matches(e.getItem(), cargo)).size() == 1);
+                        e -> ItemStack.matches(e.getItem(), cargo[0])).size() == 1);
         t.awaitClient("Frame the moving dog once the original copper is in its mouth", mc -> {
             if (!(mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog)
-                    || !ItemStack.matches(dog.getMouthItem(), cargo)) return false;
+                    || !ItemStack.matches(dog.getMouthItem(), cargo[0])) return false;
             viewDog(mc, dogId[0]);
             return dog.isLogisticsWorking() && !dog.backpackAppearance().isEmpty();
         });
@@ -105,7 +114,7 @@ final class WorkshopPlaytest {
         }
         t.awaitServer("Verify the same named copper is in the native depot", owner -> {
             var depot = owner.level().getCapability(Capabilities.Item.BLOCK, DEPOT, Direction.UP);
-            return depot != null && depot.getResource(0).matches(cargo) && depot.getAmountAsInt(0) == cargo.getCount()
+            return depot != null && depot.getResource(0).matches(cargo[0]) && depot.getAmountAsInt(0) == cargo[0].getCount()
                     && owner.level().getEntity(dogId[0]) instanceof FrenchieEntity dog && dog.logistics().cargo().isEmpty();
         });
         t.awaitClient("Frame the delivered stack on the depot", mc -> {
@@ -122,7 +131,7 @@ final class WorkshopPlaytest {
         var server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set noon");
         server.setWeatherParameters(6000, 0, false, false);
-        owner.teleportTo(level, 4.5, 201, 3.5, Set.of(), 180, 20, true);
+        owner.teleportTo(level, 3.5, 201, 2.5, Set.of(), 180, 20, true);
         owner.setGameMode(GameType.SURVIVAL);
         owner.getInventory().clearContent();
         for (var pos : BlockPos.betweenClosed(-3, 200, -4, 13, 200, 5)) {
@@ -146,7 +155,7 @@ final class WorkshopPlaytest {
     private static void viewDog(Minecraft mc, int id) {
         if (!(mc.level.getEntity(id) instanceof FrenchieEntity dog)) return;
         var target = dog.position().add(0, 0.30, 0);
-        var offset = new Vec3(1.65, 0.73, 1.35).yRot((float) -Math.toRadians(dog.yBodyRot));
+        var offset = new Vec3(1.65, 0.95, 2.05);
         AdventureOutfitPlaytest.camera(mc, target.add(offset), target);
     }
 
