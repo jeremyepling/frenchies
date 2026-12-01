@@ -32,6 +32,7 @@ public class FrontpackEvents {
 
     private static boolean isHandlingTool(ItemStack stack) {
         return stack.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || stack.is(FrenchieRegistry.AGILITY_BATON.get())
+                || stack.getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem
                 || net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction.wrench(stack);
     }
 

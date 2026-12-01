@@ -32,6 +32,8 @@ public final class FabricFrenchies implements ModInitializer {
                 output -> FrenchieRegistry.creativeItems(CreativeModeTabs.SPAWN_EGGS, output::accept));
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(
                 output -> FrenchieRegistry.creativeItems(CreativeModeTabs.TOOLS_AND_UTILITIES, output::accept));
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FOOD_AND_DRINKS).register(
+                output -> FrenchieRegistry.creativeItems(CreativeModeTabs.FOOD_AND_DRINKS, output::accept));
         CommandRegistrationCallback.EVENT.register((dispatcher, registries, selection) -> {
             DeliveryDialog.register(dispatcher);
             FrenchieCommands.register(dispatcher);
