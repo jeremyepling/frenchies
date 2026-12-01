@@ -18,6 +18,7 @@
         ":26.1-neoforge:runGameTestServer"
       ],
       "client_start_task": ":26.1-neoforge:runClient",
+      "server_report": "versions/26.1-neoforge/run/gameTestServer-*/gametest.xml",
       "jar": "versions/26.1-neoforge/build/libs/frenchies-26.1-{version}.jar",
       "version_property": "mod_version",
       "diagnostics": [
@@ -39,6 +40,7 @@
         ":26.3-neoforge:runGameTestServer"
       ],
       "client_start_task": ":26.3-neoforge:runClient",
+      "server_report": "versions/26.3-neoforge/run/gameTestServer-*/gametest.xml",
       "jar": "versions/26.3-neoforge/build/libs/frenchies-26.3-{version}.jar",
       "version_property": "mod_version",
       "diagnostics": [

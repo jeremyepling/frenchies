@@ -1,0 +1,18 @@
+name: Publish prerelease
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to build and publish'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    uses: jeremyepling/minecraft-workspace/.github/workflows/prerelease.yml@44018c77f3e82791ca65684e78d9537a2bbf3d87
+    with:
+      version: ${{ inputs.version }}

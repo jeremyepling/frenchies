@@ -176,3 +176,7 @@ For companion reactions, run the NeoForge GameTests with `-PgameTestFilter=frenc
 Use `-PgameTestFilter=frenchies:adventure_*` for outfit and traversal GameTests. The scripted client accepts `-Scenario adventure` for outfits and cave light, `-Scenario adventureend` for the spacesuit and dragon flyover, and `-Scenario adventureflight` for a packed Frenchie on a Happy Ghast.
 
 Use `-Scenario rest` to see the standing idle and both sleep poses beside a bed, then watch the packed dog doze, snore, and wake for a creeper or daylight. The shared GameTest `frenchies:frenchie_sleep_pose_save` covers saved poses and older worlds.
+
+### Publishing
+
+Set the registry project IDs in [`.github/mod-publishing.json`](.github/mod-publishing.json) after registering each project. Use separate Modrinth projects for testing and production. Add the release notes to [CHANGELOG.md](CHANGELOG.md) and follow the [shared publishing setup](https://github.com/jeremyepling/minecraft-workspace/blob/feature/mod-ci/ci/README.md).
