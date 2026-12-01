@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 
 final class TrickBellyTests {
     static void trick(GameTestHelper h) {
-        var owner = h.makeMockServerPlayerInLevel();
+        var owner = GameTestPlayers.connect(h);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
         dog.tame(owner);
         dog.standUp();
@@ -33,7 +33,7 @@ final class TrickBellyTests {
     }
 
     static void belly(GameTestHelper h) {
-        var owner = h.makeMockServerPlayerInLevel();
+        var owner = GameTestPlayers.connect(h);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
         dog.tame(owner);
         dog.standUp();

@@ -13,7 +13,7 @@ import net.minecraft.world.level.storage.TagValueOutput;
 final class FrenchieTrackingGameTests {
     static void trackDeath(GameTestHelper helper) {
         var dog = helper.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 1, 1, 1);
-        var owner = helper.makeMockServerPlayerInLevel();
+        var owner = GameTestPlayers.connect(helper);
         owner.setLastDeathLocation(Optional.empty());
         try {
             dog.tame(owner);

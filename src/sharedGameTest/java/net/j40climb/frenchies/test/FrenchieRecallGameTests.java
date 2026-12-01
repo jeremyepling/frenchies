@@ -21,8 +21,8 @@ import net.minecraft.world.phys.BlockHitResult;
 final class FrenchieRecallGameTests {
     static void recallParkedDog(GameTestHelper h) {
         var level = h.getLevel();
-        var owner = h.makeMockServerPlayerInLevel();
-        var stranger = h.makeMockServerPlayerInLevel();
+        var owner = GameTestPlayers.connect(h);
+        var stranger = GameTestPlayers.connect(h);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 1, 3);
         var id = dog.getUUID();
         dog.tame(owner);
@@ -69,7 +69,7 @@ final class FrenchieRecallGameTests {
 
     static void sendUsingBed(GameTestHelper h) {
         var level = h.getLevel();
-        var owner = h.makeMockServerPlayerInLevel();
+        var owner = GameTestPlayers.connect(h);
         try {
             var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
             dog.tame(owner);
