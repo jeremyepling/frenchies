@@ -11,7 +11,19 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.entity.AnimationState;
 
+import java.util.function.Predicate;
+
 public class FrenchieRenderState extends LivingEntityRenderState {
+    private static Predicate<FrenchieRenderState> conductorHatCheck = state -> false;
+
+    public static void setConductorHatCheck(Predicate<FrenchieRenderState> check) {
+        conductorHatCheck = check;
+    }
+
+    public boolean hasConductorHat() {
+        return conductorHatCheck.test(this);
+    }
+
     public boolean captain;
     public int travelOwnerId;
     public boolean hasVest;

@@ -43,31 +43,33 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
         FrenchieModel dog = getParentModel();
         dog.setupAnim(state);
 
-        poses.pushPose();
-        dog.translateToHead(poses);
-        switch (state.outfit) {
-            case CAPTAIN -> clothes.submit("captain", poses, solid, light, overlay);
-            case MINING -> clothes.submit("mining", poses, solid, light, overlay);
-            case NETHER -> clothes.submit("goggles", poses, solid, light, overlay);
-            case SCUBA -> {
-                clothes.submit("scuba", poses, solid, light, overlay);
-                collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucent(ATLAS, false),
-                        (pose, vertices) -> drawScubaGlass(pose, vertices, light, overlay));
-            }
-            case ASTRONAUT -> {
-                clothes.submitAstronaut("helmet", poses, solid, light, overlay);
-                collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucent(ATLAS, false),
-                        (pose, vertices) -> drawAstronautVisor(pose, vertices, light, overlay));
-            }
-            case AVIATOR -> clothes.submitAviator(poses, solid, light, overlay, state.ageInTicks, state.adventureFlying);
-            default -> {
-                if (!state.outfit.hasHeadwear() && !state.hideExplorerHeadwear && state.explorerOutfit != ExplorerOutfit.NONE) {
-                    clothes.submit(state.explorerOutfit == ExplorerOutfit.PIRATE ? "pirate" : "explorer",
-                            poses, solid, light, overlay);
+        if (!state.hasConductorHat()) {
+            poses.pushPose();
+            dog.translateToHead(poses);
+            switch (state.outfit) {
+                case CAPTAIN -> clothes.submit("captain", poses, solid, light, overlay);
+                case MINING -> clothes.submit("mining", poses, solid, light, overlay);
+                case NETHER -> clothes.submit("goggles", poses, solid, light, overlay);
+                case SCUBA -> {
+                    clothes.submit("scuba", poses, solid, light, overlay);
+                    collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucent(ATLAS, false),
+                            (pose, vertices) -> drawScubaGlass(pose, vertices, light, overlay));
+                }
+                case ASTRONAUT -> {
+                    clothes.submitAstronaut("helmet", poses, solid, light, overlay);
+                    collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucent(ATLAS, false),
+                            (pose, vertices) -> drawAstronautVisor(pose, vertices, light, overlay));
+                }
+                case AVIATOR -> clothes.submitAviator(poses, solid, light, overlay, state.ageInTicks, state.adventureFlying);
+                default -> {
+                    if (!state.outfit.hasHeadwear() && !state.hideExplorerHeadwear && state.explorerOutfit != ExplorerOutfit.NONE) {
+                        clothes.submit(state.explorerOutfit == ExplorerOutfit.PIRATE ? "pirate" : "explorer",
+                                poses, solid, light, overlay);
+                    }
                 }
             }
+            poses.popPose();
         }
-        poses.popPose();
 
         poses.pushPose();
         dog.translateToChest(poses);
