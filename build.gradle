@@ -162,6 +162,9 @@ dependencies {
     if (providers.gradleProperty('withCreate').getOrElse('false').toBoolean()) {
         localRuntime "curse.maven:create-adapted-1651484:${minecraft_version == '26.1' ? '9075357' : '9075351'}"
     }
+    if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
+        localRuntime "curse.maven:farmers-delight-neoforged-1782500:${minecraft_version == '26.1' ? '9526832' : '9526885'}"
+    }
     if (minecraft_version == '26.1') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
         compileOnly 'maven.modrinth:DHpbnc1G:t4UkCgZP' // Baubles 2, version 1.0

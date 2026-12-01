@@ -18,6 +18,8 @@ The currently pinned cooking provider is Farmer's Delight Refabricated `26.1-3.6
 
 Sources: [Refabricated source](https://github.com/MehVahdJukaar/FarmersDelightRefabricated), [26.1 artifact](https://modrinth.com/mod/farmers-delight-refabricated/version/3s3vr72P), [26.3 artifact](https://modrinth.com/mod/farmers-delight-refabricated/version/dRScyUeE).
 
+NeoForge development uses the independent [Farmer's Delight Neoforged](https://github.com/jexxme/FarmersDelight-Neoforged) continuation, FD 1.3.4 (3): [26.1.2 file 9526832](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-neoforged/files/9526832) and [26.3 file 9526885](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-neoforged/files/9526885). The same `-PfarmersDelight=true` flag selects this provider on NeoForge. Use `-Pneo_version=26.1.2.129` for the hotfix runtime. Its cooking recipe codec was inspected at revision `56f9b84c0d808e1e0698ac617997ceceb1d1dbcc`; actual provider gameplay checks remain pending.
+
 ## Verification record
 
 On 2026-12-01 all three `dog_treat_*` server GameTests passed on Fabric 26.1 and 26.3 with Refabricated 3.6.30. Tests exercise native Cooking Pot ticks, cold versus heated cooking, ingredient counts, both menu and bowl serving, crafting yields, owner versus visitor feeding, both hands, sitting, Creative consumption, full-inventory bowl recovery, and no breeding. They invoke server interaction entry points, not client input.
