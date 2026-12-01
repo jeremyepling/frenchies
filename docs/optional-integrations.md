@@ -56,11 +56,27 @@ Use `scripts/test_dev_world.ps1 -Target 26.3 -Scenario workshop`, `kitchen` or `
 
 ## Create workshop jobs
 
-See [logistics controls and limitations](create-logistics.md). Conductor baseline testing and exercise-wheel gameplay checks are in progress; their verification record will be added after actual provider checks.
+See [logistics controls and limitations](create-logistics.md). The baseline and verification results below separate native behavior from Frenchies fixes.
 
 The exercise wheel is crafted from four planks, two logs, a brass ingot and a Create shaft. Bring your selected Frenchie within five blocks and use its whistle on the wheel, or lead your dog over and use the wheel with an empty hand. Use the wheel again or recall the dog to release it. It keeps its normal entity identity and backpack.
 
 Default output is 8 RPM with 64 SU total capacity. The dog takes an eight-second break after each minute of running. An empty wheel and a resting dog provide no power. Create's wrench rotates the block; Engineer's Goggles show the native kinetic information and the dog's activity. In `config/frenchies.properties`, `exerciseWheelRpm` accepts 1–256 and `exerciseWheelCapacity` accepts 1–65536. Values are read at startup; existing files can add these keys explicitly. Capacity is total SU, not capacity per RPM.
+
+### Native conductor behavior
+
+Lead a Frenchie into Create's seat behind the train controls and give it a normal repeating schedule. Create handles seat eligibility, schedule ownership, autonomous driving, retrieval and disassembly. No parallel train system was added. Three native GameTests passed on NeoForge 26.3 and 26.1.2, comparing Frenchies with a vanilla wolf over two Far/Home round trips, checking the original dog and exactly one recovered schedule. An explicit whistle recall also passed. A real 26.3 dedicated-server save-close-reopen preserved the original train and one dog with its original UUID and owner; the native schedule resumed.
+
+Create Adapted 1.31 left its native hat-placement loader unregistered, and the stock cap floated above the Frenchie's head. An exact-version client hook loads Frenchies' own `train_hat_info` through that native loader; its `root/body/head` placement fits the existing cap. The hook leaves the port's imported vanilla placements alone. The native conductor hat temporarily takes precedence over Frenchies headwear. Real 26.3 captures verified the fit, vanilla-wolf control, and mining helmet before/during/after the schedule. No new hat texture or model was needed.
+
+![Frenchie wearing Create's native cap at the train controls](images/frenchie-create-conductor.png)
+
+### Wheel verification
+
+Native 26.3 server tests passed for real shaft output, 64 SU network capacity, two independent wheels, owner checks, one-minute running/eight-second breaks, occupied block break, whistle recall and Front Pack release. The scripted workshop showed the running dog, moving wheel and Create goggles output. A second game process reopened the same save with the same dog UUID and wheel link, resumed 8 RPM, and released the dog with zero shaft power.
+
+![Frenchie running in the wooden exercise wheel](images/frenchie-exercise-wheel.png)
+
+[Short sampled wheel loop](media/frenchie-exercise-wheel.gif). The loop uses actual framebuffer captures; it is not a real-time RPM measurement. Native shaft/network assertions establish the output separately.
 
 ## Farmer's Delight treats
 

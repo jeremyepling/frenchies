@@ -1,6 +1,6 @@
 # Workshop logistics
 
-Experimental; gameplay verification is still pending. Targets the unofficial Create: Adapted provider on NeoForge. No Create dependency is bundled or required for normal Frenchies gameplay.
+Targets the unofficial Create: Adapted provider on NeoForge. No Create dependency is bundled or required for normal Frenchies gameplay.
 
 Bring an idle, unmounted dog to your workshop. Crouch and use Create's wrench on your own dog, then use it on the pickup area and on the destination inventory's insertion face. Use the wrench on the dog again to confirm. Configuration expires after one minute and only intercepts block clicks while this explicit configuration session is active.
 
@@ -11,3 +11,11 @@ Use the wrench normally to inspect the route. Crouch with it to pause or resume.
 The miniature brass goggles reuse Frenchies' original outfit atlas and the head animation anchor. Edit `art/blockbench/adventure-outfits/Engineer.bbmodel` alongside `AdventureOutfitModels.java`. No external textures or models are copied. Backpacks remain separate equipment; extra backpack cargo capacity is not enabled in this first implementation.
 
 Development: `-PwithCreate=true :26.3-neoforge:runClient`; for the 26.1 jar line, test on 26.1.2 with `-Pneo_version=26.1.2.129`. Provider IDs are pinned to Create: Adapted 1.31 on both lines. A client additionally needs the official Create 1.21.1 6.0.10 asset jar in its private game directory's `create_original` folder, never in `mods`.
+
+## Verification
+
+On NeoForge 26.3 with Create Adapted 1.31, three initial server GameTests passed for owner configuration and rejection, two-dog chest delivery, actual chute output to a native depot, and cargo recovery across pause/reload/removal/full storage. A navigation endpoint defect found in the chest case was corrected before the pass. The real client workshop also passed: a chute released the marked stack, the dog visibly carried it with goggles and a real Sophisticated Backpack, and the depot received the exact original count. Native belt, unloaded destination and expanded interruption checks are tracked in the integration report.
+
+![A workshop dog carrying copper with goggles and its backpack](images/frenchie-create-logistics.png)
+
+[Short sampled gameplay loop](media/frenchie-create-logistics.gif). This is a sequence of actual framebuffer captures, not a synthesized animation.
