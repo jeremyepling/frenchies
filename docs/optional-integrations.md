@@ -32,7 +32,7 @@ The actual item retains its tier, dyes, name, storage UUID, contents and upgrade
 
 Pickup, magnet, feeding, restock and deposit upgrades are preserved but do not run automatically while a dog wears the pack. Their configured filters remain intact. Native inventory, settings and upgrade screens remain available; player-context automation resumes when a player takes the backpack back. Logistics currently carries one separate stack and does not use backpack storage.
 
-Three provider GameTests passed on NeoForge 26.1.2 and 26.3, covering populated-item custody, access controls, native menus, settings/back navigation, range invalidation, serialization, Front Pack carrying and single death drops. Scripted clients on both versions opened the real GUI and settings and captured colored gold, iron and diamond backpacks. Rendering while swimming/sleeping, a full dedicated-server restart and combined travel cases remain pending.
+Three provider GameTests passed on NeoForge 26.1.2 and 26.3, covering populated-item custody, access controls, native menus, settings/back navigation, range invalidation, serialization, Front Pack carrying and single death drops. Scripted clients on both versions opened the real GUI and settings and captured colored gold, iron and diamond backpacks. The combined server suite preserves the original backpack through wheel/logistics activity changes and same- and cross-dimensional Waystones travel. A real two-process workshop save-and-reopen also retained the original dog, populated backpack storage UUID, dyes, upgrade and held logistics cargo; unblocking the depot delivered that cargo exactly once. Native 26.3 client captures also verified the populated diamond pack while [sitting](images/frenchie-backpack-sitting.png), [side-sleeping](images/frenchie-backpack-sleeping.png) and [swimming](images/frenchie-backpack-swimming.png).
 
 ![A Frenchie wearing its dyed gold Sophisticated Backpack](images/frenchie-sophisticated-backpack.png)
 
@@ -54,7 +54,7 @@ Create: Adapted's client requires the official Create 1.21.1 6.0.10 asset jar in
 
 When Create: Adapted 6.0.11-adapted-1.31 and Farmer's Delight Neoforged 1.3.4-3 are installed together on Minecraft 26.1.2 or 26.3, Frenchies enables a built-in datapack that corrects the two providers' shared recipes. Minecraft 26.1.2 skips eleven malformed recipes and Minecraft 26.3 stops during datapack loading. The fixed recipes retain their original IDs, ingredients, results, chances and processing times. The pack also restores the declared milk requirement for mixing pie crust.
 
-Use `scripts/test_dev_world.ps1 -Target 26.3 -Scenario workshop`, `kitchen` or `exercisewheel` with a closed `-SourceWorld` to create disposable demo worlds. The script enables the providers each scenario needs. The wheel runs twice to check an actual save and reopen. Keep the workspace's normal Build, Headless and ScriptedClient launch locks around these commands.
+Use `scripts/test_dev_world.ps1 -Target 26.3 -Scenario workshop`, `kitchen` or `exercisewheel` with a closed `-SourceWorld` to create disposable demo worlds. The script enables the providers each scenario needs. The wheel and workshop run twice to check actual saves and reopens, including populated backpack and undelivered cargo persistence. Keep the workspace's normal Build, Headless and ScriptedClient launch locks around these commands.
 
 ## Create workshop jobs
 
@@ -130,3 +130,5 @@ Local aggregate logs and package-build evidence are retained under `workspace/ev
 Automatic backpack upgrades remain disabled while worn by a dog; settings and installed upgrades are preserved. Backpack storage is not extra logistics capacity in this version. Logistics collects loose items, not items directly from a moving belt, and its initial radius/distance are five/24 blocks. There is no item filter UI.
 
 Waystones verification exercised its real server travel handler and settings, not its client destination-selection screen. The unfiltered all-mod run also found six failing Farmer's Delight-owned tomato-support tests; those results are archived separately and are not included in the Frenchies pass counts. They have not been corrected here. Create/FD recipe compatibility and conductor-loader repairs are intentionally limited to the pinned provider versions, so future provider releases need a new compatibility pass.
+
+The final Fabric Farmer's Delight provider reruns passed all three recipe/feeding cases on both 26.1 and 26.3, including the actual Food & Drinks tab registration and crouched feeding in either hand with a Front Pack. Local report: `fd-treats/final-real-fabric-provider-both-versions-226cd73f5a46e86c.log`.
