@@ -12,6 +12,10 @@ dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
     implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // Opt-in real provider for cooking/feeding compatibility tests; never a packaged dependency.
+    if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
+        runtimeOnly "maven.modrinth:7vxePowz:${minecraft_version == '26.1' ? '3s3vr72P' : 'dRScyUeE'}"
+    }
 }
 
 def gameTests = sourceSets.create('gametest') {

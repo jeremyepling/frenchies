@@ -120,5 +120,9 @@
   "frenchie.frenchies.agility.started": "%s started the course.",
   "frenchie.frenchies.agility.blocked": "%s could not safely reach or clear the next obstacle.",
   "frenchie.frenchies.agility.finished": "%s finished the course!",
-  "frenchie.frenchies.agility.stopped": "%s stopped the course."
+  "frenchie.frenchies.agility.stopped": "%s stopped the course.",
+  "item.frenchies.homemade_dog_biscuit": "Homemade Dog Biscuit",
+  "item.frenchies.chicken_training_treat": "Chicken Training Treat",
+  "item.frenchies.hearty_dog_stew": "Hearty Dog Stew",
+  "item.frenchies.dog_treat.use": "A reward for your Frenchie, even at full health"
 }

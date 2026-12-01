@@ -816,6 +816,10 @@ public class FrenchieEntity extends TamableAnimal {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
+                && player.getOffhandItem().getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem) {
+            return InteractionResult.PASS;
+        }
+        if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
                 && (player.getOffhandItem().is(FrenchieRegistry.FRENCHIE_WHISTLE.get())
                     || player.getOffhandItem().is(FrenchieRegistry.AGILITY_BATON.get()))) return InteractionResult.PASS;
         if (player.getItemInHand(hand).is(FrenchieRegistry.FRENCHIE_WHISTLE.get())) {
@@ -840,6 +844,9 @@ public class FrenchieEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
         ItemStack itemstack = pPlayer.getItemInHand(pHand);
+        if (itemstack.getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem treat) {
+            return treat.feed(this, pPlayer, pHand);
+        }
         if (itemstack.getItem() instanceof AgilityBatonItem baton) return baton.useOnDog(pPlayer, itemstack, this);
         if (isTame() && isOwnedBy(pPlayer) && pHand == InteractionHand.MAIN_HAND
                 && pPlayer.isShiftKeyDown() && itemstack.is(Items.BONE)) {
