@@ -96,6 +96,9 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
         registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);
         registerStructureTest(defaultEnv, "companion_captain", yard, 550, CompanionTravelTests::captain);
+        if (Boolean.getBoolean("frenchies.gameTestWaystones")) {
+            registerStructureTest(defaultEnv, "companion_waystones", yard, 1500, WaystonesGameTest::travel);
+        }
         registerPlayTest(yard, "companion_audience", 550, CompanionPlayTests::audience);
         registerPlayTest(yard, "frenchie_warning_sight", 160, FrenchieAwarenessGameTests::warningSight);
         registerPlayTest(yard, "frenchie_explorer_maps", 100, ExplorerFrenchieGameTests::maps);
