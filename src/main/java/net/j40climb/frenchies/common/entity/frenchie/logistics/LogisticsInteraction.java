@@ -78,6 +78,8 @@ public final class LogisticsInteraction {
             message(owner, "delivery");
         } else if (!setup.pickup.closerThan(pos, LogisticsGoal.MAX_DISTANCE + .01)) {
             message(owner, "too_far");
+        } else if (!LogisticsPlatform.destination(owner.level(), pos, side)) {
+            message(owner, "invalid_destination");
         } else {
             SETUPS.put(owner.getUUID(), new Setup(setup.dog, setup.dimension, setup.pickup, pos.immutable(), side, setup.until));
             message(owner, "confirm");

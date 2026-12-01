@@ -44,6 +44,7 @@ public final class LogisticsGoal extends Goal {
                 || dog.hasToyJob() || !cargo.isEmpty() || !LogisticsPlatform.available()
                 || !from.closerThan(to, MAX_DISTANCE + 0.01) || !from.closerToCenterThan(dog.position(), MAX_DISTANCE)
                 || !dog.level().hasChunkAt(from) || !dog.level().hasChunkAt(to)) return false;
+        if (!(dog.level() instanceof ServerLevel level) || !LogisticsPlatform.destination(level, to, face)) return false;
         pickup = GlobalPos.of(dog.level().dimension(), from.immutable());
         destination = GlobalPos.of(dog.level().dimension(), to.immutable());
         side = face;

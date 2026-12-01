@@ -12,6 +12,11 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
 public final class LogisticsPlatform {
     public static boolean available() { return ModList.get().isLoaded("create"); }
 
+    public static boolean destination(ServerLevel level, BlockPos pos, Direction side) {
+        return available() && level.hasChunkAt(pos)
+                && level.getCapability(Capabilities.Item.BLOCK, pos, side) != null;
+    }
+
     public static int insert(ServerLevel level, BlockPos pos, Direction side, ItemStack cargo) {
         if (!available() || cargo.isEmpty() || !level.hasChunkAt(pos)) return 0;
         var handler = level.getCapability(Capabilities.Item.BLOCK, pos, side);

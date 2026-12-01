@@ -130,6 +130,7 @@
   "item.frenchies.hearty_dog_stew": "Hearty Dog Stew",
   "item.frenchies.dog_treat.use": "A reward for your Frenchie, even at full health",
   "frenchie.frenchies.logistics.too_far": "Keep pickup and delivery within 24 blocks.",
+  "frenchie.frenchies.logistics.invalid_destination": "Choose an inventory or a supported insertion face.",
   "frenchie.frenchies.logistics.pickup": "Logistics: use the wrench on the pickup area (5-block radius).",
   "frenchie.frenchies.logistics.started": "Logistics running. Crouch with the wrench to pause; whistle to recall.",
   "frenchie.frenchies.logistics.configure": "Crouch with your wrench to assign a pickup area.",
