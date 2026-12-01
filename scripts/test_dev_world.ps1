@@ -5,7 +5,7 @@ param(
     [ValidateSet('26.1', '26.3')]
     [string]$Target = '26.1',
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'backpack', 'workshop', 'kitchen')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'backpack', 'workshop', 'kitchen', 'exercisewheel')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
@@ -30,7 +30,7 @@ if (!$SourceWorld) {
 }
 $world = (Resolve-Path -LiteralPath $SourceWorld).Path
 $accessories = @($AccessoryJar | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
-if ($Scenario -contains 'workshop') {
+if ($Scenario -contains 'workshop' -or $Scenario -contains 'exercisewheel') {
     if (!$CreateAssetsJar) { throw 'The workshop scenario needs -CreateAssetsJar pointing to the official Create 1.21.1 asset jar.' }
     $CreateAssetsJar = (Resolve-Path -LiteralPath $CreateAssetsJar).Path
 }
@@ -70,11 +70,11 @@ try {
                 $mods = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'mods'))
                 Copy-Item -LiteralPath $accessories -Destination $mods.FullName
             }
-            if ($name -eq 'workshop') {
+            if ($name -in 'workshop', 'exercisewheel') {
                 $assets = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'create_original'))
                 Copy-Item -LiteralPath $CreateAssetsJar -Destination $assets.FullName
             }
-            if (($accessories.Count -and $Target -eq '26.3') -or $name -eq 'workshop') {
+            if (($accessories.Count -and $Target -eq '26.3') -or $name -in 'workshop', 'exercisewheel') {
                 # Preserve provider warnings in the log while keeping Quick Play unattended.
                 $config = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'config'))
                 Set-Content -LiteralPath (Join-Path $config.FullName 'neoforge-client.toml') -Value 'showLoadWarnings = false'
@@ -98,7 +98,7 @@ try {
         if ($name -in 'backpack', 'workshop') {
             $scenarioOptions += '-PwithSophisticatedBackpacks'
         }
-        if ($name -eq 'workshop') { $scenarioOptions += '-PwithCreate=true' }
+        if ($name -in 'workshop', 'exercisewheel') { $scenarioOptions += '-PwithCreate=true' }
         if ($name -eq 'kitchen') { $scenarioOptions += '-PfarmersDelight=true' }
         if ($name -in 'backpack', 'workshop', 'kitchen') {
             if ($Target -eq '26.1') { $scenarioOptions += '-Pneo_version=26.1.2.129' }
