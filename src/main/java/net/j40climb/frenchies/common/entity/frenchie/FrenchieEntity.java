@@ -1121,6 +1121,7 @@ public class FrenchieEntity extends TamableAnimal {
 
     @Override
     public void tick() {
+        if (!level().isClientSide() && isPassenger() && logistics.active()) logistics.pause();
         if (isTame() && level() instanceof ServerLevel level) {
             if (CompanionRoster.finishPendingDismissal(this, level)) return;
             trail.validateMapDimension(level);
