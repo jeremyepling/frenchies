@@ -1,0 +1,101 @@
+{
+  "mod_id": "frenchies",
+  "targets": [
+    {
+      "id": "26.1-neoforge",
+      "minecraft": "26.1",
+      "loader": "neoforge",
+      "java": 25,
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "tasks": [
+        ":26.1-neoforge:build"
+      ],
+      "server_tasks": [
+        ":26.1-neoforge:runGameTestServer"
+      ],
+      "client_start_task": ":26.1-neoforge:runClient",
+      "jar": "versions/26.1-neoforge/build/libs/frenchies-26.1-{version}.jar",
+      "version_property": "mod_version",
+      "diagnostics": [
+        "versions/26.1-neoforge/build/test-results/**/*.xml",
+        "versions/26.1-neoforge/run/gameTestServer-*/gametest.xml",
+        "versions/26.1-neoforge/run/gameTestServer-*/logs/latest.log",
+        "versions/26.1-neoforge/run/gameTestServer-*/crash-reports/*.txt"
+      ]
+    },
+    {
+      "id": "26.3-neoforge",
+      "minecraft": "26.3",
+      "loader": "neoforge",
+      "java": 25,
+      "tasks": [
+        ":26.3-neoforge:build"
+      ],
+      "server_tasks": [
+        ":26.3-neoforge:runGameTestServer"
+      ],
+      "client_start_task": ":26.3-neoforge:runClient",
+      "jar": "versions/26.3-neoforge/build/libs/frenchies-26.3-{version}.jar",
+      "version_property": "mod_version",
+      "diagnostics": [
+        "versions/26.3-neoforge/build/test-results/**/*.xml",
+        "versions/26.3-neoforge/run/gameTestServer-*/gametest.xml",
+        "versions/26.3-neoforge/run/gameTestServer-*/logs/latest.log",
+        "versions/26.3-neoforge/run/gameTestServer-*/crash-reports/*.txt"
+      ]
+    },
+    {
+      "id": "26.1-fabric",
+      "minecraft": "26.1",
+      "loader": "fabric",
+      "java": 25,
+      "game_versions": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "tasks": [
+        ":26.1-fabric:build"
+      ],
+      "server_tasks": [
+        ":26.1-fabric:runGameTestServer"
+      ],
+      "client_start_task": ":26.1-fabric:runClient",
+      "server_report": "versions/26.1-fabric/build/test-results/gametest.xml",
+      "jar": "versions/26.1-fabric/build/libs/frenchies-26.1-fabric-{version}.jar",
+      "version_property": "mod_version",
+      "diagnostics": [
+        "versions/26.1-fabric/build/test-results/**/*.xml",
+        "versions/26.1-fabric/run/gameTestServer/gametest.xml",
+        "versions/26.1-fabric/run/gameTestServer/logs/latest.log",
+        "versions/26.1-fabric/run/gameTestServer/crash-reports/*.txt"
+      ]
+    },
+    {
+      "id": "26.3-fabric",
+      "minecraft": "26.3",
+      "loader": "fabric",
+      "java": 25,
+      "tasks": [
+        ":26.3-fabric:build"
+      ],
+      "server_tasks": [
+        ":26.3-fabric:runGameTestServer"
+      ],
+      "client_start_task": ":26.3-fabric:runClient",
+      "server_report": "versions/26.3-fabric/build/test-results/gametest.xml",
+      "jar": "versions/26.3-fabric/build/libs/frenchies-26.3-fabric-{version}.jar",
+      "version_property": "mod_version",
+      "diagnostics": [
+        "versions/26.3-fabric/build/test-results/**/*.xml",
+        "versions/26.3-fabric/run/gameTestServer/gametest.xml",
+        "versions/26.3-fabric/run/gameTestServer/logs/latest.log",
+        "versions/26.3-fabric/run/gameTestServer/crash-reports/*.txt"
+      ]
+    }
+  ]
+}
