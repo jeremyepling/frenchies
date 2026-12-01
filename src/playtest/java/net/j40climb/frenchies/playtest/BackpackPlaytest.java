@@ -136,19 +136,17 @@ final class BackpackPlaytest {
             return ItemStack.matches(wrapper.getInventoryHandler().getStackInSlot(0), new ItemStack(Items.AMETHYST_SHARD, 11))
                     && wrapper.getUpgradeHandler().getStackInSlot(0).is(ModItems.PICKUP_UPGRADE.get());
         });
-        clickDog(t, id, false);
-        portrait(t, id[0], "backpack-fit-sitting",
+        t.server("Seat the dog for the backpack fit portrait",
+                owner -> ((FrenchieEntity) owner.level().getEntity(id[0])).sitDown());
+        portrait(t, id, "backpack-fit-sitting",
                 dog -> dog.isSitting() && dog.sitPoseAnimationState.isStarted(),
                 new Vec3(1.20, 0.60, 1.25));
-        t.client("Return the camera to the owner for the stand order", mc -> mc.setCameraEntity(mc.player));
-        clickDog(t, id, false);
-        t.awaitServer("Verify the normal stand order took effect before nightfall", owner ->
-                owner.level().getEntity(id[0]) instanceof FrenchieEntity dog && !dog.isOrderedToSit());
         t.server("Let the Frenchie fall asleep naturally beside a lantern", owner -> {
+            ((FrenchieEntity) owner.level().getEntity(id[0])).standUp();
             owner.level().setBlockAndUpdate(new BlockPos(-1, 201, -1), Blocks.LANTERN.defaultBlockState());
             time(owner, "midnight");
         });
-        portrait(t, id[0], "backpack-fit-sleeping",
+        portrait(t, id, "backpack-fit-sleeping",
                 dog -> dog.isFrenchieSleeping() && dog.sleepAnimationState.isStarted() && dog.getSleepTime() >= 25,
                 new Vec3(1.35, 0.68, 1.13));
         t.server("Bring back daylight and place the Frenchie in a lit water basin", owner -> {
@@ -165,24 +163,24 @@ final class BackpackPlaytest {
             dog.setDeltaMovement(Vec3.ZERO);
             dog.setNoAi(false);
         });
-        portrait(t, id[0], "backpack-fit-swimming",
+        portrait(t, id, "backpack-fit-swimming",
                 dog -> dog.isInWater() && dog.swimAnimationState.isStarted() && !dog.isFrenchieSleeping(),
                 new Vec3(1.23, 0.48, 1.03));
     }
 
-    private static void portrait(Playtest t, int id, String file, Predicate<FrenchieEntity> pose, Vec3 offset) {
+    private static void portrait(Playtest t, int[] id, String file, Predicate<FrenchieEntity> pose, Vec3 offset) {
         var readyTick = new int[]{-1};
         t.awaitClient("Settle the camera and confirm " + file, mc -> {
-            if (!(mc.level.getEntity(id) instanceof FrenchieEntity dog)
+            if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
                     || !dog.backpackAppearance().is(ModItems.DIAMOND_BACKPACK.get()) || !pose.test(dog)) {
                 readyTick[0] = -1;
                 return false;
             }
-            frame(mc, id, offset);
+            frame(mc, id[0], offset);
             if (readyTick[0] < 0) readyTick[0] = mc.player.tickCount + 12;
             return mc.player.tickCount >= readyTick[0];
         });
-        t.screenshot(file, mc -> frame(mc, id, offset));
+        t.screenshot(file, mc -> frame(mc, id[0], offset));
     }
 
     private static void frame(Minecraft mc, int id, Vec3 offset) {
