@@ -1,8 +1,11 @@
 package net.j40climb.frenchies.test;
 
 import com.mojang.authlib.GameProfile;
+import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,8 +20,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
 //?} else {
@@ -29,9 +35,11 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -192,6 +200,186 @@ final class CreateLogisticsGameTests {
                 }).thenSucceed();
     }
 
+    static void belt(GameTestHelper h) {
+        var owner = player(h, "BeltWorkshop", 5.5, 3.5);
+        var level = h.getLevel();
+        var first = new BlockPos(6, 1, 6);
+        var end = new BlockPos(9, 1, 6);
+        var input = first.east();
+        var shaft = createBlock("shaft").defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Z);
+        h.setBlock(first, shaft);
+        h.setBlock(end, shaft);
+        BeltConnectorItem.createBelts(level, h.absolutePos(first), h.absolutePos(end));
+        h.setBlock(first.north(), createBlock("creative_motor").defaultBlockState()
+                .setValue(BlockStateProperties.FACING, Direction.SOUTH));
+        var dog = dog(h, owner, 3, 4);
+        var cargo = cargo();
+        h.startSequence().thenWaitUntil(() -> {
+            var segment = level.getBlockEntity(h.absolutePos(input));
+            h.assertTrue(segment instanceof BeltBlockEntity belt && belt.getControllerBE() != null
+                            && belt.getControllerBE().getInventory() != null && belt.getSpeed() != 0
+                            && level.getCapability(Capabilities.Item.BLOCK, h.absolutePos(input), Direction.UP) != null,
+                    "Create did not initialize a powered horizontal belt with top-face insertion");
+        }).thenExecute(() -> {
+            assign(h, owner, dog, input, Direction.UP);
+            drop(h, cargo);
+        }).thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getMouthItem(), cargo),
+                "The dog did not take the original ground stack to the belt"))
+                .thenWaitUntil(() -> {
+                    var segment = (BeltBlockEntity) level.getBlockEntity(h.absolutePos(input));
+                    var contents = segment.getControllerBE().getInventory().getTransportedItems();
+                    h.assertTrue(contents.stream().anyMatch(onBelt -> ItemStack.matches(onBelt.stack, cargo)),
+                            "The Create belt never carried the original named stack");
+                    h.assertTrue(contents.size() == 1 && dog.logistics().cargo().isEmpty() && ground(h, cargo) == 0,
+                            "Belt insertion retained an extra ground, belt, or dog copy");
+                }).thenSucceed();
+    }
+
+    static void unloadedDestination(GameTestHelper h) {
+        var level = h.getLevel();
+        var owner = player(h, "UnloadedWorkshop", 4.5, 3.5);
+        var holdingChunk = ChunkPos.containing(h.absolutePos(PICKUP).east(768));
+        var holding = holdingChunk.getMiddleBlockPosition(h.absolutePos(PICKUP).getY() + 15);
+        // From the center of the holding chunk, the pickup is at the far edge of the next chunk and
+        // the chest is three chunks away. A ticket at the holding point keeps the dog ticking only.
+        var pickup = holding.east(23);
+        var destination = pickup.east(23);
+        var pickupChunk = ChunkPos.containing(pickup);
+        var destinationChunk = ChunkPos.containing(destination);
+        var chunks = level.getChunkSource();
+        for (int x = holdingChunk.x() - 2; x <= destinationChunk.x() + 2; x++) {
+            for (int z = holdingChunk.z() - 2; z <= holdingChunk.z() + 2; z++) level.getChunk(x, z);
+        }
+        for (var chunk : List.of(holdingChunk, pickupChunk, destinationChunk)) {
+            chunks.addTicketWithRadius(TicketType.FORCED, chunk, 2);
+        }
+        h.testInfo.addListener(new GameTestListener() {
+            @Override public void testStructureLoaded(GameTestInfo info) {}
+            @Override public void testAddedForRerun(GameTestInfo original, GameTestInfo copy, GameTestRunner runner) {}
+            @Override public void testPassed(GameTestInfo info, GameTestRunner runner) { release(); }
+            @Override public void testFailed(GameTestInfo info, GameTestRunner runner) { release(); }
+
+            private void release() {
+                for (var chunk : List.of(holdingChunk, pickupChunk, destinationChunk)) {
+                    chunks.removeTicketWithRadius(TicketType.FORCED, chunk, 2);
+                }
+            }
+        });
+        for (var floor : BlockPos.betweenClosed(holding.offset(-2, -1, -2), destination.offset(2, -1, 2))) {
+            level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        }
+        level.setBlockAndUpdate(destination, Blocks.CHEST.defaultBlockState());
+        var cargo = cargo();
+        var dog = FrenchieRegistry.FRENCHIE.get().spawn(level, pickup.north(), EntitySpawnReason.COMMAND);
+        h.assertTrue(dog != null, "Could not spawn the dog for the isolated chunk fixture");
+        dog.tame(owner);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.areEntitiesActuallyLoadedAndTicking(pickupChunk)
+                        && level.areEntitiesActuallyLoadedAndTicking(holdingChunk) && level.hasChunkAt(destination),
+                "Both sides of the unloading fixture did not finish loading"))
+                .thenExecute(() -> {
+                    var observer = owner.position();
+                    owner.snapTo(Vec3.atBottomCenterOf(pickup.south(2)), 0, 0);
+                    startSetup(owner, dog);
+                    owner.setShiftKeyDown(false);
+                    select(owner, pickup.below(), Direction.UP);
+                    owner.snapTo(Vec3.atBottomCenterOf(destination.south()), 0, 0);
+                    select(owner, destination, Direction.UP);
+                    owner.snapTo(Vec3.atBottomCenterOf(pickup.south(2)), 0, 0);
+                    click(owner, dog);
+                    h.assertTrue(dog.isLogisticsWorking(), "Could not assign the isolated route while both endpoints were loaded");
+                    spawnDrop(level, Vec3.atBottomCenterOf(pickup), cargo);
+                    owner.snapTo(observer, 0, 0);
+                }).thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getMouthItem(), cargo),
+                        "The dog did not pick up cargo before the destination was unloaded"))
+                .thenExecute(() -> {
+                    dog.snapTo(Vec3.atBottomCenterOf(holding), 0, 0);
+                    dog.getNavigation().stop();
+                    chunks.removeTicketWithRadius(TicketType.FORCED, pickupChunk, 2);
+                    chunks.removeTicketWithRadius(TicketType.FORCED, destinationChunk, 2);
+                }).thenWaitUntil(() -> h.assertTrue(!level.hasChunkAt(destination) && level.hasChunkAt(pickup)
+                                && level.areEntitiesActuallyLoadedAndTicking(holdingChunk),
+                        "The real destination chunk did not unload while the pickup and dog remained loaded"))
+                .thenExecuteFor(85, () -> h.assertTrue(!level.hasChunkAt(destination) && dog.isLogisticsWorking()
+                                && level.getEntity(dog.getUUID()) == dog && ItemStack.matches(dog.getMouthItem(), cargo)
+                                && ItemStack.matches(dog.logistics().cargo(), cargo),
+                        "An active dog force-loaded its destination or lost the exact cargo during an unloaded retry"))
+                .thenExecute(() -> chunks.addTicketWithRadius(TicketType.FORCED, destinationChunk, 2))
+                .thenWaitUntil(() -> h.assertTrue(level.areEntitiesActuallyLoadedAndTicking(destinationChunk)
+                                && level.getBlockEntity(destination) instanceof ChestBlockEntity,
+                        "The original chest did not return after explicitly loading its chunk"))
+                .thenExecute(() -> dog.snapTo(Vec3.atBottomCenterOf(destination.west()), 0, 0))
+                .thenWaitUntil(() -> h.assertTrue(dog.logistics().cargo().isEmpty()
+                                && level.getBlockEntity(destination) instanceof ChestBlockEntity chest
+                                && ItemStack.matches(chest.getItem(0), cargo),
+                        "The dog did not deliver the original stack after the chest became available again"))
+                .thenExecute(dog::discard)
+                .thenSucceed();
+    }
+
+    static void activityExclusivity(GameTestHelper h) {
+        var owner = player(h, "WorkshopEquipment", 5.5, 3.5);
+        var dog = dog(h, owner, 3, 4);
+        dog.setAge(0);
+        CompanionRoster.tamed(owner, dog);
+        var pack = SophisticatedBackpackGameTests.packedBag();
+        owner.setItemInHand(HAND, pack.stack());
+        click(owner, dog);
+        pack.assertExact(h, dog.backpack().wornStack());
+        var wheel = new BlockPos(6, 1, 3);
+        h.setBlock(wheel, BuiltInRegistries.BLOCK.getValue(ExerciseWheelGameTests.WHEEL).defaultBlockState()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        h.setBlock(DESTINATION, Blocks.CHEST);
+        assign(h, owner, dog, DESTINATION, DESTINATION_FACE);
+        h.setBlock(DESTINATION, Blocks.AIR);
+        var cargo = cargo();
+        drop(h, cargo);
+        var wheelPos = h.absolutePos(wheel);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getMouthItem(), cargo),
+                        "The dog did not acquire cargo before testing activity switches"))
+                .thenExecute(() -> {
+                    CompanionWhistleTests.equip(owner);
+                    select(owner, wheelPos, Direction.UP);
+                    h.assertTrue(dog.isLogisticsWorking() && dog.exerciseWheel() == null,
+                            "An active logistics dog switched to the wheel");
+                    startSetup(owner, dog);
+                    h.assertTrue(dog.logistics().paused(), "Crouch-wrench did not pause the logistics route");
+                    owner.setShiftKeyDown(false);
+                    CompanionWhistleTests.equip(owner);
+                    select(owner, wheelPos, Direction.UP);
+                }).thenWaitUntil(() -> h.assertTrue(dog.runningOnWheel() && dog.logistics().paused(),
+                        "The paused logistics dog could not run on the wheel"))
+                .thenExecute(() -> {
+                    retained(h, dog, cargo);
+                    pack.assertExact(h, dog.backpack().wornStack());
+                    startSetup(owner, dog);
+                    h.assertTrue(dog.runningOnWheel() && dog.logistics().paused(),
+                            "A wheel runner resumed the logistics route concurrently");
+                    owner.setShiftKeyDown(false);
+                    owner.setItemInHand(HAND, ItemStack.EMPTY);
+                    select(owner, wheelPos, Direction.UP);
+                    h.assertTrue(dog.exerciseWheel() == null, "The owner could not release the dog from the wheel");
+                    startSetup(owner, dog);
+                    h.assertTrue(dog.isLogisticsWorking(), "The dog could not resume logistics after wheel release");
+                    var cart = h.spawn(EntityType.MINECART, 6, 1, 4);
+                    h.assertTrue(dog.startRiding(cart), "Could not board the minecart in the fixture");
+                }).thenWaitUntil(() -> h.assertTrue(dog.isPassenger() && dog.logistics().paused(),
+                        "Boarding did not pause the resumed route"))
+                .thenExecute(() -> {
+                    retained(h, dog, cargo);
+                    pack.assertExact(h, dog.backpack().wornStack());
+                    h.assertTrue(owner.getInventory().countItem(pack.stack().getItem()) == 0,
+                            "Switching between activities duplicated the backpack");
+                }).thenSucceed();
+    }
+
+    static FrenchieEntity assignedNearWaystone(GameTestHelper h, ServerPlayer owner) {
+        h.setBlock(DESTINATION, Blocks.CHEST);
+        var dog = dog(h, owner, 3, 4);
+        assign(h, owner, dog, DESTINATION, DESTINATION_FACE);
+        owner.setItemInHand(HAND, ItemStack.EMPTY);
+        return dog;
+    }
+
     private static void assign(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog, BlockPos destination, Direction face) {
         startSetup(owner, dog);
         owner.setShiftKeyDown(false);
@@ -268,10 +456,13 @@ final class CreateLogisticsGameTests {
     }
 
     private static ItemEntity drop(GameTestHelper h, ItemStack cargo) {
-        var pos = h.absoluteVec(new Vec3(3.5, 1.1, 5.5));
-        var entity = new ItemEntity(h.getLevel(), pos.x, pos.y, pos.z, cargo.copy(), 0, 0, 0);
+        return spawnDrop(h.getLevel(), h.absoluteVec(new Vec3(3.5, 1.1, 5.5)), cargo);
+    }
+
+    private static ItemEntity spawnDrop(ServerLevel level, Vec3 pos, ItemStack cargo) {
+        var entity = new ItemEntity(level, pos.x, pos.y, pos.z, cargo.copy(), 0, 0, 0);
         entity.setNoPickUpDelay();
-        h.getLevel().addFreshEntity(entity);
+        level.addFreshEntity(entity);
         return entity;
     }
 

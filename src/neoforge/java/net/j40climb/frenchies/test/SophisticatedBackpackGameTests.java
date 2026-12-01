@@ -200,7 +200,7 @@ final class SophisticatedBackpackGameTests {
         GameTestPlayers.interact(player, dog, hand);
     }
 
-    private static ServerPlayer player(GameTestHelper h, String name, double x) {
+    static ServerPlayer player(GameTestHelper h, String name, double x) {
         var level = h.getLevel();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {};
@@ -267,7 +267,7 @@ final class SophisticatedBackpackGameTests {
         return stack;
     }
 
-    private static PackedBag packedBag() {
+    static PackedBag packedBag() {
         var stack = named(new ItemStack(ModItems.GOLD_BACKPACK.get()), "Pip's expedition pack");
         var wrapper = BackpackWrapper.fromStack(stack);
         wrapper.setColors(MAIN_COLOR, ACCENT_COLOR);
@@ -280,7 +280,7 @@ final class SophisticatedBackpackGameTests {
         return new PackedBag(stack, stack.copy(), id, contents, upgrade);
     }
 
-    private record PackedBag(ItemStack stack, ItemStack expected, UUID id, ItemStack contents, ItemStack upgrade) {
+    record PackedBag(ItemStack stack, ItemStack expected, UUID id, ItemStack contents, ItemStack upgrade) {
         void assertExact(GameTestHelper h, ItemStack actual) {
             h.assertTrue(ItemStack.matches(expected, actual), "The original tier, name or item components changed");
             var wrapper = BackpackWrapper.fromStack(actual);

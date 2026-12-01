@@ -101,6 +101,11 @@ public record CompanionTests(
             registerStructureTest(defaultEnv, "create_logistics_chest", yard, 500, CreateLogisticsGameTests::chest);
             registerStructureTest(defaultEnv, "create_logistics_chute_to_depot", yard, 650, CreateLogisticsGameTests::chuteToDepot);
             registerStructureTest(defaultEnv, "create_logistics_recovery", yard, 650, CreateLogisticsGameTests::recovery);
+            registerStructureTest(defaultEnv, "create_logistics_belt", yard, 500, CreateLogisticsGameTests::belt);
+            registerStructureTest(defaultEnv, "create_logistics_unloaded_destination", yard, 900, CreateLogisticsGameTests::unloadedDestination);
+            if (net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) {
+                registerStructureTest(defaultEnv, "create_logistics_activity_exclusivity", yard, 500, CreateLogisticsGameTests::activityExclusivity);
+            }
         }
         //?}
         registerTest(defaultEnv, "dog_treat_registration", DogTreatGameTests::registration);

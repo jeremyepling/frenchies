@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import com.mojang.logging.LogUtils;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -117,6 +118,10 @@ final class WaystonesGameTest {
         private final List<Pet> pets = new ArrayList<>();
         private ServerPlayer owner;
         private ServerPlayer visitor;
+        //? if neoforge {
+        private SophisticatedBackpackGameTests.PackedBag travelBag;
+        private UUID bagDog;
+        //?}
         private Entity cart;
         private WarpResult result;
 
@@ -130,13 +135,17 @@ final class WaystonesGameTest {
 
         private void start(Warp warp) {
             rules.set(warp.petMode, warp == Warp.DENIED_LEASH ? "DISABLED" : "ENABLED");
-            owner = CompanionTravelTests.player(h, 4.5, 4.5);
-            visitor = CompanionTravelTests.player(h, 6.5, 4.5);
+            owner = player("WarpBagOwner", 4.5);
+            visitor = player("WarpBagVisitor", 6.5);
             h.assertTrue(!h.getLevel().getServer().getPlayerList().isOp(owner.nameAndId()),
                     "The warp initiator must be a non-op Survival player");
             owner.giveExperiencePoints(100);
             var landing = warp.crossDimension ? crossDimension : distant;
-            addPet("following Frenchie", CompanionTravelTests.dog(h, owner), warp.petsTravel);
+            var follower = CompanionTravelTests.dog(h, owner);
+            addPet("following Frenchie", follower, warp.petsTravel);
+            //? if neoforge {
+            if (warp == Warp.ENABLED || warp == Warp.CROSS_DIMENSION_ENABLED) addBackpack(follower);
+            //?}
             var wolf = h.spawn(EntityType.WOLF, 4, 1, 5);
             wolf.tame(owner);
             addPet("following vanilla wolf", wolf, warp.petsTravel);
@@ -173,6 +182,27 @@ final class WaystonesGameTest {
             select(owner, landing.waystone);
         }
 
+        private ServerPlayer player(String name, double x) {
+            //? if neoforge {
+            if (net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) {
+                return SophisticatedBackpackGameTests.player(h, name, x);
+            }
+            //?}
+            return CompanionTravelTests.player(h, x, 4.5);
+        }
+
+        //? if neoforge {
+        private void addBackpack(FrenchieEntity dog) {
+            if (!net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) return;
+            travelBag = SophisticatedBackpackGameTests.packedBag();
+            bagDog = dog.getUUID();
+            owner.setItemInHand(InteractionHand.MAIN_HAND, travelBag.stack());
+            GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
+            h.assertTrue(owner.getMainHandItem().isEmpty(), "The owner did not equip the original provider backpack");
+            travelBag.assertExact(h, dog.backpack().wornStack());
+        }
+        //?}
+
         private void addWorkingAndPassengerPets() {
             var tracking = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 1, 5);
             tracking.tame(owner);
@@ -190,6 +220,13 @@ final class WaystonesGameTest {
             h.assertTrue(riding.startRiding(cart) && riding.getVehicle() == cart,
                     "The Frenchie did not board the nearby minecart");
             addPet("Frenchie riding a minecart", riding, false);
+            //? if neoforge {
+            if (net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
+                var courier = CreateLogisticsGameTests.assignedNearWaystone(h, owner);
+                addPet("Frenchie on a workshop route", courier, false);
+                addBackpack(courier);
+            }
+            //?}
         }
 
         private void addPet(String label, TamableAnimal mob, boolean travels) {
@@ -245,6 +282,18 @@ final class WaystonesGameTest {
                 }
             }
             h.assertTrue(unexpectedTransfers.isEmpty(), warp + ": " + String.join(", ", unexpectedTransfers));
+            //? if neoforge {
+            if (travelBag != null) {
+                var carrying = (warp.petsTravel ? landing.level : origin).getEntity(bagDog);
+                h.assertTrue(carrying instanceof FrenchieEntity && owner.getInventory().countItem(travelBag.stack().getItem()) == 0,
+                        warp + ": the original dog lost or duplicated its equipped backpack");
+                travelBag.assertExact(h, ((FrenchieEntity) carrying).backpack().wornStack());
+                if (warp == Warp.WORKING_AND_PASSENGER) {
+                    h.assertTrue(((FrenchieEntity) carrying).isLogisticsWorking(),
+                            "The owner's Waystone warp interrupted the excluded workshop route");
+                }
+            }
+            //?}
             LOGGER.info("Waystones GameTest passed {}", warp);
         }
 
@@ -257,6 +306,10 @@ final class WaystonesGameTest {
                 }
             }
             pets.clear();
+            //? if neoforge {
+            travelBag = null;
+            bagDog = null;
+            //?}
             if (cart != null) cart.discard();
             if (owner != null) CompanionTravelTests.disconnect(owner);
             if (visitor != null) CompanionTravelTests.disconnect(visitor);
