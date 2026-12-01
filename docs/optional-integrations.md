@@ -40,6 +40,20 @@ Three provider GameTests passed on NeoForge 26.1.2 and 26.3, covering populated-
 
 Provider menu context and payload guards use narrow mixins because some native menu buttons bypass vanilla `stillValid` checks. External classes are called only after provider availability/version checks. Local evidence: `workspace/evidence/frenchies/sophisticated-backpacks/`.
 
+## Repeatable development profiles
+
+Normal builds and launches include none of these providers. Add `-PwithCreate=true`, `-PwithWaystones=true`, `-PfarmersDelight=true` or `-PwithSophisticatedBackpacks` to opt in individually. For example, the NeoForge combined profile is:
+
+```powershell
+.\gradlew.bat -PwithCreate=true -PwithWaystones=true -PfarmersDelight=true -PwithSophisticatedBackpacks :26.3-neoforge:runClient
+```
+
+For `:26.1-neoforge` provider tests add `-Pneo_version=26.1.2.129`. For Waystones on `:26.1-fabric`, add `-PfabricMinecraftVersion=26.1.2 -PfabricApiVersion=0.155.3+26.1.2`. These keep the 26.1 source target while launching the hotfix required by the providers. The original Waystones checks also ran the packaged 26.1 Frenchies jar on a separate 26.1.2 dedicated Fabric server.
+
+Create: Adapted's client requires the official Create 1.21.1 6.0.10 asset jar in the private game directory's `create_original` folder, not `mods`. The scripted workshop and wheel scenarios accept `-CreateAssetsJar <path>` and copy it there. Dedicated-server tests need no asset jar. Provider art is not included in Frenchies.
+
+Use `scripts/test_dev_world.ps1 -Target 26.3 -Scenario workshop`, `kitchen` or `exercisewheel` with a closed `-SourceWorld` to create disposable demo worlds. The script enables the providers each scenario needs. The wheel runs twice to check an actual save and reopen. Keep the workspace's normal Build, Headless and ScriptedClient launch locks around these commands.
+
 ## Create workshop jobs
 
 See [logistics controls and limitations](create-logistics.md). Conductor baseline testing and exercise-wheel gameplay checks are in progress; their verification record will be added after actual provider checks.
