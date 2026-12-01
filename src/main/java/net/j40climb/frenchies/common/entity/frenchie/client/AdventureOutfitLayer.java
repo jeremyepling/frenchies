@@ -71,11 +71,15 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
 
         poses.pushPose();
         dog.translateToChest(poses);
-        if (state.explorerOutfit != ExplorerOutfit.NONE) clothes.submit("satchel", poses, solid, light, overlay);
+        boolean freeBack = state.backpack.isEmpty();
+        if (freeBack && state.explorerOutfit != ExplorerOutfit.NONE) clothes.submit("satchel", poses, solid, light, overlay);
         if (state.outfit == AdventureOutfit.WINTER) clothes.submit("winter_scarf", poses, solid, light, overlay);
-        if (state.outfit == AdventureOutfit.SCUBA) clothes.submit("air_tank", poses, solid, light, overlay);
-        if (state.outfit == AdventureOutfit.ASTRONAUT) clothes.submitAstronaut("suit", poses, solid, light, overlay);
-        if (state.outfit == AdventureOutfit.NETHER) {
+        if (freeBack && state.outfit == AdventureOutfit.SCUBA) clothes.submit("air_tank", poses, solid, light, overlay);
+        if (state.outfit == AdventureOutfit.ASTRONAUT) {
+            clothes.submitAstronaut("suit", poses, solid, light, overlay);
+            if (freeBack) clothes.submitAstronaut("life_support", poses, solid, light, overlay);
+        }
+        if (freeBack && state.outfit == AdventureOutfit.NETHER) {
             clothes.submitCoolingPack(poses, solid, light, overlay, state.fanAngle);
         }
         poses.popPose();

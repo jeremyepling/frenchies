@@ -143,6 +143,15 @@ configurations {
 }
 
 dependencies {
+    def backpacks = "maven.modrinth:TyCTlI4b:${minecraft_version == '26.1' ? 'np2yTZmW' : '876hPUgq'}"
+    def backpackCore = "maven.modrinth:nmoqTijg:${minecraft_version == '26.1' ? 'ldM4rjxX' : 'NXUUJZHN'}"
+    compileOnly backpacks
+    compileOnly backpackCore
+    if (providers.gradleProperty('withSophisticatedBackpacks').isPresent()) {
+        // The 26.1 artifact supports the hotfixes. Run this provider on its actual game version.
+        localRuntime backpacks
+        localRuntime backpackCore
+    }
     if (minecraft_version == '26.1') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
         compileOnly 'maven.modrinth:DHpbnc1G:t4UkCgZP' // Baubles 2, version 1.0

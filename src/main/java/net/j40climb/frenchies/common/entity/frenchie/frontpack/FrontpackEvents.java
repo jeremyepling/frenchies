@@ -45,6 +45,9 @@ public class FrontpackEvents {
         if (!(target instanceof FrenchieEntity frenchie)) return InteractionResult.PASS;
         if (!frenchie.isTame()) return InteractionResult.PASS;
         if (!frenchie.isOwnedBy(player)) return InteractionResult.PASS;
+        if (frenchie.backpack().claimsInteraction(player, hand)
+                || player.getMainHandItem().isEmpty()
+                && frenchie.backpack().claimsInteraction(player, InteractionHand.OFF_HAND)) return InteractionResult.PASS;
         var heldItem = player.getItemInHand(hand);
         if (frenchie.isBaby() || frenchie.isPassenger() || frenchie.isBellyRubPose()
                 || heldItem.is(net.minecraft.world.item.Items.BONE)

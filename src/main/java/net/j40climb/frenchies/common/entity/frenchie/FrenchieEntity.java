@@ -2,6 +2,7 @@ package net.j40climb.frenchies.common.entity.frenchie;
 
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityGoal;
+import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpack;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryGoal;
 import net.j40climb.frenchies.common.entity.frenchie.play.BubblePlayGoal;
 import net.j40climb.frenchies.common.entity.frenchie.play.FrenchiePlay;
@@ -21,6 +22,7 @@ import net.j40climb.frenchies.common.entity.frenchie.travel.DeathTrackingGoal;
 import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -68,6 +70,7 @@ import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 
 public class FrenchieEntity extends TamableAnimal {
@@ -159,6 +162,8 @@ public class FrenchieEntity extends TamableAnimal {
     private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> WAITING_RECIPIENT =
             SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<ItemStack> PARCEL = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> BACKPACK = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.ITEM_STACK);
+    private final DogBackpack backpack = new DogBackpack(this);
     private static final EntityDataAccessor<Integer> HANDOFF = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> TOY_EARS_UNTIL = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> CELEBRATION_UNTIL = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.LONG);
@@ -219,6 +224,17 @@ public class FrenchieEntity extends TamableAnimal {
     public int handoffPhase() { return entityData.get(HANDOFF); }
     public ItemStack getParcel() { return entityData.get(PARCEL); }
     public void syncParcel(ItemStack parcel) { entityData.set(PARCEL, parcel.copy()); }
+    public DogBackpack backpack() { return backpack; }
+    public ItemStack backpackAppearance() { return entityData.get(BACKPACK); }
+
+    public void syncBackpack(ItemStack stack) {
+        if (!ItemStack.matches(backpackAppearance(), stack)) entityData.set(BACKPACK, stack.copy());
+    }
+
+    public void sendBackpackTo(ServerPlayer player) {
+        player.connection.send(new ClientboundSetEntityDataPacket(getId(),
+                List.of(SynchedEntityData.DataValue.create(BACKPACK, backpackAppearance().copy()))));
+    }
     public ItemStack getMouthItem() {
         if (!getParcel().isEmpty()) return getParcel();
         if (!getOffhandItem().isEmpty()) return getOffhandItem();
@@ -435,6 +451,7 @@ public class FrenchieEntity extends TamableAnimal {
         builder.define(BEDTIME, (byte)0);
         builder.define(HANDOFF, 0);
         builder.define(PARCEL, ItemStack.EMPTY);
+        builder.define(BACKPACK, ItemStack.EMPTY);
         builder.define(TOY_EARS_UNTIL, 0L);
         builder.define(CELEBRATION_UNTIL, 0L);
         builder.define(DANGER_REACTION, (byte) 0);
@@ -817,7 +834,8 @@ public class FrenchieEntity extends TamableAnimal {
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
         if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
                 && (player.getOffhandItem().is(FrenchieRegistry.FRENCHIE_WHISTLE.get())
-                    || player.getOffhandItem().is(FrenchieRegistry.AGILITY_BATON.get()))) return InteractionResult.PASS;
+                    || player.getOffhandItem().is(FrenchieRegistry.AGILITY_BATON.get())
+                    || backpack.claimsInteraction(player, InteractionHand.OFF_HAND))) return InteractionResult.PASS;
         if (player.getItemInHand(hand).is(FrenchieRegistry.FRENCHIE_WHISTLE.get())) {
             return FrenchieRegistry.FRENCHIE_WHISTLE.get().use(level(), player, hand);
         }
@@ -834,6 +852,8 @@ public class FrenchieEntity extends TamableAnimal {
                 return InteractionResult.SUCCESS;
             }
         }
+        var backpackResult = backpack.interact(player, hand);
+        if (backpackResult.consumesAction()) return backpackResult;
         return super.interact(player, hand, location);
     }
 
@@ -1019,6 +1039,7 @@ public class FrenchieEntity extends TamableAnimal {
         if (isFrenchieSleeping() && usesSideSleepPose()) output.putBoolean("SideSleeping", true);
         trail.save(output);
         delivery.save(output);
+        backpack.save(output);
         output.putLong("LastPoseChangeTick", this.entityData.get(LAST_POSE_CHANGE_TICK));
         output.putLong("LastSleepChangeTick", this.entityData.get(LAST_SLEEP_CHANGE_TICK));
     }
@@ -1037,6 +1058,7 @@ public class FrenchieEntity extends TamableAnimal {
         ownerAwaySince = input.getLongOr("OwnerAwaySince", -1L);
         trail.load(input);
         delivery.load(input);
+        backpack.load(input);
         if (delivery.canUse()) trail.cancel();
         syncCompanionJob();
         this.setVariant(FrenchieVariant.byId(input.getIntOr("Variant", 0)));
@@ -1093,6 +1115,7 @@ public class FrenchieEntity extends TamableAnimal {
         if (this.level() instanceof ServerLevel serverLevel) {
             adventure.tick(serverLevel);
             play.tick();
+            backpack.sync();
             reactions.observeOwner();
             captain.tick(this);
             if (isTame() && !isRemoved()) CompanionRoster.track(this);
@@ -1252,6 +1275,7 @@ public class FrenchieEntity extends TamableAnimal {
     protected void dropEquipment(ServerLevel level) {
         super.dropEquipment(level);
         delivery.dropOnDeath(level);
+        backpack.dropOnDeath(level);
     }
 
     /*
