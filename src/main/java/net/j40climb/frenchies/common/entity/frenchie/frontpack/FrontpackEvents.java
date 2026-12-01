@@ -80,6 +80,7 @@ public class FrontpackEvents {
             ProblemReporter.DISCARDING,
             player.level().registryAccess()
         );
+        frenchie.leaveExerciseWheel();
         CompanionRoster.packing(frenchie);
         frenchie.logistics().pause();
         frenchie.saveWithoutId(output);

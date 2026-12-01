@@ -149,6 +149,14 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+// Create Adapted ships Ponder and Catnip inside its mod jar. javac needs the same
+// interface hierarchy when it resolves native kinetic block entity subclasses.
+configurations { createApiBundle }
+def extractCreateApi = tasks.register('extractCreateApi', ExtractCreateLibraries) {
+    bundle.set(layout.file(configurations.createApiBundle.elements.map { it.iterator().next().asFile }))
+    outputDirectory.set(layout.buildDirectory.dir('create-api'))
+}
+
 dependencies {
     def backpacks = "maven.modrinth:TyCTlI4b:${minecraft_version == '26.1' ? 'np2yTZmW' : '876hPUgq'}"
     def backpackCore = "maven.modrinth:nmoqTijg:${minecraft_version == '26.1' ? 'ldM4rjxX' : 'NXUUJZHN'}"
@@ -165,6 +173,10 @@ dependencies {
     if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
         localRuntime "curse.maven:farmers-delight-neoforged-1782500:${minecraft_version == '26.1' ? '9526832' : '9526885'}"
     }
+    def createAdapted = "curse.maven:create-adapted-1651484:${minecraft_version == '26.1' ? '9075357' : '9075351'}"
+    createApiBundle createAdapted
+    compileOnly createAdapted
+    compileOnly files(fileTree(layout.buildDirectory.dir('create-api')) { include '*.jar' }).builtBy(extractCreateApi)
     if (minecraft_version == '26.1') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
         compileOnly 'maven.modrinth:DHpbnc1G:t4UkCgZP' // Baubles 2, version 1.0
@@ -203,6 +215,29 @@ publishing {
     repositories {
         maven {
             url "file://${project.projectDir}/repo"
+        }
+    }
+}
+
+abstract class ExtractCreateLibraries extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getBundle()
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @TaskAction
+    void extract() {
+        def destination = outputDirectory.get().asFile
+        destination.mkdirs()
+        new java.util.zip.ZipFile(bundle.get().asFile).withCloseable { archive ->
+            archive.entries().each { entry ->
+                if (entry.name ==~ /META-INF\/jarjar\/[a-zA-Z0-9+_.-]+\.jar/) {
+                    def target = new File(destination, entry.name.tokenize('/').last())
+                    archive.getInputStream(entry).withCloseable { source ->
+                        target.withOutputStream { out -> source.transferTo(out) }
+                    }
+                }
+            }
         }
     }
 }

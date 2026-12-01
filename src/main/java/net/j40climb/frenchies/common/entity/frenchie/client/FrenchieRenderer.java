@@ -95,6 +95,10 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
     @Override
     public void extractRenderState(FrenchieEntity entity, FrenchieRenderState reusedState, float partialTick) {
         super.extractRenderState(entity, reusedState, partialTick);
+        if (entity.runningOnWheel()) {
+            reusedState.walkAnimationPos = (entity.tickCount + partialTick) * 0.58F;
+            reusedState.walkAnimationSpeed = 0.65F;
+        }
         reusedState.captain = false;
         reusedState.logisticsAssigned = entity.hasLogisticsAssignment() && !entity.isPassenger();
         reusedState.turnLean = 0F;
