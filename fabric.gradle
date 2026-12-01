@@ -35,6 +35,9 @@ loom {
             source gameTests
             runDir 'run/gameTestServer'
             vmArg '-Dfabric-api.gametest'
+            if (providers.gradleProperty('gameTestWaystones').orNull == 'true') {
+                vmArg '-Dfrenchies.gameTestWaystones=true'
+            }
             vmArg "-Dfabric-api.gametest.report-file=${file('build/test-results/gametest.xml')}"
         }
     }

@@ -17,6 +17,14 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.twelveiterations.com/repository/maven-public' } }
+        filter {
+            includeModule 'net.blay09.mods', 'waystones-common'
+            includeModule 'net.blay09.mods', 'balm-common'
+            includeModule 'net.blay09.mods', 'shogi-api'
+        }
+    }
 }
 
 def loaderSources = sourceSets.create(loader)
@@ -34,6 +42,10 @@ sourceSets.test {
     runtimeClasspath += sourceSets.main.runtimeClasspath
 }
 dependencies {
+    def legacyWaystonesTarget = minecraft_version == '26.1'
+    compileOnly("net.blay09.mods:waystones-common:${legacyWaystonesTarget ? '26.1.2.18' : '26.3.0.3'}") { transitive = false }
+    compileOnly("net.blay09.mods:balm-common:${legacyWaystonesTarget ? '26.1.2.15' : '26.3.0.3'}") { transitive = false }
+    compileOnly("net.blay09.mods:shogi-api:${legacyWaystonesTarget ? '26.1.2.12' : '26.3.0.3'}") { transitive = false }
     // Trinkets Updated ships a universal Fabric and NeoForge jar.
     compileOnly "maven.modrinth:XaT8sLP6:${minecraft_version == '26.1' ? 'CFk62USu' : 'lVR1OKgV'}"
     def dynamicLightsVersion = minecraft_version == '26.1' ? '4.10.0+26.1' : '4.13.0+26.3'

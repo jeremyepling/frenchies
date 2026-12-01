@@ -64,6 +64,7 @@ In falling snow, a dusting spreads across your Frenchie's head and back over abo
 - **Bring home a stick.** After you chop a log, your dog may pick up one freshly dropped stick once nearby players step away. It brings the stick to your inventory and leaves saplings for replanting. If your inventory is full, take the stick from its mouth with an empty hand.
 - **Take a breather.** Watch a standing Frenchie closely and you can see its ribs rise and an ear twitch. Stay still for a while and your dog may sit beside you, then stretch out. It favors a sheltered spot. Start walking and it gets up on its own.
 - **Explore a ravine.** If a fall costs you at least two hearts, a Frenchie within 24 blocks may come check on you. If it can't find safe footing down, it looks toward you from where it stands. At an exposed lava edge, it looks for room to back away and can wait back while you mine.
+- **Warp with Waystones.** Waystones' `transportPets` setting defaults to `disabled`. Set it to `same_dimension` for pet travel within a dimension or `enabled` to allow travel between dimensions. Nearby following Frenchies can warp with you. Seated Frenchies, Frenchies on a job, and Frenchies riding separately stay behind. Leads use Waystones' `transportLeashed` setting.
 
 ## Adventure outfits
 
