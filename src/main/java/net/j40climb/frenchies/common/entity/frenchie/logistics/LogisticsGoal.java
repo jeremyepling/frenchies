@@ -176,7 +176,13 @@ public final class LogisticsGoal extends Goal {
             if (d < distance) { best = candidate; distance = d; }
           }
         }
-        if (best != null) dog.getNavigation().moveTo(best.getX() + .5, best.getY(), best.getZ() + .5, 1.1);
+        if (best != null) {
+            // The coordinate overload allows a one-block target tolerance. That can end
+            // a route outside insertion reach when this target is already beside the chest.
+            var path = dog.getNavigation().createPath(best, 0);
+            if (path != null) dog.getNavigation().moveTo(path, 1.1);
+            else { dog.getNavigation().stop(); retryAt = dog.level().getGameTime() + 40; }
+        }
         else { dog.getNavigation().stop(); retryAt = dog.level().getGameTime() + 40; }
     }
 
