@@ -5,12 +5,13 @@ param(
     [ValidateSet('26.1', '26.3')]
     [string]$Target = '26.1',
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'exercisewheel')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
     [string]$SourceWorld,
     [Alias('CuriosJar')][string[]]$AccessoryJar,
+    [string]$CreateAssetsJar,
     [switch]$Offline
 )
 
@@ -29,6 +30,11 @@ if (!$SourceWorld) {
 }
 $world = (Resolve-Path -LiteralPath $SourceWorld).Path
 $accessories = @($AccessoryJar | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
+$exerciseWheel = $Scenario -contains 'exercisewheel'
+if ($exerciseWheel -and ($Target -ne '26.3' -or !$CreateAssetsJar)) {
+    throw 'The exercisewheel scenario requires -Target 26.3 and -CreateAssetsJar.'
+}
+$createAssets = if ($exerciseWheel) { (Resolve-Path -LiteralPath $CreateAssetsJar).Path }
 $level = Join-Path $world 'level.dat'
 if (!(Test-Path -LiteralPath $level -PathType Leaf)) { throw "Missing level.dat in $world" }
 if (@($Scenario | Sort-Object -Unique).Count -ne $Scenario.Count) { throw 'Select each scenario only once.' }
@@ -64,12 +70,15 @@ try {
             if ($accessories.Count) {
                 $mods = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'mods'))
                 Copy-Item -LiteralPath $accessories -Destination $mods.FullName
-                if ($Target -eq '26.3') {
-                    # Older provider metadata can show a modal warning before Quick Play.
-                    # Preserve the warnings in the log while keeping the scripted launch unattended.
-                    $config = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'config'))
-                    Set-Content -LiteralPath (Join-Path $config.FullName 'neoforge-client.toml') -Value 'showLoadWarnings = false'
-                }
+            }
+            if ($name -eq 'exercisewheel') {
+                $providerAssets = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'create_original'))
+                Copy-Item -LiteralPath $createAssets -Destination $providerAssets.FullName
+            }
+            if ($Target -eq '26.3' -and ($accessories.Count -or $name -eq 'exercisewheel')) {
+                # Keep provider load warnings in the log without blocking Quick Play.
+                $config = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'config'))
+                Set-Content -LiteralPath (Join-Path $config.FullName 'neoforge-client.toml') -Value 'showLoadWarnings = false'
             }
             & robocopy $world $copy /E /XJ /XF session.lock /R:0 /W:0 /NFL /NDL /NJH /NJS /NP | Out-Null
             if ($LASTEXITCODE -ge 8) { throw "Could not copy $world into $copy (robocopy exit $LASTEXITCODE)." }
@@ -86,10 +95,11 @@ try {
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
         $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend') { @(1) } else { @(1, 2) }
+        $runtime = if ($name -eq 'exercisewheel') { @('-PwithCreate=true') } else { @() }
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."
             $log = Join-Path $gameDir "phase-$phase.log"
-            & .\gradlew.bat @options "-PplaytestId=$runId" "-PplaytestScenario=$name" "-PplaytestPhase=$phase" "${project}:runWorldPlaytest" *> $log
+            & .\gradlew.bat @options @runtime "-PplaytestId=$runId" "-PplaytestScenario=$name" "-PplaytestPhase=$phase" "${project}:runWorldPlaytest" *> $log
             $exitCode = $LASTEXITCODE
             $resultPath = Join-Path $gameDir "phase-$phase.result"
             $result = if (Test-Path -LiteralPath $resultPath) { (Get-Content -Raw -LiteralPath $resultPath).Trim() } else { 'Missing client result' }
