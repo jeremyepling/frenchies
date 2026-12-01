@@ -8,6 +8,7 @@ import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBloc
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackElytraRecipe;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipment;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayBubbleEntity;
+import net.j40climb.frenchies.common.entity.frenchie.play.SqueakyToyProjectile;
 import net.j40climb.frenchies.common.item.BubbleToyItem;
 import net.j40climb.frenchies.common.item.FrenchieWhistleItem;
 import net.j40climb.frenchies.common.item.SqueakyToyItem;
@@ -60,7 +61,11 @@ public final class FrenchieRegistry extends FrenchieRegistries {
                             Component.translatable("item.frenchies.frenchie_whistle.use"),
                             Component.translatable("item.frenchies.front_pack.whistle_release"),
                             Component.translatable("item.frenchies.frenchie_whistle.select"))))));
-    public static final Supplier<SqueakyToyItem> SQUEAKY_TOY = item("squeaky_toy", SqueakyToyItem::new);
+    public static final Supplier<SqueakyToyItem> SQUEAKY_TOY = item("squeaky_toy",
+            properties -> new SqueakyToyItem(properties.component(DataComponents.LORE, new ItemLore(List.of(
+                    Component.translatable("item.frenchies.squeaky_toy.squeak", Component.keybind("key.use")),
+                    Component.translatable("item.frenchies.squeaky_toy.charge",
+                            Component.keybind("key.sneak"), Component.keybind("key.use"), Component.keybind("key.use")))))));
     public static final Supplier<BubbleToyItem> BUBBLE_TOY = item("bubble_toy", BubbleToyItem::new);
     public static final Supplier<Block> DOG_BED = furniture("dog_bed", SoundType.WOOL, CompanionFurnitureBlock.BED);
     public static final Supplier<Block> FOOD_BOWL = furniture("food_bowl", SoundType.WOOD, CompanionFurnitureBlock.BOWL);
@@ -81,6 +86,11 @@ public final class FrenchieRegistry extends FrenchieRegistries {
             () -> EntityType.Builder.of(PlayBubbleEntity::new, MobCategory.MISC)
                     .sized(0.20F, 0.20F).noSave().noSummon().noLootTable().clientTrackingRange(4).updateInterval(2)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "play_bubble"))));
+
+    public static final Supplier<EntityType<SqueakyToyProjectile>> THROWN_SQUEAKY_TOY = ENTITY_TYPES.register("thrown_squeaky_toy",
+            () -> EntityType.Builder.<SqueakyToyProjectile>of(SqueakyToyProjectile::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).noSummon().noLootTable().clientTrackingRange(4).updateInterval(1)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "thrown_squeaky_toy"))));
 
     private static final ItemLore FRONT_PACK_LORE = new ItemLore(List.of(
             Component.translatable("item.frenchies.front_pack.equip"),

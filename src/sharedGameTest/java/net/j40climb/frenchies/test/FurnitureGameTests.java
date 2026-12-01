@@ -103,19 +103,19 @@ final class FurnitureGameTests {
         toy.set(DataComponents.CUSTOM_NAME, Component.literal("Pocket squeaker"));
         var yard = owner.getBoundingBox().inflate(10);
         var thrown = new ItemEntity[1];
-        settleAtPetBed(h, owner, dog, false)
+        var napping = settleAtPetBed(h, owner, dog, false)
                 .thenExecute(() -> {
                     owner.setItemInHand(hand, toy.copy());
                     owner.setXRot(45);
-                    owner.setShiftKeyDown(true);
-                    owner.gameMode.useItem(owner, owner.level(), owner.getMainHandItem(), hand);
-                    owner.setShiftKeyDown(false);
-                    var loose = h.getLevel().getEntitiesOfClass(ItemEntity.class, yard, item -> item.getItem().is(toy.getItem()));
+                });
+        ToyThrowTests.charge(napping, h, owner, hand, toy, 3)
+                .thenExecute(() -> h.assertTrue(dog.isFrenchieSleeping() && !dog.toyPlay().hasJob(),
+                        "The dog woke to fetch before the toy landed"))
+                .thenWaitUntil(() -> {
+                    thrown[0] = ToyThrowTests.landedToy(h, yard, toy);
                     h.assertTrue(owner.getInventory().isEmpty() && dog.getOffhandItem().isEmpty()
-                                    && loose.size() == 1 && ItemStack.matches(loose.getFirst().getItem(), toy),
-                            "The crouch throw should move the one named toy from the owner's hand to the ground");
-                    thrown[0] = loose.getFirst();
-                    h.assertTrue(dog.toyPlay().hasJob(), "The owner's throw did not reach the dog in its bed nap");
+                                    && dog.toyPlay().hasJob(),
+                            "The toy landing should wake the dog and start its fetch");
                 })
                 .thenWaitUntil(() -> h.assertTrue(!dog.isFrenchieSleeping() && ItemStack.matches(dog.getOffhandItem(), toy),
                         "The dog did not wake and collect the named toy; " + CompanionPlayTests.playState(h, dog)))

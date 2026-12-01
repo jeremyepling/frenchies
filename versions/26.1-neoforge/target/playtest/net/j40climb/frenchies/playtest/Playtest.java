@@ -67,6 +67,7 @@ public final class Playtest {
             case "delivery" -> DeliveryPlaytest.steps(this, phase);
             case "rest" -> RestPosePlaytest.steps(this);
             case "weather" -> WeatherCoatPlaytest.steps(this);
+            case "toycharge" -> ToyChargePlaytest.steps(this);
             case "frenchie" -> FrenchiePlaytest.steps(this, phase);
             default -> throw new IllegalArgumentException("Unknown playtest " + scenario);
         }

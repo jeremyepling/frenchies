@@ -6,7 +6,6 @@ import net.j40climb.frenchies.common.item.SqueakyToyItem;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -23,10 +22,10 @@ final class CompanionPlayTests {
         owner.setOnGround(true);
         var dog = CompanionTravelTests.dog(h, owner);
         var start = dog.position();
-        var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        var toy = CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()), "Offhand squeaker");
         var offhand = InteractionHand.OFF_HAND;
         owner.setItemInHand(offhand, new ItemStack(Items.GLOW_BERRIES));
-        h.startSequence()
+        var anticipation = h.startSequence()
                 .thenExecuteAfter(12, () -> owner.setItemInHand(HAND, toy.copy()))
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_RUN
                                 && dog.position().distanceToSqr(start) > 0.25,
@@ -47,16 +46,12 @@ final class CompanionPlayTests {
                 .thenExecute(() -> owner.setItemInHand(offhand, toy.copy()))
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_RUN,
                         "Equipping the offhand toy did not start the run; " + playState(h, dog)))
-                .thenExecute(() -> {
-                    owner.setXRot(35);
-                    owner.setShiftKeyDown(true);
-                    owner.getItemInHand(offhand).use(owner.level(), owner, offhand);
-                    owner.setShiftKeyDown(false);
-                    h.assertTrue(owner.getItemInHand(offhand).isEmpty() && dog.toyPlay().hasJob(),
-                            "Early offhand throw should transfer the equipped toy into an active fetch");
-                    h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(3),
-                                    item -> ItemStack.matches(item.getItem(), toy)).size() == 1,
-                            "Early offhand throw should release exactly one toy");
+                .thenExecute(() -> owner.setXRot(35));
+        ToyThrowTests.charge(anticipation, h, owner, offhand, toy, 2)
+                .thenExecute(() -> h.assertTrue(!dog.toyPlay().hasJob(), "Dog began fetching an airborne toy"))
+                .thenWaitUntil(() -> {
+                    ToyThrowTests.landedToy(h, owner.getBoundingBox().inflate(6), toy);
+                    h.assertTrue(dog.toyPlay().hasJob(), "Landed offhand throw did not start a fetch");
                 })
                 .thenWaitUntil(() -> h.assertTrue(!dog.playPose().isFetchAnticipation(),
                         "Fetch did not interrupt the equip animation"))

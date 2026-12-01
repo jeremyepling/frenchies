@@ -21,6 +21,8 @@
   "frenchie.frenchies.whistle.unsafe": "%s is safe. Move to open ground for a reunion.",
   "frenchie.frenchies.whistle.collect": "%s has your parcel. Use an empty hand to collect it.",
   "item.frenchies.squeaky_toy": "Squeaky Toy",
+  "item.frenchies.squeaky_toy.squeak": "Press %s to squeak.",
+  "item.frenchies.squeaky_toy.charge": "Hold %s and %s to charge. Release %s to throw.",
   "item.frenchies.bubble_toy": "Bubble Toy",
   "entity.frenchies.play_bubble": "Soap Bubble",
   "subtitles.frenchies.toy_squeak": "Toy squeaks",

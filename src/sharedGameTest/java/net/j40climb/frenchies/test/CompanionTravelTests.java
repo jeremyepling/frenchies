@@ -80,18 +80,15 @@ final class CompanionTravelTests {
         var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
         toy.set(DataComponents.CUSTOM_NAME, Component.literal("Pocket squeaker"));
         owner.setItemInHand(HAND, toy.copy());
-        owner.setXRot(70);
-        owner.setShiftKeyDown(true);
-        owner.getMainHandItem().use(owner.level(), owner, HAND);
-        owner.setShiftKeyDown(false);
-        h.assertTrue(owner.getMainHandItem().isEmpty(), "Throw did not release the held toy");
-        var loose = h.getLevel().getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(6),
-                item -> ItemStack.matches(item.getItem(), toy));
-        h.assertTrue(loose.size() == 1, "Throw should create exactly one named toy");
-        h.startSequence()
+        owner.setXRot(48);
+        var yard = owner.getBoundingBox().inflate(8);
+        var loose = new ItemEntity[1];
+        ToyThrowTests.charge(h.startSequence(), h, owner, HAND, toy, 5)
+                .thenExecute(() -> h.assertTrue(!dog.toyPlay().hasJob(), "Dog started fetching before impact"))
+                .thenWaitUntil(() -> loose[0] = ToyThrowTests.landedToy(h, yard, toy))
                 .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getOffhandItem(), toy), "Dog never picked up the toy"))
                 .thenExecute(() -> {
-                    h.assertTrue(loose.getFirst().isRemoved(), "Dog and ground both retained the thrown toy");
+                    h.assertTrue(loose[0].isRemoved(), "Dog and ground both retained the thrown toy");
                     owner.snapTo(h.absoluteVec(new Vec3(2.5, 1, 7.5)), 0, 0);
                     owner.setOnGround(true);
                     h.assertTrue(dog.distanceToSqr(owner) > 9 && owner.getInventory().isEmpty(),
@@ -131,9 +128,9 @@ final class CompanionTravelTests {
             boolean shelf = pos.getX() == 3 && pos.getY() <= 3;
             h.setBlock(pos, bank || shelf ? Blocks.STONE : Blocks.WATER);
         }
-        var owner = player(h, 1.65, 5.5);
-        var shore = h.absoluteVec(new Vec3(1.65, 5, 5.5));
-        owner.snapTo(shore, -90, 20);
+        var owner = player(h, 2.35, 5.5);
+        var shore = h.absoluteVec(new Vec3(2.35, 5, 5.5));
+        owner.snapTo(shore, -90, 18);
         owner.setOnGround(true);
         owner.setNoGravity(true);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 1, 5, 4);
@@ -142,10 +139,11 @@ final class CompanionTravelTests {
         var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
         toy.set(DataComponents.CUSTOM_NAME, Component.literal(submerged ? "Sunken squeaker" : "Floating squeaker"));
         var loose = new ItemEntity[1];
+        var pool = owner.getBoundingBox().inflate(10);
         var lastDogPosition = new Vec3[]{dog.position()};
         var depth = h.absoluteVec(new Vec3(7.5, 1.1, 5.5));
         h.onEachTick(() -> {
-            owner.doTick();
+            if (!owner.isUsingItem()) owner.doTick();
             h.assertTrue(!owner.isInWater() && owner.position().distanceToSqr(shore) < 0.01,
                     "The owner must stay on the dry dock throughout the fetch");
             h.assertTrue(dog.isAlive() && dog.position().distanceToSqr(lastDogPosition[0]) < 4,
@@ -153,19 +151,16 @@ final class CompanionTravelTests {
             lastDogPosition[0] = dog.position();
             if (submerged && loose[0] != null && loose[0].isAlive()) holdToyAtDepth(loose[0], depth);
         });
-        h.startSequence()
+        var onDock = h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround() && !dog.isInWater(),
                         "The dog did not start on the dry dock"))
+                .thenExecute(() -> owner.setItemInHand(HAND, toy.copy()));
+        ToyThrowTests.charge(onDock, h, owner, HAND, toy, 7)
+                .thenWaitUntil(() -> loose[0] = ToyThrowTests.landedToy(h, pool, toy))
                 .thenExecute(() -> {
-                    owner.setItemInHand(HAND, toy.copy());
-                    owner.setShiftKeyDown(true);
-                    owner.getMainHandItem().use(owner.level(), owner, HAND);
-                    owner.setShiftKeyDown(false);
-                    var thrown = h.getLevel().getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(10),
-                            item -> ItemStack.matches(item.getItem(), toy));
-                    h.assertTrue(thrown.size() == 1 && owner.getInventory().isEmpty(),
-                            "The crouch throw should release exactly one named toy from the owner");
-                    loose[0] = thrown.getFirst();
+                    var impact = h.relativeVec(loose[0].position());
+                    h.assertTrue(impact.x >= 3 && impact.x < 9 && impact.y <= 5.1 && owner.getInventory().isEmpty(),
+                            "Throw should land one named toy in the pool; impact=" + impact);
                     // Items float in Minecraft. Hold the actual thrown entity under water to exercise diving.
                     if (submerged) holdToyAtDepth(loose[0], depth);
                 })
