@@ -1,0 +1,21 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:filling",
+  "ingredients": [
+    "farmersdelight:pie_crust",
+    {
+      "ingredient": "#c:chocolate",
+      "amount": 500
+    }
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:chocolate_pie"
+    }
+  ]
+}

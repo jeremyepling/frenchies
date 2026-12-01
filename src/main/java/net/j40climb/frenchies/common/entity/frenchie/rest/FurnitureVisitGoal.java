@@ -41,9 +41,11 @@ public final class FurnitureVisitGoal extends Goal {
     @Override
     public boolean canUse() {
         long now = dog.level().getGameTime();
-        // A client can construct the entity before assigning its network ID.
-        // Schedule the first visit when the server starts evaluating the goal.
-        if (nextVisit == Long.MIN_VALUE) nextVisit = now + 80 + Math.floorMod(dog.getId(), 100);
+        // Client spawn packets assign the entity ID after construction. Goals run on the server.
+        if (nextVisit == Long.MIN_VALUE) {
+            nextVisit = now + 80 + Math.floorMod(dog.getId(), 100);
+            return false;
+        }
         if (now < nextVisit || !available() || dog.playPose() != PlayPose.NONE) return false;
         nextVisit = now + 240 + Math.floorMod(dog.getId(), 140);
         // A bounded local scan, and at most one navigation request per attempt.

@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PPP",
+    "B S",
+    "LPL"
+  ],
+  "key": {
+    "P": "#minecraft:planks",
+    "S": "create:shaft",
+    "B": "create:brass_ingot",
+    "L": "#minecraft:logs"
+  },
+  "result": {
+    "id": "frenchies:exercise_wheel"
+  }
+}

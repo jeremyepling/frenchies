@@ -32,7 +32,9 @@ import net.minecraft.world.phys.Vec3;
 public class FrontpackEvents {
 
     private static boolean isHandlingTool(ItemStack stack) {
-        return stack.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || stack.is(FrenchieRegistry.AGILITY_BATON.get());
+        return stack.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || stack.is(FrenchieRegistry.AGILITY_BATON.get())
+                || stack.getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem
+                || net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction.wrench(stack);
     }
 
     /**
@@ -46,6 +48,9 @@ public class FrontpackEvents {
         if (!(target instanceof FrenchieEntity frenchie)) return InteractionResult.PASS;
         if (!frenchie.isTame()) return InteractionResult.PASS;
         if (!frenchie.isOwnedBy(player)) return InteractionResult.PASS;
+        if (frenchie.backpack().claimsInteraction(player, hand)
+                || player.getMainHandItem().isEmpty()
+                && frenchie.backpack().claimsInteraction(player, InteractionHand.OFF_HAND)) return InteractionResult.PASS;
         var heldItem = player.getItemInHand(hand);
         if (frenchie.isBaby() || frenchie.isPassenger() || frenchie.isBellyRubPose()
                 || heldItem.is(net.minecraft.world.item.Items.BONE)
@@ -77,7 +82,9 @@ public class FrontpackEvents {
             ProblemReporter.DISCARDING,
             player.level().registryAccess()
         );
+        frenchie.leaveExerciseWheel();
         CompanionRoster.packing(frenchie);
+        frenchie.logistics().pause();
         frenchie.saveWithoutId(output);
         CompoundTag frenchieNBT = output.buildResult();
 

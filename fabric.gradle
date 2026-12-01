@@ -9,9 +9,18 @@ apply from: rootProject.file('gradle/shared.gradle')
 base.archivesName = "${mod_id}-${minecraft_version}-fabric"
 def fabricLoaderVersion = '0.19.5'
 dependencies {
-    minecraft "com.mojang:minecraft:${minecraft_version}"
+    minecraft "com.mojang:minecraft:${providers.gradleProperty('fabricMinecraftVersion').getOrElse(minecraft_version)}"
     implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty('fabricApiVersion').getOrElse(fabric_api_version)}"
+    // Opt-in real provider for cooking/feeding compatibility tests; never a packaged dependency.
+    if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
+        runtimeOnly "maven.modrinth:7vxePowz:${minecraft_version == '26.1' ? '3s3vr72P' : 'dRScyUeE'}"
+    }
+    if (providers.gradleProperty('withWaystones').getOrElse('false').toBoolean()) {
+        runtimeOnly "maven.modrinth:LOpKHB2A:${minecraft_version == '26.1' ? 'tFUGZ9Ij' : 'prbIOsDC'}"
+        runtimeOnly "maven.modrinth:MBAkmtvl:${minecraft_version == '26.1' ? 'GsjBKPJs' : 'MYj31XNG'}"
+        runtimeOnly "maven.modrinth:bi4iCmsw:${minecraft_version == '26.1' ? 'u9XumgCL' : '9gkJoFhj'}"
+    }
 }
 
 def gameTests = sourceSets.create('gametest') {
@@ -35,6 +44,11 @@ loom {
             source gameTests
             runDir 'run/gameTestServer'
             vmArg '-Dfabric-api.gametest'
+            def selector = providers.gradleProperty('gameTestFilter').orNull
+            if (selector) vmArg "-Dfabric-api.gametest.filter=${selector}"
+            if (providers.gradleProperty('gameTestWaystones').orNull == 'true') {
+                vmArg '-Dfrenchies.gameTestWaystones=true'
+            }
             vmArg "-Dfabric-api.gametest.report-file=${file('build/test-results/gametest.xml')}"
         }
     }

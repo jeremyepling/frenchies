@@ -4,6 +4,7 @@ import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieStatusIcon;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
+import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpack;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 
 import com.google.common.collect.Maps;
@@ -49,6 +50,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         addLayer(new SnowCoatLayer(this));
         addLayer(new FlotationVestLayer(this));
         addLayer(new AdventureOutfitLayer(this));
+        addLayer(new DogBackpackLayer(this));
         itemResolver = context.getItemModelResolver();
         addLayer(new FrenchieMouthLayer(this));
     }
@@ -93,7 +95,12 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
     @Override
     public void extractRenderState(FrenchieEntity entity, FrenchieRenderState reusedState, float partialTick) {
         super.extractRenderState(entity, reusedState, partialTick);
+        if (entity.runningOnWheel()) {
+            reusedState.walkAnimationPos = (entity.tickCount + partialTick) * 0.58F * entity.exerciseRpm() / 8F;
+            reusedState.walkAnimationSpeed = 0.65F;
+        }
         reusedState.captain = false;
+        reusedState.logisticsAssigned = entity.hasLogisticsAssignment() && !entity.isPassenger();
         reusedState.turnLean = 0F;
         if (entity.getVehicle() instanceof AbstractBoat boat) {
             reusedState.captain = true;
@@ -112,6 +119,8 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.dragonDuckTime = entity.dragonDuckTime(partialTick);
         itemResolver.updateForLiving(reusedState.mouthItem, entity.getMouthItem(),
                 ItemDisplayContext.GROUND, entity);
+        itemResolver.updateForLiving(reusedState.backpack, entity.backpackAppearance(),
+                DogBackpack.displayContext(), entity);
         reusedState.toyStick = entity.getOffhandItem().is(Items.STICK) || entity.isShowingToyStick();
         reusedState.presenting = entity.handoffPhase() != 0;
         reusedState.toyEarLift = entity.toyEarLift(partialTick);

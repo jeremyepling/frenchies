@@ -37,45 +37,52 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
     @Override
     public void submit(PoseStack poses, SubmitNodeCollector collector, int light, FrenchieRenderState state,
                        float yaw, float pitch) {
-        if (state.isInvisible || state.outfit == AdventureOutfit.NONE && state.explorerOutfit == ExplorerOutfit.NONE) return;
+        if (state.isInvisible || !state.logisticsAssigned && state.outfit == AdventureOutfit.NONE && state.explorerOutfit == ExplorerOutfit.NONE) return;
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
         var solid = collector.order(2);
         FrenchieModel dog = getParentModel();
         dog.setupAnim(state);
 
-        poses.pushPose();
-        dog.translateToHead(poses);
-        switch (state.outfit) {
-            case CAPTAIN -> clothes.submit("captain", poses, solid, light, overlay);
-            case MINING -> clothes.submit("mining", poses, solid, light, overlay);
-            case NETHER -> clothes.submit("goggles", poses, solid, light, overlay);
-            case SCUBA -> {
-                clothes.submit("scuba", poses, solid, light, overlay);
-                collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucent(ATLAS, false),
-                        (pose, vertices) -> drawScubaGlass(pose, vertices, light, overlay));
-            }
-            case ASTRONAUT -> {
-                clothes.submitAstronaut("helmet", poses, solid, light, overlay);
-                collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucent(ATLAS, false),
-                        (pose, vertices) -> drawAstronautVisor(pose, vertices, light, overlay));
-            }
-            case AVIATOR -> clothes.submitAviator(poses, solid, light, overlay, state.ageInTicks, state.adventureFlying);
-            default -> {
-                if (!state.outfit.hasHeadwear() && !state.hideExplorerHeadwear && state.explorerOutfit != ExplorerOutfit.NONE) {
-                    clothes.submit(state.explorerOutfit == ExplorerOutfit.PIRATE ? "pirate" : "explorer",
-                            poses, solid, light, overlay);
+        if (!state.hasConductorHat()) {
+            poses.pushPose();
+            dog.translateToHead(poses);
+            if (state.logisticsAssigned) clothes.submit("engineer", poses, solid, light, overlay);
+            else switch (state.outfit) {
+                case CAPTAIN -> clothes.submit("captain", poses, solid, light, overlay);
+                case MINING -> clothes.submit("mining", poses, solid, light, overlay);
+                case NETHER -> clothes.submit("goggles", poses, solid, light, overlay);
+                case SCUBA -> {
+                    clothes.submit("scuba", poses, solid, light, overlay);
+                    collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucent(ATLAS, false),
+                            (pose, vertices) -> drawScubaGlass(pose, vertices, light, overlay));
+                }
+                case ASTRONAUT -> {
+                    clothes.submitAstronaut("helmet", poses, solid, light, overlay);
+                    collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucent(ATLAS, false),
+                            (pose, vertices) -> drawAstronautVisor(pose, vertices, light, overlay));
+                }
+                case AVIATOR -> clothes.submitAviator(poses, solid, light, overlay, state.ageInTicks, state.adventureFlying);
+                default -> {
+                    if (!state.outfit.hasHeadwear() && !state.hideExplorerHeadwear && state.explorerOutfit != ExplorerOutfit.NONE) {
+                        clothes.submit(state.explorerOutfit == ExplorerOutfit.PIRATE ? "pirate" : "explorer",
+                                poses, solid, light, overlay);
+                    }
                 }
             }
+            poses.popPose();
         }
-        poses.popPose();
 
         poses.pushPose();
         dog.translateToChest(poses);
-        if (state.explorerOutfit != ExplorerOutfit.NONE) clothes.submit("satchel", poses, solid, light, overlay);
+        boolean freeBack = state.backpack.isEmpty();
+        if (freeBack && state.explorerOutfit != ExplorerOutfit.NONE) clothes.submit("satchel", poses, solid, light, overlay);
         if (state.outfit == AdventureOutfit.WINTER) clothes.submit("winter_scarf", poses, solid, light, overlay);
-        if (state.outfit == AdventureOutfit.SCUBA) clothes.submit("air_tank", poses, solid, light, overlay);
-        if (state.outfit == AdventureOutfit.ASTRONAUT) clothes.submitAstronaut("suit", poses, solid, light, overlay);
-        if (state.outfit == AdventureOutfit.NETHER) {
+        if (freeBack && state.outfit == AdventureOutfit.SCUBA) clothes.submit("air_tank", poses, solid, light, overlay);
+        if (state.outfit == AdventureOutfit.ASTRONAUT) {
+            clothes.submitAstronaut("suit", poses, solid, light, overlay);
+            if (freeBack) clothes.submitAstronaut("life_support", poses, solid, light, overlay);
+        }
+        if (freeBack && state.outfit == AdventureOutfit.NETHER) {
             clothes.submitCoolingPack(poses, solid, light, overlay, state.fanAngle);
         }
         poses.popPose();

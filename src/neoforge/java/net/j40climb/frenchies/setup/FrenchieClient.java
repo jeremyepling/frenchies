@@ -25,6 +25,9 @@ public final class FrenchieClient {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        if (net.neoforged.fml.ModList.get().isLoaded("create")) {
+            net.j40climb.frenchies.compat.create.ExerciseWheelClient.register(event);
+        }
         event.registerEntityRenderer(FrenchieRegistry.FRENCHIE.get(), FrenchieRenderer::new);
         event.registerEntityRenderer(FrenchieRegistry.PLAY_BUBBLE.get(), PlayBubbleRenderer::new);
         event.registerEntityRenderer(FrenchieRegistry.THROWN_SQUEAKY_TOY.get(), ThrownItemRenderer::new);

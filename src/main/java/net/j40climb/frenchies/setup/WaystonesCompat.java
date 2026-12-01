@@ -1,0 +1,18 @@
+package net.j40climb.frenchies.setup;
+
+import net.blay09.mods.waystones.api.event.WaystoneTeleportEvent;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+
+public final class WaystonesCompat {
+    private WaystonesCompat() {}
+
+    public static void register() {
+        WaystoneTeleportEvent.Before.EVENT.register(WaystonesCompat::keepBusyFrenchiesInPlace);
+    }
+
+    private static void keepBusyFrenchiesInPlace(WaystoneTeleportEvent.Before event) {
+        if (event.isCanceled()) return;
+        event.getContext().getAdditionalEntities().removeIf(entity ->
+                entity instanceof FrenchieEntity dog && (dog.isPassenger() || dog.hasCompanionJob()));
+    }
+}

@@ -64,6 +64,7 @@ In falling snow, a dusting spreads across your Frenchie's head and back over abo
 - **Bring home a stick.** After you chop a log, your dog may pick up one freshly dropped stick once nearby players step away. It brings the stick to your inventory and leaves saplings for replanting. If your inventory is full, take the stick from its mouth with an empty hand.
 - **Take a breather.** Watch a standing Frenchie closely and you can see its ribs rise and an ear twitch. Stay still for a while and your dog may sit beside you, then stretch out. It favors a sheltered spot. Start walking and it gets up on its own.
 - **Explore a ravine.** If a fall costs you at least two hearts, a Frenchie within 24 blocks may come check on you. If it can't find safe footing down, it looks toward you from where it stands. At an exposed lava edge, it looks for room to back away and can wait back while you mine.
+- **Warp with Waystones.** Waystones' `transportPets` setting defaults to `disabled`. Set it to `same_dimension` for pet travel within a dimension or `enabled` to allow travel between dimensions. Nearby following Frenchies can warp with you. Seated Frenchies, Frenchies on a job, and Frenchies riding separately stay behind. Leads use Waystones' `transportLeashed` setting.
 
 ## Adventure outfits
 
@@ -74,6 +75,8 @@ In dark caves a Frenchie puts on a hard hat, keeps close, and sometimes looks at
 A snowy biome brings out boots and a scarf wrapped around the shoulders. Exposed snowfall gradually collects on the coat and melts under cover or in warmer surroundings. Frenchies sometimes shake off snow or rain, and a nearby thunderclap can send them back to their owner with a soft whimper. A dog asked to stay keeps its place.
 
 In the Nether, the backpack fan speeds up near lava and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit during Elytra or Happy Ghast flight and keeps its goggles on for a moment after landing.
+
+With Create Adapted 1.31 on NeoForge, lead a Frenchie onto a Create seat beside the controls and assemble the train. Give the seated Frenchie a Create Schedule to send the train on its route and add the conductor cap. Use an empty hand to retrieve the schedule and remove the cap.
 
 ![A Frenchie in a white spacesuit stands on the End island with obsidian towers and Endermen behind it.](docs/images/frenchie-astronaut.png)
 
@@ -96,6 +99,36 @@ On a quiet nighttime walk, your passenger can close its eyes, lower its head, an
 **Give it wings.** Combine a front pack and an elytra anywhere in the crafting grid. Wear the winged pack on your chest to glide with your dog's head peeking out in front. The recipe keeps the dye, remaining wing durability, and enchantments from both items, taking the higher level for matching enchantments. You can still dye the pouch and repair the wings with a phantom membrane at an anvil.
 
 **Wear it with armor.** A regular pack also fits the **Cape** slot in Trinkets Updated. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby. For NeoForge 26.1.0.19-beta, use Trinkets Updated 4.0.0-alpha.9+26.1.
+
+## Let your Frenchie wear a backpack
+
+With [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) and [Sophisticated Core](https://modrinth.com/mod/sophisticated-core) installed on NeoForge, use a backpack on your tamed Frenchie. It wears a miniature of that exact tier and color. The contents and installed upgrades travel with the backpack.
+
+- Crouch and use your Frenchie with empty hands to open the Sophisticated Backpacks screen. Take off your own Frenchie Front Pack first if you want to open the dog's backpack. Crouching with the Front Pack on still picks up your dog.
+- Crouch and use shears to return the backpack to a free inventory slot. The shears take no damage. A regular empty-handed click still gives a sit or follow order.
+- You can use the pack's inventory, settings and upgrade tabs. Upgrades that run automatically when a player wears or carries a backpack resume when that player takes it back.
+
+The integration was built against Sophisticated Backpacks 3.26.23 and Sophisticated Core 1.5.44 for Minecraft 26.1.2 and 26.3.
+
+![A Frenchie wearing a dyed gold backpack](docs/images/frenchie-sophisticated-backpack.png)
+
+## Give your workshop a helper
+
+With Create: Adapted installed, select your Frenchie with its whistle and use the whistle on a crafted exercise wheel. The dog runs a small native Create power source and takes regular breaks. Use the wheel again or recall your dog to stop.
+
+For local deliveries, crouch-use Create's wrench on your dog, select the pickup area and an inventory insertion face, then use the wrench on the dog to confirm. It wears brass goggles and carries dropped stacks to storage. Crouch-use the wrench to pause or resume; the whistle pauses work and recalls the dog.
+
+![A Frenchie running its wooden exercise wheel](docs/images/frenchie-exercise-wheel.png)
+
+[Wheel gameplay loop](docs/media/frenchie-exercise-wheel.gif) · [Logistics gameplay loop](docs/media/frenchie-create-logistics.gif)
+
+## Cook a reward
+
+With Farmer's Delight installed, bake bone-shaped Homemade Dog Biscuits from wheat, egg and carrot, prepare Chicken Training Treats from cooked chicken cuts and carrot, or cook Hearty Dog Stew from cooked beef, carrot and potato in a heated Cooking Pot. Serve the stew into a bowl.
+
+Use a treat on your own tamed Frenchie for a happy reaction, even at full health. Stew returns its bowl. These are rewards, with no new hunger or training system.
+
+See the [optional integration matrix, controls and verification record](docs/optional-integrations.md) for exact providers and tested behavior, and [workshop logistics](docs/create-logistics.md) for the experimental Create wrench workflow.
 
 ## A place for your Frenchie
 

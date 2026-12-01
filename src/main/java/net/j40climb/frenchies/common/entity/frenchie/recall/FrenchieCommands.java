@@ -22,6 +22,7 @@ import java.util.Comparator;
 
 public final class FrenchieCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction.register(dispatcher);
         dispatcher.register(Commands.literal("frenchie")
                 .then(Commands.literal("whistle").executes(ctx -> CompanionRoster.replaceWhistle(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("select").executes(ctx -> CompanionRoster.list(ctx.getSource().getPlayerOrException()))

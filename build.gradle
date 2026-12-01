@@ -12,6 +12,10 @@ apply from: rootProject.file('gradle/shared.gradle')
 
 repositories {
     exclusiveContent {
+        forRepository { maven { url = 'https://www.cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://maven.theillusivec4.top' } }
         filter { includeGroup 'top.theillusivec4.curios' }
     }
@@ -24,6 +28,17 @@ base {
 sourceSets.main.java.source(sourceSets.sharedGameTest.java)
 
 def wt = rootProject.projectDir.name
+def withCreate = providers.gradleProperty('withCreate').getOrElse('false').toBoolean()
+if (withCreate && (minecraft_version == '26.3' || neo_version.startsWith('26.1.2.'))) {
+    def createGameTest = sourceSets.create('createGameTest')
+    sourceSets.main.java.source(createGameTest.java)
+    if (minecraft_version == '26.3') sourceSets.main.java.srcDir 'target/createGameTest/java'
+}
+def createConductorCaptureId = withCreate && minecraft_version == '26.3'
+        ? providers.gradleProperty('createConductorCaptureId').orNull : null
+if (createConductorCaptureId != null && !(createConductorCaptureId ==~ /[0-9a-f]{32}/)) {
+    throw new GradleException('Use scripts/test_create_conductor_capture.ps1 to prepare an isolated Create playtest.')
+}
 def devSave = providers.gradleProperty('devSave').orElse('dev').get()
 def playtestId = providers.gradleProperty('playtestId').orNull
 def playtestScenario = providers.gradleProperty('playtestScenario').orNull
@@ -55,6 +70,15 @@ neoForge {
     version = project.neo_version
 
     runs {
+        if (createConductorCaptureId != null) {
+            createConductorCapture {
+                client()
+                def directory = file(".tmp/create-conductor-capture/${createConductorCaptureId}")
+                gameDirectory = directory
+                programArguments.addAll '--width', '960', '--height', '540', '--quickPlaySingleplayer', 'playtest'
+                systemProperty 'frenchies.createConductorCapture.directory', directory.absolutePath
+            }
+        }
         if (deliveryTestId != null) {
             def directory = file(".tmp/${multiplayerScenario}-multiplayer/${deliveryTestId}")
             deliveryServer {
@@ -108,6 +132,9 @@ neoForge {
             type = "gameTestServer"
             gameDirectory = file("run/gameTestServer-${wt}")
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            if (providers.gradleProperty('gameTestWaystones').orNull == 'true') {
+                systemProperty 'frenchies.gameTestWaystones', 'true'
+            }
             def selector = providers.gradleProperty('gameTestFilter').orNull
             if (selector != null) {
                 if (!(selector ==~ /[a-z0-9_.*?-]+:[a-z0-9_.*?\/-]+/)) {
@@ -137,12 +164,47 @@ neoForge {
 tasks.matching { it.name == 'runWorldPlaytest' }.configureEach {
     timeout = Duration.ofMinutes(4)
 }
+tasks.matching { it.name == 'runCreateConductorCapture' }.configureEach {
+    timeout = Duration.ofMinutes(4)
+}
 
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+// Create Adapted ships Ponder and Catnip inside its mod jar. javac needs the same
+// interface hierarchy when it resolves native kinetic block entity subclasses.
+configurations { createApiBundle }
+def extractCreateApi = tasks.register('extractCreateApi', ExtractCreateLibraries) {
+    bundle.set(layout.file(configurations.createApiBundle.elements.map { it.iterator().next().asFile }))
+    outputDirectory.set(layout.buildDirectory.dir('create-api'))
+}
+
 dependencies {
+    def backpacks = "maven.modrinth:TyCTlI4b:${minecraft_version == '26.1' ? 'np2yTZmW' : '876hPUgq'}"
+    def backpackCore = "maven.modrinth:nmoqTijg:${minecraft_version == '26.1' ? 'ldM4rjxX' : 'NXUUJZHN'}"
+    compileOnly backpacks
+    compileOnly backpackCore
+    if (providers.gradleProperty('withSophisticatedBackpacks').isPresent()) {
+        // The 26.1 artifact supports the hotfixes. Run this provider on its actual game version.
+        localRuntime backpacks
+        localRuntime backpackCore
+    }
+    if (providers.gradleProperty('withCreate').getOrElse('false').toBoolean()) {
+        localRuntime "curse.maven:create-adapted-1651484:${minecraft_version == '26.1' ? '9075357' : '9075351'}"
+    }
+    if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
+        localRuntime "curse.maven:farmers-delight-neoforged-1782500:${minecraft_version == '26.1' ? '9526832' : '9526885'}"
+    }
+    if (providers.gradleProperty('withWaystones').getOrElse('false').toBoolean()) {
+        localRuntime "maven.modrinth:LOpKHB2A:${minecraft_version == '26.1' ? 'TfAH91Gv' : 'CEfraVFf'}"
+        localRuntime "maven.modrinth:MBAkmtvl:${minecraft_version == '26.1' ? 'FgDdQRa6' : 'QcBcRJZb'}"
+        localRuntime "maven.modrinth:bi4iCmsw:${minecraft_version == '26.1' ? 'kt43miwb' : 'wFw6qDQV'}"
+    }
+    def createAdapted = "curse.maven:create-adapted-1651484:${minecraft_version == '26.1' ? '9075357' : '9075351'}"
+    createApiBundle createAdapted
+    compileOnly createAdapted
+    compileOnly files(fileTree(layout.buildDirectory.dir('create-api')) { include '*.jar' }).builtBy(extractCreateApi)
     if (minecraft_version == '26.1') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
         compileOnly 'maven.modrinth:DHpbnc1G:t4UkCgZP' // Baubles 2, version 1.0
@@ -181,6 +243,29 @@ publishing {
     repositories {
         maven {
             url "file://${project.projectDir}/repo"
+        }
+    }
+}
+
+abstract class ExtractCreateLibraries extends DefaultTask {
+    @InputFile
+    abstract RegularFileProperty getBundle()
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDirectory()
+
+    @TaskAction
+    void extract() {
+        def destination = outputDirectory.get().asFile
+        destination.mkdirs()
+        new java.util.zip.ZipFile(bundle.get().asFile).withCloseable { archive ->
+            archive.entries().each { entry ->
+                if (entry.name ==~ /META-INF\/jarjar\/[a-zA-Z0-9+_.-]+\.jar/) {
+                    def target = new File(destination, entry.name.tokenize('/').last())
+                    archive.getInputStream(entry).withCloseable { source ->
+                        target.withOutputStream { out -> source.transferTo(out) }
+                    }
+                }
+            }
         }
     }
 }

@@ -19,7 +19,7 @@ final class TrickBellyTests {
     private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
 
     static void trick(GameTestHelper h) {
-        var owner = h.makeMockServerPlayerInLevel();
+        var owner = GameTestPlayers.connect(h);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
         dog.tame(owner);
         dog.standUp();
