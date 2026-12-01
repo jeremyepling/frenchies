@@ -139,10 +139,13 @@ public class FrenchieEntity extends TamableAnimal {
 
     private static final EntityDataAccessor<Byte> EXERCISE =
             SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Float> EXERCISE_RPM =
+            SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.FLOAT);
     private GlobalPos exerciseWheel;
 
     public GlobalPos exerciseWheel() { return exerciseWheel; }
     public boolean runningOnWheel() { return entityData.get(EXERCISE) == 2; }
+    public float exerciseRpm() { return entityData.get(EXERCISE_RPM); }
 
     public void assignExerciseWheel(GlobalPos wheel) {
         exerciseWheel = wheel;
@@ -152,14 +155,16 @@ public class FrenchieEntity extends TamableAnimal {
         setFrenchieSleeping(false);
     }
 
-    public void exerciseOnWheel(boolean running) {
-        entityData.set(EXERCISE, running ? (byte) 2 : (byte) 1);
+    public void exerciseOnWheel(float rpm) {
+        entityData.set(EXERCISE, rpm != 0 ? (byte) 2 : (byte) 1);
+        entityData.set(EXERCISE_RPM, Math.abs(rpm));
     }
 
     public void leaveExerciseWheel() {
         var previous = exerciseWheel;
         exerciseWheel = null;
         entityData.set(EXERCISE, (byte) 0);
+        entityData.set(EXERCISE_RPM, 0F);
         if (previous != null && level() instanceof ServerLevel server && previous.dimension().equals(server.dimension())
                 && server.hasChunkAt(previous.pos()) && server.getBlockEntity(previous.pos()) instanceof ExerciseStation station) {
             station.runnerLeft(getUUID());
@@ -495,6 +500,7 @@ public class FrenchieEntity extends TamableAnimal {
         builder.define(LOGISTICS_ACTIVE, false);
         builder.define(LOGISTICS_CARGO, ItemStack.EMPTY);
         builder.define(EXERCISE, (byte) 0);
+        builder.define(EXERCISE_RPM, 0F);
         builder.define(VARIANT, 0);
         builder.define(LAST_POSE_CHANGE_TICK, 0L);
         builder.define(LAST_SLEEP_CHANGE_TICK, 0L);

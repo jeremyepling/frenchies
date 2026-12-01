@@ -129,8 +129,8 @@ public final class ExerciseWheelEntity extends GeneratingKineticBlockEntity impl
         dog.setPos(Vec3.atBottomCenterOf(worldPosition).add(0, 3 / 16d, 0));
         dog.setDeltaMovement(Vec3.ZERO);
         boolean running = cycle < RUN_TICKS;
-        dog.exerciseOnWheel(running);
         setRpm(running ? CompanionSettings.exerciseWheelRpm() : 0);
+        dog.exerciseOnWheel(running ? getSpeed() : 0);
     }
 
     private void setRpm(int value) {
