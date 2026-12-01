@@ -12,6 +12,10 @@ apply from: rootProject.file('gradle/shared.gradle')
 
 repositories {
     exclusiveContent {
+        forRepository { maven { url = 'https://www.cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://maven.theillusivec4.top' } }
         filter { includeGroup 'top.theillusivec4.curios' }
     }
@@ -143,6 +147,9 @@ configurations {
 }
 
 dependencies {
+    if (providers.gradleProperty('withCreate').getOrElse('false').toBoolean()) {
+        localRuntime "curse.maven:create-adapted-1651484:${minecraft_version == '26.1' ? '9075357' : '9075351'}"
+    }
     if (minecraft_version == '26.1') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
         compileOnly 'maven.modrinth:DHpbnc1G:t4UkCgZP' // Baubles 2, version 1.0

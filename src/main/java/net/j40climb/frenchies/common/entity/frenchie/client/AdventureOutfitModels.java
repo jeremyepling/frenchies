@@ -127,6 +127,11 @@ public final class AdventureOutfitModels {
                 .box(WHITE, 3.78F, -1.27F, -4.18F, 0.16F, 0.88F, 0.9F)
                 .box(RED, 3.91F, -1.10F, -3.84F, 0.1F, 0.6F, 0.25F);
         MeshDefinition mesh = new MeshDefinition();
+        Shape engineer = new Shape()
+                .box(INK, -3.24F, -2.25F, -3.90F, 0.25F, 0.65F, 4.35F)
+                .box(INK, 2.99F, -2.25F, -3.90F, 0.25F, 0.65F, 4.35F)
+                .box(INK, -3.24F, -2.25F, 0.20F, 6.48F, 0.65F, 0.25F);
+        goggles(engineer, GOLD, LENS).add(mesh, "engineer");
         captain.add(mesh, "captain");
         mining.add(mesh, "mining");
         scuba.add(mesh, "scuba");

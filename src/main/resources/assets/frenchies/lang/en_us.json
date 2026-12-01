@@ -120,5 +120,19 @@
   "frenchie.frenchies.agility.started": "%s started the course.",
   "frenchie.frenchies.agility.blocked": "%s could not safely reach or clear the next obstacle.",
   "frenchie.frenchies.agility.finished": "%s finished the course!",
-  "frenchie.frenchies.agility.stopped": "%s stopped the course."
+  "frenchie.frenchies.agility.stopped": "%s stopped the course.",
+  "frenchie.frenchies.logistics.too_far": "Keep pickup and delivery within 24 blocks.",
+  "frenchie.frenchies.logistics.pickup": "Logistics: use the wrench on the pickup area (5-block radius).",
+  "frenchie.frenchies.logistics.started": "Logistics running. Crouch with the wrench to pause; whistle to recall.",
+  "frenchie.frenchies.logistics.configure": "Crouch with your wrench to assign a pickup area.",
+  "frenchie.frenchies.logistics.inspect_paused": "Logistics paused. Crouch with the wrench to resume. See chat to clear.",
+  "frenchie.frenchies.logistics.route": "Pickup: %s - Delivery: %s",
+  "frenchie.frenchies.logistics.inventory_full": "Make an empty inventory slot to recover the cargo first.",
+  "frenchie.frenchies.logistics.paused": "Logistics paused; cargo retained. Crouch with the wrench to resume.",
+  "frenchie.frenchies.logistics.inspect_active": "Logistics active. Crouch with the wrench to pause. See chat to clear.",
+  "frenchie.frenchies.logistics.clear": "[Clear assignment and return cargo]",
+  "frenchie.frenchies.logistics.confirm": "Logistics: use the wrench on your dog again to confirm.",
+  "frenchie.frenchies.logistics.delivery": "Logistics: now select the delivery inventory and insertion face.",
+  "frenchie.frenchies.logistics.unavailable": "Bring your free, standing dog near the pickup area first.",
+  "frenchie.frenchies.logistics.cleared": "Logistics cleared. Your dog is a companion again."
 }

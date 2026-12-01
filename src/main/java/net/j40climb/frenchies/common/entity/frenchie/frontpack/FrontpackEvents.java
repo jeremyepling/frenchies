@@ -31,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
 public class FrontpackEvents {
 
     private static boolean isHandlingTool(ItemStack stack) {
-        return stack.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || stack.is(FrenchieRegistry.AGILITY_BATON.get());
+        return stack.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || stack.is(FrenchieRegistry.AGILITY_BATON.get())
+                || net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction.wrench(stack);
     }
 
     /**
@@ -77,6 +78,7 @@ public class FrontpackEvents {
             player.level().registryAccess()
         );
         CompanionRoster.packing(frenchie);
+        frenchie.logistics().pause();
         frenchie.saveWithoutId(output);
         CompoundTag frenchieNBT = output.buildResult();
 
