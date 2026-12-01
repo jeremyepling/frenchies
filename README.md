@@ -87,7 +87,7 @@ Use `/frenchie recall` anywhere to call back traveling or waiting dogs, includin
 
 ## Carry your copilot
 
-Craft a Frenchie Front Pack with string in the left and right squares of one row and three leather in the row below. Right-click the air with the pack to equip it on your chest. Crouch and right-click your adult Frenchie to pick it up. With empty hands, crouch and right-click the air to set it down. If the space ahead is blocked, the pack looks for a safe spot nearby. Pickup and release each have their own sound. Carrying pauses the dog's current job.
+Craft a Frenchie Front Pack with string in the left and right squares of one row and three leather in the row below. Right-click the air with the pack to equip it on your chest. Crouch and right-click your adult Frenchie to pick it up. With empty hands, crouch and right-click the air to set it down. If the space ahead is blocked, the pack looks for a safe spot nearby. Pickup and release each have their own sound. Carrying pauses the dog's current job. You can also use the whistle to call the selected dog out of the pack. That works like a normal call and interrupts its job.
 
 On a quiet nighttime walk, your passenger can close its eyes, lower its head, and let out an occasional soft snore. It perks up if you sprint, take flight, or it spots a creeper.
 

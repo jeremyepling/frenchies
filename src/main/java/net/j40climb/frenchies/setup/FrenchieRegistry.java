@@ -58,6 +58,7 @@ public final class FrenchieRegistry extends FrenchieRegistries {
             item("frenchie_whistle",
                     properties -> new FrenchieWhistleItem(properties.stacksTo(1).component(DataComponents.LORE, new ItemLore(List.of(
                             Component.translatable("item.frenchies.frenchie_whistle.use"),
+                            Component.translatable("item.frenchies.front_pack.whistle_release"),
                             Component.translatable("item.frenchies.frenchie_whistle.select"))))));
     public static final Supplier<SqueakyToyItem> SQUEAKY_TOY = item("squeaky_toy", SqueakyToyItem::new);
     public static final Supplier<BubbleToyItem> BUBBLE_TOY = item("bubble_toy", BubbleToyItem::new);
@@ -84,6 +85,7 @@ public final class FrenchieRegistry extends FrenchieRegistries {
     private static final ItemLore FRONT_PACK_LORE = new ItemLore(List.of(
             Component.translatable("item.frenchies.front_pack.equip"),
             FrontpackEquipment.releaseHint(),
+            Component.translatable("item.frenchies.front_pack.whistle_release"),
             Component.translatable("item.frenchies.front_pack.dye")));
 
     public static final Supplier<Item> FRONT_PACK = item("front_pack",

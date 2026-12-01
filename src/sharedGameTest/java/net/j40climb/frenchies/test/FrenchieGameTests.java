@@ -146,9 +146,15 @@ final class FrenchieGameTests {
         var pack = new ItemStack(FrenchieRegistry.FRONT_PACK.get());
         var wingedPack = new ItemStack(FrenchieRegistry.WINGED_FRONT_PACK.get());
         var releaseHint = FrontpackEquipment.releaseHint();
-        h.assertTrue(pack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().contains(releaseHint)
-                        && wingedPack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().contains(releaseHint),
+        var whistleHint = Component.translatable("item.frenchies.front_pack.whistle_release");
+        var whistle = new ItemStack(FrenchieRegistry.FRENCHIE_WHISTLE.get());
+        var packLore = pack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
+        var wingedLore = wingedPack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines();
+        h.assertTrue(packLore.contains(releaseHint) && wingedLore.contains(releaseHint),
                 "Both pack tooltips should include the release hint");
+        h.assertTrue(packLore.contains(whistleHint) && wingedLore.contains(whistleHint)
+                        && whistle.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().contains(whistleHint),
+                "The pack and whistle tooltips should describe calling a carried dog");
         owner.setItemSlot(EquipmentSlot.CHEST, pack.copy());
         owner.setShiftKeyDown(true);
         BlockPos feet = owner.blockPosition();

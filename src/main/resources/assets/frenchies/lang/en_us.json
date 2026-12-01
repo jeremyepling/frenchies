@@ -94,6 +94,7 @@
   "item.frenchies.front_pack": "Frenchie Front Pack",
   "item.frenchies.winged_front_pack": "Winged Frenchie Front Pack",
   "item.frenchies.front_pack.equip": "Right-click to equip on your chest, or place in a compatible accessory slot.",
+  "item.frenchies.front_pack.whistle_release": "Use the whistle to call your selected Frenchie out of its pack.",
   "item.frenchies.front_pack.dye": "Color with dyes in a crafting grid. Wash in a water cauldron.",
   "entity.frenchies.frenchie": "Frenchie",
   "block.frenchies.dog_bed": "Dog Bed",
