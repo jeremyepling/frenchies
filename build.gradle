@@ -173,6 +173,11 @@ dependencies {
     if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
         localRuntime "curse.maven:farmers-delight-neoforged-1782500:${minecraft_version == '26.1' ? '9526832' : '9526885'}"
     }
+    if (providers.gradleProperty('withWaystones').getOrElse('false').toBoolean()) {
+        localRuntime "maven.modrinth:LOpKHB2A:${minecraft_version == '26.1' ? 'TfAH91Gv' : 'CEfraVFf'}"
+        localRuntime "maven.modrinth:MBAkmtvl:${minecraft_version == '26.1' ? 'FgDdQRa6' : 'QcBcRJZb'}"
+        localRuntime "maven.modrinth:bi4iCmsw:${minecraft_version == '26.1' ? 'kt43miwb' : 'wFw6qDQV'}"
+    }
     def createAdapted = "curse.maven:create-adapted-1651484:${minecraft_version == '26.1' ? '9075357' : '9075351'}"
     createApiBundle createAdapted
     compileOnly createAdapted
