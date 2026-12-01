@@ -1,4 +1,7 @@
 import java.time.Duration
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.util.zip.ZipFile
 
 plugins {
     id 'java-library'
@@ -29,10 +32,39 @@ sourceSets.main.java.source(sourceSets.sharedGameTest.java)
 
 def wt = rootProject.projectDir.name
 def withCreate = minecraft_version == '26.3' && providers.gradleProperty('withCreate').getOrElse('false').toBoolean()
+def createProvider = 'curse.maven:create-adapted-1651484:9075351'
 if (withCreate) {
     sourceSets.main.java.srcDir rootProject.file('src/createGameTest/java')
+    def archive = configurations.detachedConfiguration(dependencies.create(createProvider)).singleFile
+    def nestedDirectory = layout.buildDirectory.dir("create-playtest-libraries/${archive.name}")
+    def nestedLibraries = tasks.register('extractCreatePlaytestLibraries') {
+        inputs.file archive
+        outputs.dir nestedDirectory
+        doLast {
+            def output = nestedDirectory.get().asFile.toPath()
+            Files.createDirectories(output)
+            // Extract just the embedded libraries, including on Windows where the release's license entry has an invalid filename.
+            new ZipFile(archive).withCloseable { zip ->
+                zip.entries().each { entry ->
+                    if (entry.name ==~ /META-INF\/jarjar\/[a-zA-Z0-9_.+-]+\.jar/) {
+                        def filename = entry.name.substring('META-INF/jarjar/'.length())
+                        zip.getInputStream(entry).withCloseable { input ->
+                            Files.copy(input, output.resolve(filename), StandardCopyOption.REPLACE_EXISTING)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    // NeoForge mounts the bundled mods at runtime. Javac needs their jars on its classpath separately.
+    def nestedJars = fileTree(nestedDirectory) { include '*.jar' }
+    dependencies.add('compileOnly', files(nestedJars).builtBy(nestedLibraries))
 }
 def devSave = providers.gradleProperty('devSave').orElse('dev').get()
+def createConductorCaptureId = withCreate ? providers.gradleProperty('createConductorCaptureId').orNull : null
+if (createConductorCaptureId != null && !(createConductorCaptureId ==~ /[0-9a-f]{32}/)) {
+    throw new GradleException('Use scripts/test_create_conductor_capture.ps1 to prepare an isolated Create playtest.')
+}
 def playtestId = providers.gradleProperty('playtestId').orNull
 def playtestScenario = providers.gradleProperty('playtestScenario').orNull
 def playtestPhase = providers.gradleProperty('playtestPhase').orNull
@@ -63,6 +95,15 @@ neoForge {
     version = project.neo_version
 
     runs {
+        if (createConductorCaptureId != null) {
+            createConductorCapture {
+                client()
+                def directory = file(".tmp/create-conductor-capture/${createConductorCaptureId}")
+                gameDirectory = directory
+                programArguments.addAll '--width', '960', '--height', '540', '--quickPlaySingleplayer', 'playtest'
+                systemProperty 'frenchies.createConductorCapture.directory', directory.absolutePath
+            }
+        }
         if (deliveryTestId != null) {
             def directory = file(".tmp/${multiplayerScenario}-multiplayer/${deliveryTestId}")
             deliveryServer {
@@ -146,6 +187,10 @@ tasks.matching { it.name == 'runWorldPlaytest' }.configureEach {
     timeout = Duration.ofMinutes(4)
 }
 
+tasks.matching { it.name == 'runCreateConductorCapture' }.configureEach {
+    timeout = Duration.ofMinutes(4)
+}
+
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
@@ -153,7 +198,7 @@ configurations {
 dependencies {
     // Experimental provider, opt-in only. Its nested adapted libraries are supplied by the jar.
     if (withCreate) {
-        implementation 'curse.maven:create-adapted-1651484:9075351'
+        implementation createProvider
     }
     if (minecraft_version == '26.1') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
