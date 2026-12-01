@@ -26,6 +26,9 @@ public final class NeoForgeFrenchies {
         CompanionSettings.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         FrenchieRegistry.bootstrap();
         FrenchieRegistry.bind(bus);
+        if (net.neoforged.fml.ModList.get().isLoaded("create")) {
+            net.j40climb.frenchies.compat.create.ExerciseWheel.register(bus);
+        }
         bus.addListener(NeoForgeFrenchies::networking);
         bus.addListener(NeoForgeFrenchies::attributes);
         bus.addListener(NeoForgeFrenchies::creativeTabs);

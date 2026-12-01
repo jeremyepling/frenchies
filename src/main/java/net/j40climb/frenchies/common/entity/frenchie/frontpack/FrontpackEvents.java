@@ -76,6 +76,7 @@ public class FrontpackEvents {
             ProblemReporter.DISCARDING,
             player.level().registryAccess()
         );
+        frenchie.leaveExerciseWheel();
         CompanionRoster.packing(frenchie);
         frenchie.saveWithoutId(output);
         CompoundTag frenchieNBT = output.buildResult();
