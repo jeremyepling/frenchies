@@ -31,10 +31,15 @@ base {
 sourceSets.main.java.source(sourceSets.sharedGameTest.java)
 
 def wt = rootProject.projectDir.name
-def withCreate = minecraft_version == '26.3' && providers.gradleProperty('withCreate').getOrElse('false').toBoolean()
-def createProvider = 'curse.maven:create-adapted-1651484:9075351'
+def createTarget = minecraft_version == '26.3' || neo_version.startsWith('26.1.2.')
+def withCreate = createTarget && providers.gradleProperty('withCreate').getOrElse('false').toBoolean()
+def createProvider = "curse.maven:create-adapted-1651484:${minecraft_version == '26.3' ? '9075351' : '9075357'}"
 if (withCreate) {
-    sourceSets.main.java.srcDir rootProject.file('src/createGameTest/java')
+    def createGameTest = sourceSets.create('createGameTest')
+    sourceSets.main.java.source(createGameTest.java)
+    if (minecraft_version == '26.3') {
+        sourceSets.main.java.srcDir 'target/createGameTest/java'
+    }
     def archive = configurations.detachedConfiguration(dependencies.create(createProvider)).singleFile
     def nestedDirectory = layout.buildDirectory.dir("create-playtest-libraries/${archive.name}")
     def nestedLibraries = tasks.register('extractCreatePlaytestLibraries') {
@@ -61,7 +66,8 @@ if (withCreate) {
     dependencies.add('compileOnly', files(nestedJars).builtBy(nestedLibraries))
 }
 def devSave = providers.gradleProperty('devSave').orElse('dev').get()
-def createConductorCaptureId = withCreate ? providers.gradleProperty('createConductorCaptureId').orNull : null
+def createConductorCaptureId = withCreate && minecraft_version == '26.3'
+        ? providers.gradleProperty('createConductorCaptureId').orNull : null
 if (createConductorCaptureId != null && !(createConductorCaptureId ==~ /[0-9a-f]{32}/)) {
     throw new GradleException('Use scripts/test_create_conductor_capture.ps1 to prepare an isolated Create playtest.')
 }

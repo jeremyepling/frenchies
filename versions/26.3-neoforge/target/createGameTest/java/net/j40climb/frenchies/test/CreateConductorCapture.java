@@ -1,19 +1,27 @@
 package net.j40climb.frenchies.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import com.simibubi.create.content.equipment.hats.EntityHats;
 import net.j40climb.frenchies.Frenchies;
+import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.clock.ServerClockManager;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LightBlock;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -47,12 +55,35 @@ public final class CreateConductorCapture {
     private CreateConductorGameTests.Run course;
     private int dogId;
     private int readyFrames;
+    private String openingScreen;
+    private boolean acceptedBackupPrompt;
 
     private CreateConductorCapture(Path directory) {
         this.directory = directory;
         client("Open the disposable world", mc -> {
+            var screen = mc.gui.screen();
+            String screenName = screen == null ? "none" : screen.getClass().getName();
+            if (!screenName.equals(openingScreen)) {
+                openingScreen = screenName;
+                LogUtils.getLogger().info("Create conductor capture opening screen: {}", screenName);
+            }
+            if (screen instanceof BackupConfirmScreen && !acceptedBackupPrompt) {
+                // The launcher has already copied and verified the original save.
+                require(mc.gameDirectory.toPath().toAbsolutePath().normalize().equals(directory.normalize())
+                        && Files.isRegularFile(directory.resolve("saves/playtest/level.dat")), "Wrong disposable save");
+                for (var child : screen.children()) {
+                    if (child instanceof Button button && button.active
+                            && button.getMessage().getContents() instanceof TranslatableContents text
+                            && text.getKey().equals("selectWorld.backupJoinSkipButton")) {
+                        acceptedBackupPrompt = true;
+                        button.onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+                        break;
+                    }
+                }
+                return false;
+            }
             if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null
-                    || mc.gui.screen() != null) return false;
+                    || screen != null) return false;
             try {
                 require(mc.gameDirectory.toPath().toRealPath().equals(directory.toRealPath()), "Wrong game directory");
                 require(mc.getSingleplayerServer().getWorldPath(LevelResource.ROOT).toRealPath()
@@ -109,6 +140,26 @@ public final class CreateConductorCapture {
         frame(label + "-with-schedule", true);
         server(label + " retrieves the schedule", player -> course.retrieveSchedule());
         frame(label + "-after-retrieval", false);
+        if (frenchie) captureCaveHeadwear();
+    }
+
+    private void captureCaveHeadwear() {
+        server("shade Frenchie conductor platform", player -> {
+            var level = player.level();
+            BlockPos center = course.dog.blockPosition();
+            BlockPos roof = center.above(6);
+            for (BlockPos pos : BlockPos.betweenClosed(roof.offset(-16, 0, -16), roof.offset(16, 0, 16))) {
+                level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+            }
+            level.setBlockAndUpdate(center.above(2).east(), Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 7));
+        });
+        serverWait("Frenchie equipped its mining outfit on the shaded train", player ->
+                course.dog instanceof FrenchieEntity dog && dog.adventureOutfit() == AdventureOutfit.MINING);
+        frame("frenchie-cave-before-schedule", false);
+        server("give the shaded Frenchie a native schedule", player -> course.handOverStationarySchedule());
+        frame("frenchie-cave-with-schedule", true);
+        server("retrieve the schedule at the shaded train", player -> course.retrieveSchedule());
+        frame("frenchie-cave-after-retrieval", false);
     }
 
     private void frame(String stem, boolean eligible) {

@@ -12,6 +12,7 @@ import com.simibubi.create.content.trains.graph.EdgePointType;
 import com.simibubi.create.content.trains.schedule.Schedule;
 import com.simibubi.create.content.trains.schedule.ScheduleEntry;
 import com.simibubi.create.content.trains.schedule.ScheduleItem;
+import com.simibubi.create.content.trains.schedule.ScheduleRuntime;
 import com.simibubi.create.content.trains.schedule.condition.ScheduledDelay;
 import com.simibubi.create.content.trains.schedule.destination.DestinationInstruction;
 import com.simibubi.create.content.trains.station.StationBlockEntity;
@@ -29,6 +30,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
@@ -37,16 +41,22 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityTypes;
+//? if <26.3 {
+import net.minecraft.world.entity.EntityType;
+//?} else {
+/*import net.minecraft.world.entity.EntityTypes;
+*///?}
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -62,6 +72,7 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import org.slf4j.Logger;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -85,7 +96,11 @@ public final class CreateConductorGameTests {
 
     private static void register(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> test) {
         var environment = event.registerEnvironment(id(name), new TestEnvironmentDefinition.AllOf());
-        var data = new TestData<>(environment, Level.OVERWORLD, id("companion_yard"), 1400,
+        var data = new TestData<>(environment,
+                //? if >=26.3 {
+                /*Level.OVERWORLD,
+                *///?}
+                id("companion_yard"), 1400,
                 20, true, Rotation.NONE, false, 1, 1, false, 0);
         event.registerTest(id(name), new SimpleGameTestInstance(data, test));
     }
@@ -131,10 +146,26 @@ public final class CreateConductorGameTests {
     }
 
     private static GameTestSequence assemble(GameTestHelper h, Run course) {
+        var chunks = Set.copyOf(List.of(ChunkPos.containing(course.home), ChunkPos.containing(course.far)));
+        var chunkSource = h.getLevel().getChunkSource();
+        // The far platform can be outside the ticking chunks of the test structure and embedded player.
+        chunks.forEach(chunk -> chunkSource.addTicketWithRadius(TicketType.FORCED, chunk, 2));
+        h.testInfo.addListener(new GameTestListener() {
+            @Override public void testStructureLoaded(GameTestInfo test) {}
+            @Override public void testAddedForRerun(GameTestInfo from, GameTestInfo to, GameTestRunner runner) {}
+            @Override public void testPassed(GameTestInfo test, GameTestRunner runner) { release(); }
+            @Override public void testFailed(GameTestInfo test, GameTestRunner runner) { release(); }
+
+            private void release() {
+                chunks.forEach(chunk -> chunkSource.removeTicketWithRadius(TicketType.FORCED, chunk, 2));
+            }
+        });
         course.layTrack();
         return h.startSequence().thenExecuteAfter(10, course::placeStations)
                 .thenWaitUntil(() -> h.assertTrue(course.stationsReady(),
                         "Create did not attach both stations to the rail graph"))
+                .thenWaitUntil(() -> h.assertTrue(chunks.stream().allMatch(h.getLevel()::areEntitiesActuallyLoadedAndTicking),
+                        "The railway platform chunks have not started ticking"))
                 .thenExecute(course::seatDog)
                 .thenExecuteAfter(5, course::assemble)
                 .thenWaitUntil(() -> {
@@ -245,7 +276,7 @@ public final class CreateConductorGameTests {
                     .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
             level.addFreshEntity(new SuperGlueEntity(level, AABB.encapsulatingFullBlocks(seat.north().below(), seat.south())));
 
-            var type = frenchie ? FrenchieRegistry.FRENCHIE.get() : EntityTypes.WOLF;
+            var type = frenchie ? FrenchieRegistry.FRENCHIE.get() : EntityType.WOLF;
             dog = type.spawn(level, origin.offset(7, 1, 9), EntitySpawnReason.COMMAND);
             assertState.accept(dog != null, "Could not spawn the conductor");
             dog.setAge(0);
@@ -271,7 +302,9 @@ public final class CreateConductorGameTests {
         void handOverSchedule() {
             phase("same dog seated as conductor in both directions");
             handOverSchedule(new Schedule(List.of(stop(FAR, 40), stop(HOME, 40)), true, 0));
-            placeOwner(home.east(3));
+            var observationPoint = home.east(20);
+            level.setBlockAndUpdate(observationPoint.below(), Blocks.STONE.defaultBlockState());
+            placeOwner(observationPoint);
             phase("route " + train.graph.getPoints(EdgePointType.STATION).stream()
                     .map(station -> station.name + " " + station.edgeLocation).toList()
                     + " double ended=" + train.doubleEnded + " path to far="
@@ -295,15 +328,21 @@ public final class CreateConductorGameTests {
 
         void arrived(String name) {
             assertAboard();
-            var expected = (name.equals(HOME) ? departure : destination).getStation();
+            boolean returningHome = name.equals(HOME);
+            var expected = (returningHome ? departure : destination).getStation();
+            var platform = Vec3.atBottomCenterOf(returningHome ? home : far);
+            int expectedEntry = returningHome ? 1 : 0;
+            boolean dwell = train.runtime.currentEntry == expectedEntry && train.runtime.state == ScheduleRuntime.State.POST_TRANSIT;
+            boolean nearPlatform = dog.position().subtract(platform).horizontalDistanceSqr() < 36;
             var station = train.getCurrentStation();
-            if (!expected.id.equals(train.currentStation)) {
+            if ((!expected.id.equals(train.currentStation) && !dwell) || !nearPlatform) {
                 var next = train.navigation.destination;
                 assertState.accept(false, "Scheduled train did not arrive at " + name
                         + " with the dog [current=" + (station == null ? "none" : station.name)
                         + ", target=" + (next == null ? "none" : next.name)
                         + ", entry=" + train.runtime.currentEntry
                         + ", state=" + train.runtime.state
+                        + ", position=" + dog.position()
                         + ", speed=" + train.speed
                         + ", derailed=" + train.derailed
                         + ", no path=" + train.status.navigation
