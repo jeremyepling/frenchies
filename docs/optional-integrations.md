@@ -2,6 +2,48 @@
 
 Work in progress. Published dependency metadata is not a gameplay compatibility claim. See the verification record below before using these builds.
 
+## Provider matrix
+
+All providers are optional and are not bundled. The Frenchies 26.1 artifact also supports Minecraft 26.1.2; use that hotfix for the NeoForge provider combination below.
+
+| Integration | Minecraft 26.1 line | Minecraft 26.3 | Loader |
+| --- | --- | --- | --- |
+| Create | Create: Adapted 6.0.11-adapted-1.31 on 26.1.2 | Create: Adapted 6.0.11-adapted-1.31 | NeoForge |
+| Waystones | 26.1.2.18; Balm 26.1.2.15; Shogi 26.1.2.12 | 26.3.0.3 for all three | Fabric / NeoForge |
+| Farmer's Delight | Refabricated 26.1-3.6.30 | Refabricated 26.3-3.6.30 | Fabric |
+| Farmer's Delight | Neoforged MC26.1.2-FD1.3.4-3 | Neoforged MC26.3-FD1.3.4-3 | NeoForge |
+| Sophisticated Backpacks | 3.26.23.2262; Core 1.5.44.2510 on 26.1.2 | 3.26.23.2266; Core 1.5.44.2512 | NeoForge |
+
+Create: Adapted and Farmer's Delight Neoforged are independent ports, not the original projects' official releases. No Create or Sophisticated Backpacks provider is pinned for these Fabric versions. The four-provider combination is therefore a NeoForge test configuration. Its gameplay verification is pending.
+
+## Waystones
+
+Native Waystones `transportPets` is `disabled` by default. `same_dimension` allows nearby following pets within the dimension, and `enabled` also permits cross-dimensional travel. Leashed entities follow the independent `transportLeashed` setting. Frenchies does not change these settings, costs or cancellation rules.
+
+Native following-pet travel worked. Stock Waystones also selected working Frenchies and nearby Frenchies riding a separate vehicle. A small Before-event filter excludes those dogs from the additional passengers. Sitting dogs and another owner's dogs are already excluded by Waystones.
+
+Eight headless phases passed on Fabric and NeoForge for 26.1.2 and 26.3: defaults, enabled travel, same-dimension restriction, cross-dimensional travel, allowed and denied leashed travel, cancellation, and working/passenger exclusion. Tests use Waystones' server selection handler and compare a vanilla wolf, UUIDs and ownership. This is server gameplay evidence; the client selection UI was not exercised. Evidence is retained under `workspace/evidence/frenchies/waystones-compat/` in the development workspace.
+
+## Sophisticated Backpacks
+
+Use a real backpack on your own tamed dog to equip it. Crouch with empty hands to open its native inventory and settings. Crouch with shears to remove it into a free inventory slot. Normal empty-hand use remains sit/follow. A worn Frenchie Front Pack takes precedence over opening the dog's backpack: remove your Front Pack to access the inventory.
+
+The actual item retains its tier, dyes, name, storage UUID, contents and upgrades. Inventory access is restricted to the nearby owner, including custom provider menu packets. Creative equip also transfers the original item. A full inventory prevents removal. Dog death follows the equipment drop path and drops the original backpack once.
+
+Pickup, magnet, feeding, restock and deposit upgrades are preserved but do not run automatically while a dog wears the pack. Their configured filters remain intact. Native inventory, settings and upgrade screens remain available; player-context automation resumes when a player takes the backpack back. Logistics currently carries one separate stack and does not use backpack storage.
+
+Three provider GameTests passed on NeoForge 26.1.2 and 26.3, covering populated-item custody, access controls, native menus, settings/back navigation, range invalidation, serialization, Front Pack carrying and single death drops. Scripted clients on both versions opened the real GUI and settings and captured colored gold, iron and diamond backpacks. Rendering while swimming/sleeping, a full dedicated-server restart and combined travel cases remain pending.
+
+![A Frenchie wearing its dyed gold Sophisticated Backpack](images/frenchie-sophisticated-backpack.png)
+
+![The dog's native Sophisticated Backpacks inventory](images/frenchie-backpack-inventory.png)
+
+Provider menu context and payload guards use narrow mixins because some native menu buttons bypass vanilla `stillValid` checks. External classes are called only after provider availability/version checks. Local evidence: `workspace/evidence/frenchies/sophisticated-backpacks/`.
+
+## Create workshop jobs
+
+See [logistics controls and limitations](create-logistics.md). Conductor baseline testing and the exercise wheel are in progress; their verification record will be added after actual provider checks.
+
 ## Farmer's Delight treats
 
 The three treats register only when `farmersdelight` is installed. They are rewards for your own tamed Frenchie and work at full health. Right-click with a treat in either hand. Feeding leaves sit orders and activities intact, plays an eating sound, and shows hearts and the existing celebration reaction. Treats do not breed dogs or attract them like glow berries.

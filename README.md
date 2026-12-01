@@ -108,6 +108,16 @@ With [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks)
 
 The integration was built against Sophisticated Backpacks 3.26.23 and Sophisticated Core 1.5.44 for Minecraft 26.1.2 and 26.3.
 
+![A Frenchie wearing a dyed gold backpack](docs/images/frenchie-sophisticated-backpack.png)
+
+## Cook a reward
+
+With Farmer's Delight installed, bake bone-shaped Homemade Dog Biscuits from wheat, egg and carrot, prepare Chicken Training Treats from cooked chicken cuts and carrot, or cook Hearty Dog Stew from cooked beef, carrot and potato in a heated Cooking Pot. Serve the stew into a bowl.
+
+Use a treat on your own tamed Frenchie for a happy reaction, even at full health. Stew returns its bowl. These are rewards, with no new hunger or training system.
+
+See the [optional integration matrix, controls and verification record](docs/optional-integrations.md) for exact providers and tested behavior, and [workshop logistics](docs/create-logistics.md) for the experimental Create wrench workflow.
+
 ## A place for your Frenchie
 
 Look for a small kennel off a village road in plains, taiga, savanna, snowy, and desert villages. Its resident Frenchie stays near the kennel until someone adopts it with a bone.
