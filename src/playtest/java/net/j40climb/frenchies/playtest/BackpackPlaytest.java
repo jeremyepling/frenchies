@@ -9,13 +9,16 @@ import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackSettingsScreen;
@@ -24,6 +27,7 @@ import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 final class BackpackPlaytest {
     private static final int BLUE = 0x305F93;
@@ -102,7 +106,13 @@ final class BackpackPlaytest {
                     mc.level.getEntity(id[0]) instanceof FrenchieEntity dog && dog.backpackAppearance().isEmpty());
             t.server("Give the owner the dyed " + tier.name + " backpack", owner -> {
                 var pack = new ItemStack(tier.item);
-                BackpackWrapper.fromStack(pack).setColors(tier.main, tier.accent);
+                var wrapper = BackpackWrapper.fromStack(pack);
+                wrapper.setColors(tier.main, tier.accent);
+                if (tier.item == ModItems.DIAMOND_BACKPACK.get()) {
+                    wrapper.setContentsUuid(UUID.randomUUID());
+                    wrapper.getInventoryHandler().setStackInSlot(0, new ItemStack(Items.AMETHYST_SHARD, 11));
+                    wrapper.getUpgradeHandler().setStackInSlot(0, new ItemStack(ModItems.PICKUP_UPGRADE.get()));
+                }
                 owner.setItemInHand(InteractionHand.MAIN_HAND, pack);
             });
             t.awaitClient("Wait for the owner to hold the " + tier.name + " backpack",
@@ -116,6 +126,76 @@ final class BackpackPlaytest {
             });
             t.screenshot("backpack-worn-" + tier.name + "-rear-three-quarter", mc -> aim(mc, id[0]));
         }
+        fitPoses(t, id);
+    }
+
+    private static void fitPoses(Playtest t, int[] id) {
+        t.awaitServer("Confirm the diamond pack actually holds its contents and upgrade", owner -> {
+            if (!(owner.level().getEntity(id[0]) instanceof FrenchieEntity dog)) return false;
+            var wrapper = BackpackWrapper.fromStack(dog.backpack().wornStack());
+            return ItemStack.matches(wrapper.getInventoryHandler().getStackInSlot(0), new ItemStack(Items.AMETHYST_SHARD, 11))
+                    && wrapper.getUpgradeHandler().getStackInSlot(0).is(ModItems.PICKUP_UPGRADE.get());
+        });
+        clickDog(t, id, false);
+        portrait(t, id[0], "backpack-fit-sitting",
+                dog -> dog.isSitting() && dog.sitPoseAnimationState.isStarted(),
+                new Vec3(1.20, 0.60, 1.25));
+        t.client("Return the camera to the owner for the stand order", mc -> mc.setCameraEntity(mc.player));
+        clickDog(t, id, false);
+        t.awaitServer("Verify the normal stand order took effect before nightfall", owner ->
+                owner.level().getEntity(id[0]) instanceof FrenchieEntity dog && !dog.isOrderedToSit());
+        t.server("Let the Frenchie fall asleep naturally beside a lantern", owner -> {
+            owner.level().setBlockAndUpdate(new BlockPos(-1, 201, -1), Blocks.LANTERN.defaultBlockState());
+            time(owner, "midnight");
+        });
+        portrait(t, id[0], "backpack-fit-sleeping",
+                dog -> dog.isFrenchieSleeping() && dog.sleepAnimationState.isStarted() && dog.getSleepTime() >= 25,
+                new Vec3(1.35, 0.68, 1.13));
+        t.server("Bring back daylight and place the Frenchie in a lit water basin", owner -> {
+            time(owner, "noon");
+            var level = owner.level();
+            for (var pos : BlockPos.betweenClosed(6, 200, 0, 10, 203, 4)) {
+                boolean rim = pos.getX() == 6 || pos.getX() == 10 || pos.getZ() == 0 || pos.getZ() == 4;
+                var block = pos.getY() == 200 ? Blocks.SEA_LANTERN : rim ? Blocks.PRISMARINE : Blocks.WATER;
+                level.setBlockAndUpdate(pos, block.defaultBlockState());
+            }
+            owner.teleportTo(level, 6.5, 204, 2.5, Set.of(), -90, 30, true);
+            var dog = (FrenchieEntity) level.getEntity(id[0]);
+            dog.snapTo(8.5, 202.2, 2.5, 180, 0);
+            dog.setDeltaMovement(Vec3.ZERO);
+            dog.setNoAi(false);
+        });
+        portrait(t, id[0], "backpack-fit-swimming",
+                dog -> dog.isInWater() && dog.swimAnimationState.isStarted() && !dog.isFrenchieSleeping(),
+                new Vec3(1.23, 0.48, 1.03));
+    }
+
+    private static void portrait(Playtest t, int id, String file, Predicate<FrenchieEntity> pose, Vec3 offset) {
+        var readyTick = new int[]{-1};
+        t.awaitClient("Settle the camera and confirm " + file, mc -> {
+            if (!(mc.level.getEntity(id) instanceof FrenchieEntity dog)
+                    || !dog.backpackAppearance().is(ModItems.DIAMOND_BACKPACK.get()) || !pose.test(dog)) {
+                readyTick[0] = -1;
+                return false;
+            }
+            frame(mc, id, offset);
+            if (readyTick[0] < 0) readyTick[0] = mc.player.tickCount + 12;
+            return mc.player.tickCount >= readyTick[0];
+        });
+        t.screenshot(file, mc -> frame(mc, id, offset));
+    }
+
+    private static void frame(Minecraft mc, int id, Vec3 offset) {
+        if (mc.level.getEntity(id) instanceof FrenchieEntity dog) {
+            var center = dog.position().add(0, 0.28, 0);
+            var side = offset.yRot((float) -Math.toRadians(dog.yBodyRot));
+            AdventureOutfitPlaytest.camera(mc, center.add(side), center);
+        }
+    }
+
+    private static void time(ServerPlayer owner, String time) {
+        var server = owner.level().getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set " + time);
     }
 
     private static void clickDog(Playtest t, int[] id, boolean crouch) {
