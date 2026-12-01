@@ -88,7 +88,9 @@ public class FrontpackEvents {
         );
 
         FrontpackAttachments.setPack(player, newData);
-        if (frenchie.hasCompanionJob()) player.sendOverlayMessage(Component.translatable("frenchie.frenchies.order.packed"));
+        Component hint = FrontpackEquipment.releaseHint();
+        player.sendOverlayMessage(frenchie.hasCompanionJob()
+                ? Component.translatable("frenchie.frenchies.order.packed", hint) : hint);
 
         // Despawn the entity
         CourierTrips.forget(frenchie);

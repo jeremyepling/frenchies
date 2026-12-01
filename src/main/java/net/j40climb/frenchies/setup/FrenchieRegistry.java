@@ -6,6 +6,7 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackElytraRecipe;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipment;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayBubbleEntity;
 import net.j40climb.frenchies.common.item.BubbleToyItem;
 import net.j40climb.frenchies.common.item.FrenchieWhistleItem;
@@ -82,6 +83,7 @@ public final class FrenchieRegistry extends FrenchieRegistries {
 
     private static final ItemLore FRONT_PACK_LORE = new ItemLore(List.of(
             Component.translatable("item.frenchies.front_pack.equip"),
+            FrontpackEquipment.releaseHint(),
             Component.translatable("item.frenchies.front_pack.dye")));
 
     public static final Supplier<Item> FRONT_PACK = item("front_pack",

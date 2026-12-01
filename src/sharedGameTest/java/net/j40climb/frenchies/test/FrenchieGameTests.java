@@ -4,11 +4,13 @@ import io.netty.buffer.Unpooled;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipment;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.networking.PutDownFrenchiePayload;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -24,6 +26,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -141,6 +144,11 @@ final class FrenchieGameTests {
         dog.setCustomName(Component.literal("Scout"));
         UUID id = dog.getUUID();
         var pack = new ItemStack(FrenchieRegistry.FRONT_PACK.get());
+        var wingedPack = new ItemStack(FrenchieRegistry.WINGED_FRONT_PACK.get());
+        var releaseHint = FrontpackEquipment.releaseHint();
+        h.assertTrue(pack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().contains(releaseHint)
+                        && wingedPack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines().contains(releaseHint),
+                "Both pack tooltips should include the release hint");
         owner.setItemSlot(EquipmentSlot.CHEST, pack.copy());
         owner.setShiftKeyDown(true);
         BlockPos feet = owner.blockPosition();
@@ -148,13 +156,15 @@ final class FrenchieGameTests {
         var from = feet.offset(-2, 0, -2);
         var to = feet.offset(2, 2, 2);
         try (var pickupSounds = GameTestEffects.sounds(owner, SoundEvents.BUNDLE_INSERT, owner.position(), 16);
-             var releaseSounds = GameTestEffects.sounds(owner, SoundEvents.BUNDLE_REMOVE_ONE, owner.position(), 16)) {
+             var releaseSounds = GameTestEffects.sounds(owner, SoundEvents.BUNDLE_REMOVE_ONE, owner.position(), 16);
+             var releaseHints = GameTestEffects.actionBar(owner, releaseHint)) {
             GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
             var carried = FrontpackAttachments.pack(owner);
             h.assertTrue(carried.hasCarriedFrenchie() && dog.isRemoved() && level.getEntity(id) == null,
                     "Pickup should move the owned dog into the worn pack");
             h.assertTrue(pickupSounds.count() == 1 && releaseSounds.count() == 0,
                     "Successful pickup should send the pack insert sound once");
+            h.assertTrue(releaseHints.count() == 1, "Successful pickup should send the release hint to the carrier");
 
             owner.setXRot(-45);
             for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
