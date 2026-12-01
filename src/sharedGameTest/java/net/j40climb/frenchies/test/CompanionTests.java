@@ -96,6 +96,13 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
         registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);
         registerStructureTest(defaultEnv, "companion_captain", yard, 550, CompanionTravelTests::captain);
+        //? if neoforge {
+        if (net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
+            registerStructureTest(defaultEnv, "create_logistics_chest", yard, 500, CreateLogisticsGameTests::chest);
+            registerStructureTest(defaultEnv, "create_logistics_chute_to_depot", yard, 650, CreateLogisticsGameTests::chuteToDepot);
+            registerStructureTest(defaultEnv, "create_logistics_recovery", yard, 650, CreateLogisticsGameTests::recovery);
+        }
+        //?}
         registerTest(defaultEnv, "dog_treat_registration", DogTreatGameTests::registration);
         if (DogTreatGameTests.hasFarmersDelight()) {
             registerStructureTest(defaultEnv, "dog_treat_feeding", yard, 60, DogTreatGameTests::feeding);
