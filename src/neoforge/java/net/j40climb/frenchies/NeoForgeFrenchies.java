@@ -1,5 +1,6 @@
 package net.j40climb.frenchies;
 
+import net.j40climb.frenchies.compat.create.CreateFarmersDelightCompat;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration;
@@ -36,6 +37,7 @@ public final class NeoForgeFrenchies {
         if (net.neoforged.fml.ModList.get().isLoaded("create")) {
             net.j40climb.frenchies.compat.create.ExerciseWheel.register(bus);
         }
+        bus.addListener(CreateFarmersDelightCompat::addRecipePack);
         bus.addListener(NeoForgeFrenchies::networking);
         bus.addListener(NeoForgeFrenchies::attributes);
         bus.addListener(NeoForgeFrenchies::creativeTabs);
