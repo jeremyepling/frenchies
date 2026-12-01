@@ -155,7 +155,7 @@ public final class PlayInterruptionGameTests {
             assertClear(h, dog, "trick stage " + stage);
             assertCustody(h, dog, mouthItem, "trick stage " + stage);
         }
-        for (int stage = PlayStages.BellyRub.ROLL_OVER; stage <= PlayStages.BellyRub.ROLL_UP; ++stage) {
+        for (int stage = PlayStages.BellyRub.ROLL_OVER; stage <= PlayStages.BellyRub.PETTING; ++stage) {
             dog.setBellyStage(stage);
             dog.cancelForWhistle();
             assertClear(h, dog, "belly stage " + stage);

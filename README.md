@@ -43,7 +43,7 @@ Taming your first dog gives you a **Frenchie Whistle**. Right-click to call your
 - **Watch a Frenchie tease a slime.** Give an idle dog and a tiny slime a little room on level ground. The dog cocks its head, barks, bows and hops from side to side, then circles for another invitation. The slime can go about its business the whole time.
 - **Share a little celebration.** A completed fetch or delivery, a reunion, or reaching a destination can earn a brief bow. The dog is still free to follow you.
 - **Ask for a trick.** Crouch and use a bone on your Frenchie to see its ambitious attempt at a backflip. Give it room for the victory lap.
-- **Offer belly rubs.** Crouch beside an idle Frenchie with empty hands for a moment, then use an empty hand to rub its belly. Walk away or give a command when playtime is over.
+- **Pet your Frenchie.** Stand still with empty hands and look at your idle dog. When it leans in, right-click to give it pets. To offer a belly rub, crouch beside it with empty hands until it rolls over, then stand up and right-click. You'll hear a soft rustle as the dog nuzzles or kicks its paws. A regular empty-hand click outside an invitation still tells it to sit or follow.
 - **Watch the drying routine.** After a real swim, a Frenchie shakes off and may roll on nearby grass or moss before dragging its belly forward.
 - **Play in snow.** On safe, shallow snow, a Frenchie may briefly dive and plow. A nearby snowball landing can also catch its attention.
 - **Bring a digging assistant.** Dig nearby dirt or sand with a shovel and an available Frenchie may dig beside you, then proudly carry its reusable toy stick. Its digging leaves the ground untouched.

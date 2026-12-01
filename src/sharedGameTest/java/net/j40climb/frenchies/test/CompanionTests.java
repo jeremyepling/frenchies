@@ -90,6 +90,8 @@ public record CompanionTests(
         registerPlayTest(yard, "adventure_snow", 1150, TestEnvironmentDefinition.Weather.Type.RAIN, true, AdventureOutfitGameTests::snow);
         registerPlayTest(yard, "play_trick_backflop", 200, TrickBellyTests::trick);
         registerPlayTest(yard, "play_belly_rub", 200, TrickBellyTests::belly);
+        registerPlayTest(yard, "play_petting", 240, TrickBellyTests::pet);
+        registerPlayTest(yard, "play_affection_orders", 150, TrickBellyTests::orders);
         registerPlayTest(yard, "play_whistle_interruptions", 400, PlayInterruptionGameTests::whistleDuringPlay);
         registerPlayTest(yard, "companion_fetch", 550, CompanionTravelTests::fetch);
         registerPlayTest(yard, "companion_fetch_water_surface", 450, h -> CompanionTravelTests.fetchWater(h, false));

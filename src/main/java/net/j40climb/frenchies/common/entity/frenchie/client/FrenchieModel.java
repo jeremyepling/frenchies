@@ -34,6 +34,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     private final ModelPart root;
     private final ModelPart body;
     private final ModelPart head;
+    private final ModelPart tail;
     private final ModelPart tongue;
     private final ModelPart openMouth;
     private final ModelPart[] feet;
@@ -43,6 +44,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         this.root = root.getChild("root");
         this.body = this.root.getChild("body");
         this.head = this.body.getChild("head");
+        this.tail = this.body.getChild("chest").getChild("tail");
         this.tongue = head.getChild("tongue");
         this.openMouth = head.getChild("open_mouth");
         this.feet = new ModelPart[]{body.getChild("leg_front_left"), body.getChild("leg_front_right"),
@@ -115,6 +117,10 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         }
         if (renderState.trickStage != PlayStages.Trick.NONE) {
             applyTrick(renderState);
+            return;
+        }
+        if (renderState.bellyStage == PlayStages.BellyRub.LEAN_IN || renderState.bellyStage == PlayStages.BellyRub.PETTING) {
+            applyPetting(renderState);
             return;
         }
         if (renderState.bellyStage != PlayStages.BellyRub.NONE) {
@@ -491,6 +497,26 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
                 walkingAnimation.applyWalk(state.walkAnimationPos, Math.max(0.35F, state.walkAnimationSpeed), 2.5F, 2.5F);
                 body.y -= (float) Math.abs(Math.sin(state.ageInTicks * 0.8F)) * 0.6F;
             }
+        }
+    }
+
+    private void applyPetting(FrenchieRenderState state) {
+        float time = state.bellyAge;
+        boolean beingPetted = state.bellyStage == PlayStages.BellyRub.PETTING;
+        float progress = beingPetted ? 1F : Math.clamp(time / 7F, 0F, 1F);
+        float lean = progress * progress * (3F - 2F * progress);
+        body.xRot = -0.08F * lean;
+        body.z -= 0.45F * lean;
+        applyHeadRotation(state.yRot, state.xRot * 0.45F);
+        head.y -= 0.8F * lean;
+        head.z -= 1.25F * lean;
+        head.xRot -= 0.22F * lean;
+        head.zRot = 0.13F * lean;
+        if (beingPetted) {
+            float nuzzle = Mth.sin(time * 0.55F);
+            head.zRot += nuzzle * 0.12F;
+            head.y -= 0.24F * nuzzle;
+            tail.yRot = Mth.sin(time * 1.15F) * 0.65F;
         }
     }
 

@@ -130,7 +130,10 @@ public class FrenchieEntity extends TamableAnimal {
         entityData.set(BELLY_STAGE, stage);
         entityData.set(BELLY_STAGE_START, level().getGameTime());
     }
-    public boolean isBellyRubPose() { return bellyStage() != PlayStages.BellyRub.NONE; }
+    public boolean isBellyRubPose() {
+        int stage = bellyStage();
+        return stage >= PlayStages.BellyRub.ROLL_OVER && stage <= PlayStages.BellyRub.ROLL_UP;
+    }
 
     private float previousSideSleepAmount;
     private float sideSleepAmount;
@@ -844,20 +847,6 @@ public class FrenchieEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
         ItemStack itemstack = pPlayer.getItemInHand(pHand);
-        if (itemstack.getItem() instanceof AgilityBatonItem baton) return baton.useOnDog(pPlayer, itemstack, this);
-        if (isTame() && isOwnedBy(pPlayer) && pHand == InteractionHand.MAIN_HAND
-                && pPlayer.isShiftKeyDown() && itemstack.is(Items.BONE)) {
-            if (!level().isClientSide()) play.requestTrick();
-            return InteractionResult.SUCCESS;
-        }
-        if (isTame() && isOwnedBy(pPlayer) && pHand == InteractionHand.MAIN_HAND
-                && isBellyRubPose() && itemstack.isEmpty() && !pPlayer.isShiftKeyDown()) {
-            if (!level().isClientSide() && pPlayer instanceof ServerPlayer owner) play.rubBelly(owner);
-            return InteractionResult.SUCCESS;
-        }
-        if (isBellyRubPose() && isOwnedBy(pPlayer) && (pPlayer.isShiftKeyDown() || !itemstack.isEmpty())) {
-            if (!level().isClientSide()) play.cancelBellyRub();
-        }
         if (!pPlayer.isShiftKeyDown() && itemstack.isEmpty()
                 && isOwnedBy(pPlayer) && (getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get()) || getOffhandItem().is(Items.STICK))) {
             if (!level().isClientSide()) {
@@ -866,6 +855,22 @@ public class FrenchieEntity extends TamableAnimal {
                 pPlayer.setItemInHand(pHand, fetched);
                 if (fetched.is(FrenchieRegistry.SQUEAKY_TOY.get())) celebrate();
             }
+            return InteractionResult.SUCCESS;
+        }
+        int affectionStage = bellyStage();
+        if (isTame() && isOwnedBy(pPlayer) && affectionStage != PlayStages.BellyRub.NONE) {
+            if (pHand == InteractionHand.MAIN_HAND && !pPlayer.isShiftKeyDown() && itemstack.isEmpty()
+                    && pPlayer.getOffhandItem().isEmpty()
+                    && (!PlayStages.BellyRub.acceptsTouch(affectionStage)
+                    || level().isClientSide() || pPlayer instanceof ServerPlayer owner && play.touch(owner))) {
+                return InteractionResult.SUCCESS;
+            }
+            if (!level().isClientSide()) play.cancelAffection();
+        }
+        if (itemstack.getItem() instanceof AgilityBatonItem baton) return baton.useOnDog(pPlayer, itemstack, this);
+        if (isTame() && isOwnedBy(pPlayer) && pHand == InteractionHand.MAIN_HAND
+                && pPlayer.isShiftKeyDown() && itemstack.is(Items.BONE)) {
+            if (!level().isClientSide()) play.requestTrick();
             return InteractionResult.SUCCESS;
         }
         if (itemstack.is(FrenchieRegistry.SQUEAKY_TOY.get()) || itemstack.is(FrenchieRegistry.BUBBLE_TOY.get())) {
@@ -898,7 +903,7 @@ public class FrenchieEntity extends TamableAnimal {
             boolean compass = isTrackingCompass(itemstack);
             boolean bundle = item instanceof BundleItem;
             boolean empty = itemstack.isEmpty();
-            if (pHand == InteractionHand.MAIN_HAND && empty && !isBellyRubPose()) {
+            if (pHand == InteractionHand.MAIN_HAND && empty) {
                 ItemStack offhand = pPlayer.getOffhandItem();
                 if (offhand.is(Items.FILLED_MAP) || explorerOutfit() != ExplorerOutfit.NONE && isTrackingCompass(offhand)
                         || !hasCompanionJob() && (offhand.getItem() instanceof BundleItem || isTrackingCompass(offhand)
