@@ -112,6 +112,16 @@ The integration was built against Sophisticated Backpacks 3.26.23 and Sophistica
 
 ![A Frenchie wearing a dyed gold backpack](docs/images/frenchie-sophisticated-backpack.png)
 
+## Give your workshop a helper
+
+With Create: Adapted installed, select your Frenchie with its whistle and use the whistle on a crafted exercise wheel. The dog runs a small native Create power source and takes regular breaks. Use the wheel again or recall your dog to stop.
+
+For local deliveries, crouch-use Create's wrench on your dog, select the pickup area and an inventory insertion face, then use the wrench on the dog to confirm. It wears brass goggles and carries dropped stacks to storage. Crouch-use the wrench to pause or resume; the whistle pauses work and recalls the dog.
+
+![A Frenchie running its wooden exercise wheel](docs/images/frenchie-exercise-wheel.png)
+
+[Wheel gameplay loop](docs/media/frenchie-exercise-wheel.gif) · [Logistics gameplay loop](docs/media/frenchie-create-logistics.gif)
+
 ## Cook a reward
 
 With Farmer's Delight installed, bake bone-shaped Homemade Dog Biscuits from wheat, egg and carrot, prepare Chicken Training Treats from cooked chicken cuts and carrot, or cook Hearty Dog Stew from cooked beef, carrot and potato in a heated Cooking Pot. Serve the stew into a bowl.

@@ -1,6 +1,6 @@
 # Optional integrations
 
-Work in progress. Published dependency metadata is not a gameplay compatibility claim. See the verification record below before using these builds.
+Verified provider versions, player controls and evidence for the optional integrations. Tests were run on 2026-12-01; the records below distinguish server gameplay, real client captures and remaining limitations.
 
 ## Provider matrix
 
@@ -14,7 +14,7 @@ All providers are optional and are not bundled. The Frenchies 26.1 artifact also
 | Farmer's Delight | Neoforged MC26.1.2-FD1.3.4-3 | Neoforged MC26.3-FD1.3.4-3 | NeoForge |
 | Sophisticated Backpacks | 3.26.23.2262; Core 1.5.44.2510 on 26.1.2 | 3.26.23.2266; Core 1.5.44.2512 | NeoForge |
 
-Create: Adapted and Farmer's Delight Neoforged are independent ports, not the original projects' official releases. No Create or Sophisticated Backpacks provider is pinned for these Fabric versions. The four-provider combination is therefore a NeoForge test configuration. Its gameplay verification is pending.
+Create: Adapted and Farmer's Delight Neoforged are independent ports, not the original projects' official releases. No Create or Sophisticated Backpacks provider is pinned for these Fabric versions. The four-provider combination is therefore a NeoForge configuration. The complete Frenchies namespace passed with all four providers on both 26.1.2 and 26.3 (125 tests each), including the recipe compatibility pack described below.
 
 ## Waystones
 
@@ -74,7 +74,7 @@ Create Adapted 1.31 left its native hat-placement loader unregistered, and the s
 
 ### Wheel verification
 
-Native 26.3 server tests passed for real shaft output, 64 SU network capacity, two independent wheels, owner checks, one-minute running/eight-second breaks, occupied block break, whistle recall and Front Pack release. The scripted workshop showed the running dog, moving wheel and Create goggles output. A second game process reopened the same save with the same dog UUID and wheel link, resumed 8 RPM, and released the dog with zero shaft power.
+Native server tests passed on NeoForge 26.1.2 and 26.3 for real shaft output, 64 SU network capacity, two independent wheels, owner checks, one-minute running/eight-second breaks, occupied block break, whistle recall and Front Pack release. The scripted workshop showed the running dog, moving wheel and Create goggles output. A second game process reopened the same save with the same dog UUID and wheel link, resumed 8 RPM, and released the dog with zero shaft power.
 
 ![Frenchie running in the wooden exercise wheel](images/frenchie-exercise-wheel.png)
 
@@ -111,3 +111,22 @@ Durable local evidence: `C:/code/minecraft/workspace/evidence/frenchies/fd-treat
 ![Three treats in the native Cooking Pot screen](images/frenchie-treats-cooking-pot.png)
 
 ![Feeding stew in the kitchen returns a bowl and shows hearts](images/frenchie-treat-feeding.png)
+
+## Final regression matrix
+
+| Configuration | Result |
+| --- | --- |
+| Frenchies only, Fabric 26.1 / 26.3 | 109 / 109 GameTests passed on each target |
+| Frenchies only, NeoForge 26.1 / 26.3 | 108 / 108 GameTests passed on each target |
+| All four providers, NeoForge 26.1.2 / 26.3 | 125 / 125 Frenchies GameTests passed on each target |
+| Four distribution builds | All four `build` tasks and unit checks passed |
+
+The combined suites include native two-station train routes, real shaft/network output, physical chute/depot/belt transfers, two dogs, an actually unloaded destination chunk, reserved item ownership, blocked approaches, lead/whistle/compass interruption, loaded backpack identity across activity changes and Waystones travel, native cooking and bowl conservation, and all twelve repaired provider recipes. Use `-PgameTestFilter=frenchies:*` when running the full suite with providers: an unfiltered launch also discovers their own tests.
+
+Local aggregate logs and package-build evidence are retained under `workspace/evidence/frenchies/optional-provider-matrix/`. An initial Fabric snow-play timeout and a furniture-basket timeout passed isolated/scoped full reruns; no production changes were made to those behaviors.
+
+## Known limits
+
+Automatic backpack upgrades remain disabled while worn by a dog; settings and installed upgrades are preserved. Backpack storage is not extra logistics capacity in this version. Logistics collects loose items, not items directly from a moving belt, and its initial radius/distance are five/24 blocks. There is no item filter UI.
+
+Waystones verification exercised its real server travel handler and settings, not its client destination-selection screen. The unfiltered all-mod run also found six failing Farmer's Delight-owned tomato-support tests; those results are archived separately and are not included in the Frenchies pass counts. They have not been corrected here. Create/FD recipe compatibility and conductor-loader repairs are intentionally limited to the pinned provider versions, so future provider releases need a new compatibility pass.
