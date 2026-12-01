@@ -76,6 +76,8 @@ A snowy biome brings out boots and a scarf wrapped around the shoulders. Exposed
 
 In the Nether, the backpack fan speeds up near lava and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit during Elytra or Happy Ghast flight and keeps its goggles on for a moment after landing.
 
+With Create Adapted 1.31 on NeoForge, lead a Frenchie onto a Create seat beside the controls and assemble the train. Give the seated Frenchie a Create Schedule to send the train on its route and add the conductor cap. Use an empty hand to retrieve the schedule and remove the cap.
+
 ![A Frenchie in a white spacesuit stands on the End island with obsidian towers and Endermen behind it.](docs/images/frenchie-astronaut.png)
 
 ## Send a special delivery
