@@ -41,6 +41,9 @@ loom {
             vmArg '-Dfabric-api.gametest'
             def selector = providers.gradleProperty('gameTestFilter').orNull
             if (selector) vmArg "-Dfabric-api.gametest.filter=${selector}"
+            if (providers.gradleProperty('gameTestWaystones').orNull == 'true') {
+                vmArg '-Dfrenchies.gameTestWaystones=true'
+            }
             vmArg "-Dfabric-api.gametest.report-file=${file('build/test-results/gametest.xml')}"
         }
     }

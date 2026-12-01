@@ -108,6 +108,9 @@ neoForge {
             type = "gameTestServer"
             gameDirectory = file("run/gameTestServer-${wt}")
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            if (providers.gradleProperty('gameTestWaystones').orNull == 'true') {
+                systemProperty 'frenchies.gameTestWaystones', 'true'
+            }
             def selector = providers.gradleProperty('gameTestFilter').orNull
             if (selector != null) {
                 if (!(selector ==~ /[a-z0-9_.*?-]+:[a-z0-9_.*?\/-]+/)) {

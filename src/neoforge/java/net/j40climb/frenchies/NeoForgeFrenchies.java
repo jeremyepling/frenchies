@@ -7,9 +7,11 @@ import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryPopupPaylo
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.networking.PutDownFrenchiePayload;
 import net.j40climb.frenchies.common.entity.frenchie.recall.FrenchieCommands;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.j40climb.frenchies.setup.WaystonesCompat;
 import net.j40climb.frenchies.test.CompanionTests;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
@@ -26,6 +28,9 @@ public final class NeoForgeFrenchies {
         CompanionSettings.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         FrenchieRegistry.bootstrap();
         FrenchieRegistry.bind(bus);
+        if (ModList.get().isLoaded("waystones")) {
+            WaystonesCompat.register();
+        }
         bus.addListener(NeoForgeFrenchies::networking);
         bus.addListener(NeoForgeFrenchies::attributes);
         bus.addListener(NeoForgeFrenchies::creativeTabs);
