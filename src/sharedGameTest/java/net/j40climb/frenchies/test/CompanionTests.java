@@ -111,6 +111,12 @@ public record CompanionTests(
         }
         //?}
         registerTest(defaultEnv, "dog_treat_registration", DogTreatGameTests::registration);
+        //? if neoforge {
+        if (DogTreatGameTests.hasFarmersDelight()
+                && net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
+            registerTest(defaultEnv, "create_delight_recipes", CreateDelightRecipeGameTests::verify);
+        }
+        //?}
         if (DogTreatGameTests.hasFarmersDelight()) {
             registerStructureTest(defaultEnv, "dog_treat_feeding", yard, 60, DogTreatGameTests::feeding);
             registerStructureTest(defaultEnv, "dog_treat_cooking", yard, 650, DogTreatGameTests::cooking);

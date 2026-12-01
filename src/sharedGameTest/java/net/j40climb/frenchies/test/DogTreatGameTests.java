@@ -57,6 +57,12 @@ final class DogTreatGameTests {
 
     static void registration(GameTestHelper h) {
         boolean provider = hasFarmersDelight();
+        //? if neoforge {
+        if (!provider || !net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
+            h.assertTrue(!h.getLevel().getServer().getPackRepository().getSelectedIds().contains(CreateDelightRecipeGameTests.PACK_ID),
+                    "The Create and Farmer's Delight recipe overlay was active with a provider missing");
+        }
+        //?}
         var recipes = h.getLevel().getServer().getRecipeManager();
         var food = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.FOOD_AND_DRINKS);
         food.buildContents(new CreativeModeTab.ItemDisplayParameters(
