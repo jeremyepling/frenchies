@@ -59,6 +59,7 @@ public final class Playtest {
         });
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
+            case "backpack" -> BackpackPlaytest.steps(this, phase);
             case "adventureflight" -> AdventureOutfitPlaytest.flight(this, phase);
             case "adventurenether" -> AdventureOutfitPlaytest.nether(this, phase);
             case "adventureend" -> AdventureOutfitPlaytest.end(this, phase);
