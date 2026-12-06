@@ -2,8 +2,6 @@ package net.j40climb.frenchies.common.entity.frenchie.weather;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages;
-
-
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,15 +19,18 @@ public final class AmbientSnowGameTests {
     public static void diveWithoutSnowball(GameTestHelper h) {
         var owner = h.makeMockPlayer(GameType.SURVIVAL);
         owner.snapTo(h.absoluteVec(new Vec3(2.5, 1, 8.5)), 0, 0);
-        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 2, 1, 5);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 4, 1, 5);
         dog.tame(owner);
         dog.standUp();
         var snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1);
-        for (int x = 3; x <= 6; ++x) for (int z = 4; z <= 6; ++z)
+        // Leave room to plow whichever direction the dog happens to face.
+        for (int x = 2; x <= 6; ++x) for (int z = 3; z <= 7; ++z)
             h.setBlock(new BlockPos(x, 1, z), snow);
         float health = dog.getHealth();
         var reached = new boolean[3];
         var goal = weatherGoal(dog);
+        // Drive the goal in the sequence below without also scheduling it in the AI tick.
+        dog.goalSelector.removeGoal(goal);
 
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Ambient snow dog never settled"))
@@ -63,7 +64,7 @@ public final class AmbientSnowGameTests {
                             "Ambient snow did not dive, plow, pop, and finish upright");
                     h.assertTrue(dog.getHealth() == health && !dog.isInWater(),
                             "Ambient snow play harmed or immersed the dog");
-                    for (int x = 3; x <= 6; ++x) for (int z = 4; z <= 6; ++z)
+                    for (int x = 2; x <= 6; ++x) for (int z = 3; z <= 7; ++z)
                         h.assertTrue(h.getBlockState(new BlockPos(x, 1, z)).equals(snow),
                                 "Ambient snow play modified a layer");
                 }).thenSucceed();
