@@ -11,9 +11,15 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+//? if >=26.1 {
 import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+//?}
 
+//? if >=26.1 {
 @EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
+//?} else {
+/*@EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+*///?}
 public final class FrenchieClient {
     @SubscribeEvent
     public static void models(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -26,9 +32,13 @@ public final class FrenchieClient {
         event.registerEntityRenderer(FrenchieRegistry.PLAY_BUBBLE.get(), PlayBubbleRenderer::new);
     }
 
+    //? if >=26.1 {
     @SubscribeEvent
     public static void networking(RegisterClientPayloadHandlersEvent event) {
         event.register(DeliveryPopupPayload.TYPE, (data, context) ->
                 Minecraft.getInstance().setScreen(new DeliveryScreen(data)));
     }
+    //?} else {
+    /*public static void openDelivery(DeliveryPopupPayload data) { Minecraft.getInstance().setScreen(new DeliveryScreen(data)); }
+    *///?}
 }

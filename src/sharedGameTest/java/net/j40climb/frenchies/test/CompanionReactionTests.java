@@ -6,7 +6,9 @@ import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+//? if >=26.1 {
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+//?}
 import net.minecraft.world.InteractionHand;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
@@ -15,7 +17,9 @@ import net.minecraft.world.entity.EntityType;
 *///?}
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+//? if >=26.1 {
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+//?}
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -38,8 +42,12 @@ final class CompanionReactionTests {
         var dog = CompanionWhistleTests.dog(h, owner, 2, 7);
         var stay = CompanionWhistleTests.dog(h, owner, 2, 9);
         var parked = stay.position();
+        //? if >=26.1 {
         var whine = dog.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
                 .getOrThrow(WolfSoundVariants.PUGLIN).value().adultSounds().whineSound().value();
+        //?} else {
+        /*var whine = net.minecraft.sounds.SoundEvents.WOLF_WHINE;
+        *///?}
         var sounds = GameTestEffects.sounds(owner, whine, owner.position(), 150);
         dog.standUp();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog is airborne"))
@@ -60,12 +68,14 @@ final class CompanionReactionTests {
 
     static void fall(GameTestHelper h) {
         var owner = player(h, 8.5, 7.5);
+        //? if >=26.1 {
         owner.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        //?}
         var dog = CompanionWhistleTests.dog(h, owner, 2, 5);
         dog.standUp();
         var level = h.getLevel();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog is airborne"))
-                .thenExecute(() -> h.assertTrue(owner.hurtServer(level, owner.damageSources().fall(), 1),
+                .thenWaitUntil(() -> h.assertTrue(owner.hurtServer(level, owner.damageSources().fall(), 1),
                         "Small fall did not deal damage in the fixture"))
                 .thenExecuteFor(25, () -> h.assertTrue(!running(dog, "OwnerConcernGoal"),
                         "One point of fall damage started a rescue"))
@@ -79,7 +89,9 @@ final class CompanionReactionTests {
 
     static void ravine(GameTestHelper h) {
         var owner = player(h, 8.5, 5.5);
+        //? if >=26.1 {
         owner.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        //?}
         for (var pos : BlockPos.betweenClosed(new BlockPos(2, 1, 3), new BlockPos(5, 4, 7))) {
             h.setBlock(pos, Blocks.STONE);
         }
@@ -88,7 +100,7 @@ final class CompanionReactionTests {
         dog.standUp();
         int ledgeY = h.absolutePos(new BlockPos(4, 5, 5)).getY();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog did not settle on the ledge"))
-                .thenExecute(() -> h.assertTrue(owner.hurtServer(h.getLevel(), owner.damageSources().fall(), 6),
+                .thenWaitUntil(() -> h.assertTrue(owner.hurtServer(h.getLevel(), owner.damageSources().fall(), 6),
                         "The owner below the cliff did not take fall damage"))
                 .thenWaitUntil(() -> h.assertTrue(running(dog, "OwnerConcernGoal"), "Dog did not notice the ravine fall"))
                 .thenExecuteFor(60, () -> h.assertTrue(dog.getY() >= ledgeY - 0.25,

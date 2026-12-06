@@ -7,8 +7,12 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.Level;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueOutput;
+//?}
 
 final class FrenchieTrackingGameTests {
     static void trackDeath(GameTestHelper helper) {
@@ -25,10 +29,18 @@ final class FrenchieTrackingGameTests {
             helper.assertTrue(!goal.startTracking(owner) && !goal.active(), "Dog accepted another dimension's scent");
             owner.setLastDeathLocation(Optional.of(GlobalPos.of(helper.getLevel().dimension(), spot)));
             helper.assertTrue(goal.startTracking(owner) && !dog.isOrderedToSit(), "Valid tracking order should release sit");
+            //? if >=26.1 {
             var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+            //?} else {
+            /*var output = new net.j40climb.frenchies.compat.ValueOutput(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess());
+            *///?}
             goal.save(output);
             goal.cancel();
+            //? if >=26.1 {
             goal.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), output.buildResult()));
+            //?} else {
+            /*goal.load(new net.j40climb.frenchies.compat.ValueInput(output.tag(), helper.getLevel().registryAccess()));
+            *///?}
             helper.assertTrue(goal.active(), "Saving and loading lost the trail");
             owner.snapTo(spot.east(14), 0, 0);
             dog.snapTo(spot, 0, 0);

@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.recall;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import com.mojang.logging.LogUtils;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.GlobalPos;
@@ -85,11 +86,11 @@ public final class LegacyCompanionIndex {
 
     private static void visit(ServerLevel level, GlobalPos chunk, CompoundTag tag) {
         if (FrenchieRegistry.FRENCHIE_KEY.identifier().toString().equals(tag.getStringOr("id", ""))) {
-            var owner = tag.read("Owner", UUIDUtil.CODEC);
-            var dog = tag.read("UUID", UUIDUtil.CODEC);
+            var owner = CompanionNbt.uuid(tag, "Owner");
+            var dog = CompanionNbt.uuid(tag, "UUID");
             if (owner.isPresent() && dog.isPresent()) {
                 // Only owner and location are imported. The original dog keeps every possession until recalled.
-                var name = tag.read("CustomName", ComponentSerialization.CODEC).map(c -> c.getString()).orElse("Frenchie");
+                var name = CompanionNbt.customName(tag, level.registryAccess()).map(c -> c.getString()).orElse("Frenchie");
                 boolean follow = !tag.getBooleanOr("Sitting", false) && !tag.contains("leash")
                         && !tag.contains("FrenchieParcel") && !tag.contains("FrenchieDeathTrail")
                         && !tag.getBooleanOr("FrenchieGoingHome", false) && !tag.contains("FrenchieHandoffReaction");

@@ -1,3 +1,4 @@
+//? if >=26.1 {
 package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
@@ -23,3 +24,4 @@ public final class FabricFrontpackClient {
         HudElementRegistry.addLast(FrontpackClient.WARNING_HUD, FrontpackClient::drawWarning);
     }
 }
+//?}

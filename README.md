@@ -19,10 +19,11 @@
 
 ## Install Frenchies
 
-**Standalone Fabric and NeoForge mod for Minecraft Java 26.1, 26.1.1, 26.1.2, and 26.3.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.19.5 or later and Fabric API for your Minecraft version.
+**Standalone Fabric and NeoForge mod for Minecraft Java 1.21.1, 26.1, 26.1.1, 26.1.2, and 26.3.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.19.5 or later and Fabric API for your Minecraft version.
 
 | Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested with Loader 0.19.5 |
 | --- | --- | --- | --- |
+| 1.21.1 | 1.21.1 | 21.1.243 | 0.116.12+1.21.1 |
 | 26.1 | 26.1 | 26.1.0.19-beta | 0.145.1+26.1 |
 | 26.1.1 | 26.1 | 26.1.1.15-beta | 0.145.4+26.1.1 |
 | 26.1.2 | 26.1 | 26.1.2.129 | 0.148.0+26.1.2 |
@@ -73,11 +74,13 @@ In dark caves a Frenchie puts on a hard hat, keeps close, and sometimes looks at
 
 A snowy biome brings out boots and a scarf wrapped around the shoulders. Exposed snowfall gradually collects on the coat and melts under cover or in warmer surroundings. Frenchies sometimes shake off snow or rain, and a nearby thunderclap can send them back to their owner with a soft whimper. A dog asked to stay keeps its place.
 
-In the Nether, the backpack fan speeds up near lava and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit during Elytra or Happy Ghast flight and keeps its goggles on for a moment after landing.
+In the Nether, the backpack fan speeds up near lava and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit while gliding with elytra or riding a Happy Ghast on 26.x and keeps its goggles on for a moment after landing.
 
 ![A Frenchie in a white spacesuit stands on the End island with obsidian towers and Endermen behind it.](docs/images/frenchie-astronaut.png)
 
 ## Send a special delivery
+
+On 1.21.1, craft a bundle in ordinary survival by placing one string directly above one leather. Picking up leather unlocks the recipe.
 
 Use a bundle on your Frenchie, choose an online player or **Your bed**, check the arrival estimate, and select **Send**. A trip of 160 blocks takes about 17 seconds at normal server speed. Couriers can cross dimensions without loading terrain along the route.
 
@@ -95,7 +98,7 @@ On a quiet nighttime walk, your passenger can close its eyes, lower its head, an
 
 **Give it wings.** Combine a front pack and an elytra anywhere in the crafting grid. Wear the winged pack on your chest to glide with your dog's head peeking out in front. The recipe keeps the dye, remaining wing durability, and enchantments from both items, taking the higher level for matching enchantments. You can still dye the pouch and repair the wings with a phantom membrane at an anvil.
 
-**Wear it with armor.** A regular pack also fits the **Cape** slot in Trinkets Updated. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby. For NeoForge 26.1.0.19-beta, use Trinkets Updated 4.0.0-alpha.9+26.1.
+**Wear it with armor.** On Fabric 1.21.1 a regular pack fits the **Cape** slot in Trinkets. On 26.x it fits the same slot in Trinkets Updated. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby. For NeoForge 26.1.0.19-beta, use Trinkets Updated 4.0.0-alpha.9+26.1.
 
 ## A place for your Frenchie
 
@@ -165,14 +168,14 @@ Open and save the editable `.bbmodel` files directly in the Frenchies checkout. 
 | `client` | The Frenchie model, animations, and render layers |
 | `frontpack` | Equipment, crafting, attachments, and accessory integration. Its `client` package owns rendering, HUD, and client input. |
 
-Use Java 25 and this checkout's Gradle wrapper. The Gradle projects use the form `:<minecraft-version>-<loader>` for 26.1, 26.1.2 and 26.3. For example, run `./gradlew :26.1.2-fabric:build :26.1.2-fabric:runGameTestServer` to build and test Fabric against the 26.1.2 dependencies, or `./gradlew :26.3-neoforge:runClient` for a NeoForge development client. Run all six targets before a release. The spawn egg models and other runtime resources are checked in. Jars are under `versions/<minecraft-version>-<loader>/build/libs/`.
+Run this checkout's Gradle wrapper with Java 25. Minecraft 1.21.1 uses a Java 21 toolchain. The Gradle projects use the form `:<minecraft-version>-<loader>` for 1.21.1, 26.1, 26.1.2 and 26.3. For example, run `./gradlew :26.1.2-fabric:build :26.1.2-fabric:runGameTestServer` to build and test Fabric against the 26.1.2 dependencies, or `./gradlew :26.3-neoforge:runClient` for a NeoForge development client. Run all eight targets before a release. The spawn egg models and other runtime resources are checked in. Jars are under `versions/<minecraft-version>-<loader>/build/libs/`.
 
-For the NeoForge scripted clients on Windows with PowerShell 7, run `./scripts/test_dev_world.ps1 -Target 26.1 -All -SourceWorld <closed-save-directory>` to check sleep, front-pack persistence, status icons and delivery with a real client. Use `-Target 26.3` for that version. Run `./scripts/test_delivery_multiplayer.ps1 -Target 26.1` to verify courier handoff between two real clients and a dedicated server, or `./scripts/test_playful_interactions.ps1 -Target 26.1` to inspect playful poses. These scripts accept either target and keep disposable worlds, logs and captures under `versions/<target>-neoforge/.tmp/`. Their default target is 26.1.
+For the NeoForge scripted clients on Windows with PowerShell 7, run `./scripts/test_dev_world.ps1 -Target 26.1 -All -SourceWorld <closed-save-directory>` to check sleep, front-pack persistence, status icons and delivery with a real client. Use a save from the matching game version. Run `./scripts/test_delivery_multiplayer.ps1 -Target 26.1` to verify courier handoff between two real clients and a dedicated server, or `./scripts/test_playful_interactions.ps1 -Target 26.1` to inspect playful poses. All three scripts accept 1.21.1, 26.1, 26.1.2 and 26.3. They default to 26.1 and keep disposable worlds, logs and captures under `versions/<target>-neoforge/.tmp/`.
 
-To play with FloraFauna, Hammer and Frenchies together, run `./gradlew -PdevMods=all :26.1-neoforge:runClient` or `:26.3-neoforge:runClient` from a matching FloraFauna checkout. [FloraFauna development setup](https://github.com/jeremyepling/florafauna#play-with-the-hammer-and-frenchies)
+To play with FloraFauna, Hammer and Frenchies together, run `./gradlew -PdevMods=all :26.1-neoforge:runClient`, `:1.21.1-neoforge:runClient`, or `:26.3-neoforge:runClient` from a matching FloraFauna checkout. [FloraFauna development setup](https://github.com/jeremyepling/florafauna#play-with-the-hammer-and-frenchies)
 
 For companion reactions, run the NeoForge GameTests with `-PgameTestFilter=frenchies:companion_reaction_*`. The scripted client accepts `-Scenario weather` to capture the same dog as its snow coat builds, shakes off, and begins to build again.
 
-Use `-PgameTestFilter=frenchies:adventure_*` for outfit and traversal GameTests. The scripted client accepts `-Scenario adventure` for outfits and cave light, `-Scenario adventureend` for the spacesuit and dragon flyover, and `-Scenario adventureflight` for a packed Frenchie on a Happy Ghast.
+Use `-PgameTestFilter=frenchies:adventure_*` for outfit and traversal GameTests. The scripted client accepts `-Scenario adventure` for outfits and cave light, `-Scenario adventureend` for the spacesuit and dragon flyover, and `-Scenario adventureflight` for a packed Frenchie on a Happy Ghast in 26.x.
 
 Use `-Scenario rest` to see the standing idle and both sleep poses beside a bed, then watch the packed dog doze, snore, and wake for a creeper or daylight. The shared GameTest `frenchies:frenchie_sleep_pose_save` covers saved poses and older worlds.

@@ -1,6 +1,6 @@
 version = mod_version
 group = mod_group_id
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(minecraft_version == '1.21.1' ? 21 : 25)
 
 repositories {
     mavenLocal()
@@ -28,6 +28,7 @@ stonecutter.constants.put('neoforge', loader == 'neoforge')
 sourceSets.main.java.source(loaderSources.java)
 sourceSets.main.resources.source(loaderSources.resources)
 sourceSets.main.java.srcDir new File(sharedTarget, 'java')
+sourceSets.main.java.srcDir rootProject.file("versions/${sharedVersion}/java")
 sourceSets.main.resources.srcDir new File(sharedTarget, 'resources')
 sourceSets.main.resources.srcDir rootProject.file("versions/${sharedVersion}/resources")
 
@@ -37,15 +38,35 @@ sourceSets.test {
     runtimeClasspath += sourceSets.main.runtimeClasspath
 }
 dependencies {
-    // Trinkets Updated ships a universal Fabric and NeoForge jar.
-    compileOnly "maven.modrinth:XaT8sLP6:${sharedVersion == '26.1' ? 'CFk62USu' : 'lVR1OKgV'}"
-    def dynamicLightsVersion = sharedVersion == '26.1' ? '4.10.0+26.1' : '4.13.0+26.3'
-    compileOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${dynamicLightsVersion}"
+    if (minecraft_version == '1.21.1') {
+        compileOnly 'dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:4.8.11+1.21.1:mojmap'
+    } else {
+        // Trinkets Updated ships a universal Fabric and NeoForge jar.
+        compileOnly "maven.modrinth:XaT8sLP6:${sharedVersion == '26.1' ? 'CFk62USu' : 'lVR1OKgV'}"
+        def dynamicLightsVersion = sharedVersion == '26.1' ? '4.10.0+26.1' : '4.13.0+26.3'
+        compileOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${dynamicLightsVersion}"
+    }
     testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
+tasks.named('processResources') {
+    if (minecraft_version == '1.21.1') {
+        def overlayRoot = rootProject.file('versions/1.21.1/resources').toPath()
+        def loaderOverlay = file('target/resources').toPath()
+        eachFile { entry ->
+            if (entry.file.toPath().startsWith(loaderOverlay)) return
+            if (loaderOverlay.resolve(entry.path).toFile().isFile()) { entry.exclude(); return }
+            if (entry.file.toPath().startsWith(overlayRoot)) return
+            if (overlayRoot.resolve(entry.path).toFile().isFile()
+                    || entry.path in ['data/frenchies/recipe/front_pack_dyed.json', 'data/frenchies/recipe/winged_front_pack_dyed.json']) entry.exclude()
+        }
+        filesMatching('*.mixins.json') { filter { it.replace('JAVA_25', 'JAVA_21') } }
+    }
+}
 tasks.named('test') { useJUnitPlatform() }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+if (minecraft_version == '1.21.1') apply from: rootProject.file('gradle/minecraft-1.21.1.gradle')
 
 stonecutter {
     replacements {

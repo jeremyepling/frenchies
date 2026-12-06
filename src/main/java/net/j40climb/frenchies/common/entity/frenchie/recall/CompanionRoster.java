@@ -1,5 +1,8 @@
 package net.j40climb.frenchies.common.entity.frenchie.recall;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
+
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryGoal;
@@ -28,7 +31,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,8 +41,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -96,6 +96,13 @@ public final class CompanionRoster extends SavedData {
                     Codec.unboundedMap(UUIDUtil.STRING_CODEC, UUIDUtil.CODEC).fieldOf("selected").forGetter(r -> r.selected),
                     Codec.STRING.listOf().optionalFieldOf("indexed", List.of()).forGetter(r -> List.copyOf(r.indexed))
             ).apply(i, CompanionRoster::new)), null);
+
+    //? if <26.1 {
+    /*@Override
+    public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        return TYPE.write(this, tag, registries);
+    }
+    *///?}
 
     private final Map<UUID, Entry> dogs;
     private final Map<UUID, UUID> selected;
@@ -188,10 +195,9 @@ public final class CompanionRoster extends SavedData {
     }
 
     public void indexStored(ServerPlayer owner, CompoundTag tag, GlobalPos pos) {
-        var id = tag.read("UUID", UUIDUtil.CODEC);
+        var id = CompanionNbt.uuid(tag, "UUID");
         if (id.isEmpty() || dogs.containsKey(id.get()) || !ownedTag(tag, owner.getUUID())) return;
-        String name = TagValueInput.create(ProblemReporter.DISCARDING, owner.registryAccess(), tag)
-                .read("CustomName", ComponentSerialization.CODEC).orElse(FrenchieRegistry.FRENCHIE.get().getDescription()).getString();
+        String name = CompanionNbt.customName(tag, owner.registryAccess()).orElse(FrenchieRegistry.FRENCHIE.get().getDescription()).getString();
         register(id.get(), owner.getUUID(), name, pos, false);
     }
 
@@ -200,7 +206,7 @@ public final class CompanionRoster extends SavedData {
     }
 
     private static boolean ownedTag(CompoundTag tag, UUID owner) {
-        return tag.read("Owner", UUIDUtil.CODEC).filter(owner::equals).isPresent();
+        return CompanionNbt.uuid(tag, "Owner").filter(owner::equals).isPresent();
     }
 
     /** Import older frontpacks, courier trips and waiting stops without creating a second dog. */
@@ -285,7 +291,7 @@ public final class CompanionRoster extends SavedData {
     }
 
     private static void tell(ServerPlayer player, String key, Object... args) {
-        player.sendOverlayMessage(Component.translatable("frenchie.frenchies.whistle." + key, args));
+        CompanionMessages.overlay(player, Component.translatable("frenchie.frenchies.whistle." + key, args));
     }
 
     public static @Nullable FrenchieEntity selectedNearby(ServerPlayer owner, BlockPos pos, int range) {
@@ -327,7 +333,7 @@ public final class CompanionRoster extends SavedData {
         var roster = discover(owner);
         var pack = FrontpackAttachments.packOrNull(owner);
         UUID packedId = pack != null && pack.hasCarriedFrenchie()
-                ? pack.frenchieNBT().read("UUID", UUIDUtil.CODEC).orElse(null) : null;
+                ? CompanionNbt.uuid(pack.frenchieNBT(), "UUID").orElse(null) : null;
         for (var row : roster.dogs.entrySet()) {
             // A packed companion has already rejoined the respawned owner, including its paused job.
             if (row.getKey().equals(packedId)) continue;
@@ -371,7 +377,7 @@ public final class CompanionRoster extends SavedData {
             if (now >= e.due) arrive(owner, id, e, now);
             return;
         }
-        var live = server.overworld().getEntityInAnyDimension(id);
+        var live = CourierTrips.findLoaded(server.overworld(), id);
         if (live instanceof FrenchieEntity dog && ownedBy(dog, e.owner)) {
             if (e.state == State.APPROACHING) {
                 if (dog.isOrderedToSit() || dog.hasCompanionJob() || dog.level() == owner.level() && dog.distanceToSqr(owner) <= 6.25) {
@@ -410,8 +416,8 @@ public final class CompanionRoster extends SavedData {
                 var level = server.getLevel(e.location.dimension());
                 if (level != null) {
                     var chunk = ChunkPos.containing(e.location.pos());
-                    level.getChunkSource().addTicketWithRadius(FrenchieRegistry.COURIER_STOP.get(), chunk, 2);
-                    if (!level.areEntitiesActuallyLoadedAndTicking(chunk) || now < e.due + 100) return;
+                    CourierTrips.holdChunk(level, chunk);
+                    if (!CourierTrips.entitiesReady(level, chunk) || now < e.due + 100) return;
                 }
                 if (owner != null) tell(owner, "unavailable", e.name);
                 e.state = State.ACTIVE;
@@ -427,7 +433,7 @@ public final class CompanionRoster extends SavedData {
     }
 
     private static boolean matches(CompoundTag tag, UUID id, UUID owner) {
-        return tag.read("UUID", UUIDUtil.CODEC).filter(id::equals).isPresent() && ownedTag(tag, owner);
+        return CompanionNbt.uuid(tag, "UUID").filter(id::equals).isPresent() && ownedTag(tag, owner);
     }
 
     private void storeLive(FrenchieEntity dog, Entry entry) {
@@ -438,9 +444,7 @@ public final class CompanionRoster extends SavedData {
         dog.cancelForWhistle(keepMap);
         dog.stopRiding();
         dog.ejectPassengers();
-        var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, dog.registryAccess());
-        dog.saveWithoutId(out);
-        entry.saved = out.buildResult();
+        entry.saved = CompanionNbt.save(dog);
         // The saved leash comes back attached to the owner. Removing its live link must not drop a second lead.
         dog.removeLeash();
         dog.discard();
@@ -482,10 +486,10 @@ public final class CompanionRoster extends SavedData {
             return;
         }
         var level = owner.level();
-        if (level.getEntityInAnyDimension(id) != null) return;
+        if (CourierTrips.findLoaded(level, id) != null) return;
         var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
         if (dog == null) return;
-        dog.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), e.saved));
+        CompanionNbt.load(dog, e.saved);
         dog.cancelForWhistle(e.state == State.CATCHING_UP && e.location.dimension().equals(level.dimension()));
         dog.snapTo(landing, owner.getYRot(), 0);
         dog.setDeltaMovement(Vec3.ZERO);

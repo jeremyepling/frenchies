@@ -43,7 +43,13 @@ final class EscapeDangerGoal extends Goal {
 
     private boolean touchingDanger() {
         // Include the supporting block (magma, campfires) and a cactus touching the dog's flank.
+        //? if >=26.1 {
         for (var pos : BlockPos.betweenClosed(dog.getBoundingBox().inflate(0.03))) {
+        //?} else {
+        /*var bounds = dog.getBoundingBox().inflate(0.03);
+        for (var pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+                BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ))) {
+        *///?}
             if (dog.getType().isBlockDangerous(dog.level().getBlockState(pos))) return true;
         }
         return false;

@@ -1,3 +1,4 @@
+//? if >=26.1 {
 package net.j40climb.frenchies.common.entity.frenchie.frontpack;
 
 import eu.pb4.trinkets.api.TrinketSlotAccess;
@@ -14,3 +15,4 @@ final class TrinketSlots {
                 .map(TrinketSlotAccess::get).orElse(ItemStack.EMPTY);
     }
 }
+//?}

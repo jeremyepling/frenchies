@@ -2,7 +2,7 @@
 # Run Minecraft clients against fresh copies of a closed save. Each scenario has its own copy.
 [CmdletBinding(DefaultParameterSetName = 'Selected')]
 param(
-    [ValidateSet('26.1', '26.3')]
+    [ValidateSet('1.21.1', '26.1', '26.1.2', '26.3')]
     [string]$Target = '26.1',
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
     [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend')]
@@ -22,6 +22,10 @@ if ($All) {
     throw 'Choose a client scenario, e.g. -Scenario delivery, or use -All for the full gameplay suite.'
 }
 $checkout = Split-Path $PSScriptRoot -Parent
+if ($Target -eq '1.21.1') {
+    if ($All) { $Scenario = @($Scenario | Where-Object { $_ -ne 'adventureflight' }) }
+    elseif ('adventureflight' -in $Scenario) { throw 'The Happy Ghast flight scenario requires Minecraft 26.1 or later.' }
+}
 $targetDir = Join-Path $checkout "versions/${Target}-neoforge"
 $project = ":${Target}-neoforge"
 if (!$SourceWorld) {

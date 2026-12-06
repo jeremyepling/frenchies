@@ -183,6 +183,9 @@ final class CompanionSafetyTests {
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {};
         var connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
+        //? if <26.1 {
+        /*GameTestPlayers.configureConnection(connection);
+        *///?}
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         GameTestPlayers.configure(player);
         player.snapTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)), 0, 0);

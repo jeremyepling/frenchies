@@ -14,11 +14,13 @@ public final class FrontpackAccessorySlots {
             var pack = CuriosSlots.find(entity);
             if (!pack.isEmpty()) return pack;
         }
+        //? if >=26.1 {
         if (ModList.get().isLoaded("trinkets_updated")) {
             var pack = TrinketSlots.find(entity);
             if (!pack.isEmpty()) return pack;
         }
-        //? if <26.3 {
+        //?}
+        //? if >=26.1 && <26.3 {
         if (entity instanceof net.minecraft.world.entity.Avatar avatar && ModList.get().isLoaded("baubles")) {
             return BaublesFrontpack.findEquipped(avatar);
         }
@@ -28,7 +30,11 @@ public final class FrontpackAccessorySlots {
 
     private static final class CuriosSlots {
         private static ItemStack find(LivingEntity entity) {
+            //? if >=26.1 {
             var slots = CuriosApi.getCuriosInventoryOrNull(entity);
+            //?} else {
+            /*var slots = CuriosApi.getCuriosInventory(entity).orElse(null);
+            *///?}
             if (slots == null) return ItemStack.EMPTY;
             // The predicate overload sees equips and removals immediately, including in the same tick.
             return slots.findFirstCurio(stack -> stack.is(FrontpackEquipment.PACKS))

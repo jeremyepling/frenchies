@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "net.j40climb.frenchies.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerBlockRemovalMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "client": [
+    "WingedPackLayerMixin"
+  ]
+}

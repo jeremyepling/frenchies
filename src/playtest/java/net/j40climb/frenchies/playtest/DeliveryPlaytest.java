@@ -12,14 +12,18 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+//? if >=26.1 {
 import net.minecraft.client.input.KeyEvent;
+//?}
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
@@ -91,8 +95,8 @@ final class DeliveryPlaytest {
         }
 
         t.server("Rejoin and wait by the bed for the timed courier", p ->
-                p.teleportTo(p.level(), BED.getX() + 0.5, BED.getY(), BED.getZ() + 2.5, Set.of(), 180, 15, true));
-        t.awaitServer("The original dog finishes its saved trip with the parcel", p -> p.level().getEntity(DOG_ID)
+                p.teleportTo(PlaytestLevel.of(p), BED.getX() + 0.5, BED.getY(), BED.getZ() + 2.5, Set.of(), 180, 15, true));
+        t.awaitServer("The original dog finishes its saved trip with the parcel", p -> PlaytestLevel.of(p).getEntity(DOG_ID)
                 instanceof FrenchieEntity dog && dog.isOwnedBy(p) && dog.isDelivering()
                 //? if <26.3 {
                 && dog.position().distanceToSqr(BED.getBottomCenter()) <= 16
@@ -159,7 +163,7 @@ final class DeliveryPlaytest {
     }
 
     private static void prepare(ServerPlayer owner) {
-        var level = owner.level().getServer().overworld();
+        var level = PlaytestLevel.of(owner).getServer().overworld();
         for (var pos : BlockPos.betweenClosed(DISPATCH.offset(-4, -1, -4), BED.offset(4, -1, 4))) {
             level.setBlockAndUpdate(pos, Blocks.SMOOTH_STONE.defaultBlockState());
         }
@@ -183,11 +187,11 @@ final class DeliveryPlaytest {
 
     private static void standBesideDog(ServerPlayer owner) {
         var dog = dog(owner);
-        owner.teleportTo(owner.level(), dog.getX(), START.getY(), dog.getZ() + 1.8, Set.of(), 180, 15, true);
+        owner.teleportTo(PlaytestLevel.of(owner), dog.getX(), START.getY(), dog.getZ() + 1.8, Set.of(), 180, 15, true);
     }
 
     private static FrenchieEntity dog(ServerPlayer owner) {
-        return (FrenchieEntity) owner.level().getEntity(DOG_ID);
+        return (FrenchieEntity) PlaytestLevel.of(owner).getEntity(DOG_ID);
     }
 
     private static boolean hasReturnedParcel(ServerPlayer owner) {

@@ -1,5 +1,8 @@
 package net.j40climb.frenchies.common.entity.frenchie.frontpack;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
+
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
@@ -10,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -18,8 +20,6 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.vehicle.DismountHelper;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -55,7 +55,7 @@ public class FrontpackEvents {
             if (held.isEmpty() || held.is(FrontpackEquipment.PACKS)) {
                 // Keep a failed pickup from toggling Sit or canceling the dog's current job.
                 if (!player.level().isClientSide()) {
-                    player.sendOverlayMessage(Component.translatable("frenchie.frenchies.frontpack.equip_first"));
+                    CompanionMessages.overlay(player, Component.translatable("frenchie.frenchies.frontpack.equip_first"));
                 }
                 return InteractionResult.SUCCESS;
             }
@@ -72,13 +72,8 @@ public class FrontpackEvents {
         }
 
         // Server: serialize Frenchie to NBT and store in attachment
-        TagValueOutput output = TagValueOutput.createWithContext(
-            ProblemReporter.DISCARDING,
-            player.level().registryAccess()
-        );
         CompanionRoster.packing(frenchie);
-        frenchie.saveWithoutId(output);
-        CompoundTag frenchieNBT = output.buildResult();
+        CompoundTag frenchieNBT = CompanionNbt.save(frenchie);
 
         FrontpackData newData = new FrontpackData(
             true,
@@ -87,7 +82,7 @@ public class FrontpackEvents {
         );
 
         FrontpackAttachments.setPack(player, newData);
-        if (frenchie.hasCompanionJob()) player.sendOverlayMessage(Component.translatable("frenchie.frenchies.order.packed"));
+        if (frenchie.hasCompanionJob()) CompanionMessages.overlay(player, Component.translatable("frenchie.frenchies.order.packed"));
 
         // Despawn the entity
         CourierTrips.forget(frenchie);
@@ -110,7 +105,7 @@ public class FrontpackEvents {
         if (data.releasePending() && player.tickCount % 10 != 0) return;
         if (!releaseNearby(player, data) && !data.releasePending()) {
             FrontpackAttachments.setPack(player, data.withReleasePending(true));
-            player.sendOverlayMessage(Component.translatable("frenchie.frenchies.frontpack.wait_for_ground"));
+            CompanionMessages.overlay(player, Component.translatable("frenchie.frenchies.frontpack.wait_for_ground"));
         }
     }
 
@@ -136,12 +131,12 @@ public class FrontpackEvents {
     private static boolean releaseAt(Player player, ServerLevel level, FrontpackData data, Vec3 position) {
         var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.TRIGGERED);
         if (dog == null) return false;
-        dog.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data.frenchieNBT()));
+        CompanionNbt.load(dog, data.frenchieNBT());
         dog.snapTo(position, player.getYRot(), 0);
         if (!level.noCollision(dog, dog.getBoundingBox()) || !level.addFreshEntity(dog)) return false;
 
         FrontpackAttachments.setPack(player, FrontpackData.DEFAULT);
-        if (dog.hasCompanionJob()) player.sendOverlayMessage(Component.translatable("frenchie.frenchies.order.resumed"));
+        if (dog.hasCompanionJob()) CompanionMessages.overlay(player, Component.translatable("frenchie.frenchies.order.resumed"));
         player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0f, 1.0f);
         return true;
     }

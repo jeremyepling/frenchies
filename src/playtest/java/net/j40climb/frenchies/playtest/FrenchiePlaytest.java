@@ -13,9 +13,15 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+//? if >=26.1 {
 import net.minecraft.world.attribute.EnvironmentAttributes;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarker;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 //? if >=26.3 {
 /*import net.minecraft.world.clock.ServerClockManager;
 *///?}
@@ -38,7 +44,7 @@ final class FrenchiePlaytest {
         Playtest.require(phase == 1, "The Frenchie scenario runs in a single session");
         int[] id = new int[1];
         t.server("Spawn a standing Frenchie in the dry Overworld at noon", p -> {
-            ServerLevel level = p.level().getServer().overworld();
+            ServerLevel level = PlaytestLevel.of(p).getServer().overworld();
             setTime(level, ClockTimeMarkers.NOON);
             level.getServer().setWeatherParameters(6000, 0, false, false);
             FrenchiePen.place(level, new BlockPos(-3, 200, -6));
@@ -58,7 +64,7 @@ final class FrenchiePlaytest {
                 mc.level.getEntity(id[0]) instanceof FrenchieEntity dog
                         && mc.getEntityRenderDispatcher().getRenderer(dog) instanceof FrenchieRenderer);
 
-        t.server("Move the Overworld clock to midnight", p -> setTime(p.level(), ClockTimeMarkers.MIDNIGHT));
+        t.server("Move the Overworld clock to midnight", p -> setTime(PlaytestLevel.of(p), ClockTimeMarkers.MIDNIGHT));
         t.awaitServer("Wait for the dry standing dog to fall asleep naturally", p -> {
             FrenchieEntity dog = dog(p, id[0]);
             return bedsAllowSleep(dog) && !dog.isInWater() && !dog.isOrderedToSit() && dog.isFrenchieSleeping();
@@ -69,7 +75,7 @@ final class FrenchiePlaytest {
             return dog.isFrenchieSleeping() && dog.sleepAnimationState.isStarted();
         });
         t.screenshot("frenchie-sleeping");
-        t.server("Move the Overworld clock to noon", p -> setTime(p.level(), ClockTimeMarkers.NOON));
+        t.server("Move the Overworld clock to noon", p -> setTime(PlaytestLevel.of(p), ClockTimeMarkers.NOON));
         t.awaitServer("Wait for the dog to wake in daylight", p -> {
             FrenchieEntity dog = dog(p, id[0]);
             return !bedsAllowSleep(dog) && !dog.isFrenchieSleeping();
@@ -82,9 +88,9 @@ final class FrenchiePlaytest {
         t.screenshot("frenchie-awake");
 
         t.server("Return to midnight and stand beside the tamed dog", p -> {
-            setTime(p.level(), ClockTimeMarkers.MIDNIGHT);
+            setTime(PlaytestLevel.of(p), ClockTimeMarkers.MIDNIGHT);
             FrenchieEntity dog = dog(p, id[0]);
-            p.teleportTo(p.level(), dog.getX(), dog.getY(), dog.getZ() + 1.6, Set.of(), 180, 15, true);
+            p.teleportTo(PlaytestLevel.of(p), dog.getX(), dog.getY(), dog.getZ() + 1.6, Set.of(), 180, 15, true);
         });
         t.awaitClient("Wait for the nearby Frenchie to fall asleep again", mc ->
                 mc.level.getEntity(id[0]) instanceof FrenchieEntity dog && dog.isFrenchieSleeping()
@@ -105,7 +111,7 @@ final class FrenchiePlaytest {
         });
         t.server("Place the dog in water at the same time of night", p -> {
             FrenchieEntity dog = dog(p, id[0]);
-            p.level().setBlockAndUpdate(dog.blockPosition(), Blocks.WATER.defaultBlockState());
+            PlaytestLevel.of(p).setBlockAndUpdate(dog.blockPosition(), Blocks.WATER.defaultBlockState());
         });
         t.awaitServer("Verify water wakes the dog while beds still allow sleep", p -> {
             FrenchieEntity dog = dog(p, id[0]);
@@ -120,7 +126,7 @@ final class FrenchiePlaytest {
     private static void testBedtime(Playtest t, int[] id) {
         BlockPos bed = new BlockPos(0, 220, 0);
         t.server("Place an ordinary bed and clear floor beside it at midnight", p -> {
-            var level = p.level();
+            var level = PlaytestLevel.of(p);
             for (var pos : BlockPos.betweenClosed(bed.offset(-3, -1, -3), bed.offset(8, -1, 3))) {
                 level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
             }
@@ -136,7 +142,7 @@ final class FrenchiePlaytest {
                         && dog.blockPosition().equals(bed.east(6)));
         t.client("Order the dog to sit several blocks from the pillow", mc -> toggleSit(mc, id[0]));
         t.awaitServer("Confirm sit before using the bed", p -> dog(p, id[0]).isOrderedToSit());
-        t.server("Stand within reach of the bed", p -> p.teleportTo(p.level(), -1.5, 220, 0.5, Set.of(), -90, 20, true));
+        t.server("Stand within reach of the bed", p -> p.teleportTo(PlaytestLevel.of(p), -1.5, 220, 0.5, Set.of(), -90, 20, true));
         useBed(t, bed);
         t.awaitClient("See the seated dog reach the pillow and settle", mc ->
                 mc.screen instanceof InBedChatScreen && mc.level.getEntity(id[0]) instanceof FrenchieEntity dog
@@ -170,13 +176,14 @@ final class FrenchiePlaytest {
     }
 
     private static FrenchieEntity dog(ServerPlayer p, int id) {
-        return (FrenchieEntity) p.level().getEntity(id);
+        return (FrenchieEntity) PlaytestLevel.of(p).getEntity(id);
     }
 
     private static boolean bedsAllowSleep(FrenchieEntity dog) {
         return dog.level().environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, dog.blockPosition()).canSleep(dog.level());
     }
 
+    //? if >=26.1 {
     private static void setTime(ServerLevel level, ResourceKey<ClockTimeMarker> marker) {
         var clock = level.dimensionType().defaultClock().orElseThrow();
         //? if <26.3 {
@@ -186,6 +193,11 @@ final class FrenchiePlaytest {
         Playtest.require(result != ServerClockManager.MoveResult.NO_TIME_MARKER_FOUND, "Overworld lacks time marker " + marker);
         *///?}
     }
+    //?} else {
+    /*private static void setTime(ServerLevel level, long ticks) {
+        level.setDayTime(ticks);
+    }
+    *///?}
 
     private static void toggleSit(Minecraft mc, int id) {
         FrenchieEntity dog = (FrenchieEntity) mc.level.getEntity(id);

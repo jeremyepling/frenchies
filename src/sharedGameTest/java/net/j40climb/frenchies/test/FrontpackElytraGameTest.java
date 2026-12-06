@@ -89,7 +89,11 @@ final class FrontpackElytraGameTest {
                     "A winged pack cannot consume another elytra");
             grid.get(1).set(new ItemStack(Items.RED_DYE));
             var expected = wings.copy();
+            //? if >=26.1 {
             expected.set(DataComponents.DYED_COLOR, DyedItemColor.applyDyes(dye, List.of(DyeColor.RED)));
+            //?} else {
+            /*expected.set(DataComponents.DYED_COLOR, DyedItemColor.applyDyes(expected, List.of((net.minecraft.world.item.DyeItem) Items.RED_DYE)).get(DataComponents.DYED_COLOR));
+            *///?}
             var redyed = menu.getResultSlot().safeTake(1, 1, player);
             h.assertTrue(ItemStack.matches(expected, redyed) && grid.stream().noneMatch(slot -> slot.hasItem()),
                     "Re-dyeing must consume one dye and keep the winged carrier's other components");

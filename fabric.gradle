@@ -1,17 +1,28 @@
 plugins {
     id 'java-library'
-    id 'net.fabricmc.fabric-loom' version '1.16.3'
+    id 'net.fabricmc.fabric-loom' version '1.16.3' apply false
 }
+
+apply plugin: minecraft_version == '1.21.1' ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
 
 ext.loader = 'fabric'
 apply from: rootProject.file('gradle/shared.gradle')
 
 base.archivesName = "${mod_id}-${minecraft_version}-fabric"
+if (minecraft_version == '1.21.1') {
+    repositories { maven { url = 'https://maven.ladysnake.org/releases'; content { includeGroup 'org.ladysnake.cardinal-components-api' } } }
+}
 def fabricLoaderVersion = findProperty('fabric_loader_version') ?: '0.19.5'
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
-    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    def fabricDependency = minecraft_version == '1.21.1' ? 'modImplementation' : 'implementation'
+    if (minecraft_version == '1.21.1') {
+        mappings loom.officialMojangMappings()
+        modCompileOnly "maven.modrinth:trinkets:JagCscwi"
+        modCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.0"
+    }
+    add fabricDependency, "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
+    add fabricDependency, "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
 }
 
 def gameTests = sourceSets.create('gametest') {
@@ -19,10 +30,20 @@ def gameTests = sourceSets.create('gametest') {
     compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
     runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
 }
+tasks.named('processGametestResources') {
+    if (minecraft_version == '1.21.1') {
+        def legacyWidener = file('target/gametest/frenchies-gametest.accesswidener')
+        inputs.file(legacyWidener)
+        doLast {
+            java.nio.file.Files.copy(legacyWidener.toPath(),
+                    destinationDir.toPath().resolve(legacyWidener.name), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
 tasks.named('check') { dependsOn tasks.named('gametestClasses') }
 
 loom {
-    accessWidenerPath = rootProject.file('src/gametest/resources/frenchies-gametest.accesswidener')
+    accessWidenerPath = minecraft_version == '1.21.1' ? file('target/gametest/frenchies-gametest.accesswidener') : rootProject.file('src/gametest/resources/frenchies-gametest.accesswidener')
     mods {
         frenchies { sourceSet sourceSets.main }
         frenchies_gametest { sourceSet gameTests }
@@ -35,6 +56,8 @@ loom {
             source gameTests
             runDir 'run/gameTestServer'
             vmArg '-Dfabric-api.gametest'
+            def selector = providers.gradleProperty('gameTestFilter').orNull
+            if (project.minecraft_version == '1.21.1' && selector != null) vmArg "-Dfrenchies.gameTestFilter=${selector}"
             vmArg "-Dfabric-api.gametest.report-file=${file('build/test-results/gametest.xml')}"
         }
     }
@@ -44,7 +67,7 @@ processResources {
     def metadata = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
                     mod_description: mod_description, mod_authors: mod_authors, mod_license: mod_license,
                     minecraft_version_range: minecraft_version_range, fabric_loader_version: fabricLoaderVersion,
-                    fabric_api_version: fabric_api_version]
+                    fabric_api_version: fabric_api_version, java_version: java.toolchain.languageVersion.get().asInt()]
     inputs.properties metadata
     filesMatching('fabric.mod.json') { expand metadata }
 }

@@ -10,7 +10,9 @@ import net.neoforged.neoforge.network.registration.NetworkRegistry;
 //?} else {
 /*import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.world.InteractionResult;
+//? if >=26.1 {
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+//?}
 import net.minecraft.world.phys.EntityHitResult;
 *///?}
 
@@ -21,10 +23,16 @@ public final class GameTestPlayers {
         return player;
     }
 
+    static void configureConnection(net.minecraft.network.Connection connection) {
+        //? if neoforge {
+        NetworkRegistry.configureMockConnection(connection);
+        //?}
+    }
+
     public static void configure(ServerPlayer player) {
         //? if neoforge {
-        NetworkRegistry.configureMockConnection(player.connection.getConnection());
-        //?} else {
+        configureConnection(player.connection.getConnection());
+        //?} else if >=26.1 {
         /*player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
         *///?}
     }

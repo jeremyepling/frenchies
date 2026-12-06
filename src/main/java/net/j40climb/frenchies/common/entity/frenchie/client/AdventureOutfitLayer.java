@@ -34,9 +34,17 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
         super(parent);
     }
 
+    //? if >=26.1 {
     @Override
     public void submit(PoseStack poses, SubmitNodeCollector collector, int light, FrenchieRenderState state,
                        float yaw, float pitch) {
+    //?} else {
+    /*@Override public void render(PoseStack poses, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
+                                 net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity entity, float walk, float speed,
+                                 float partialTick, float age, float yaw, float pitch) {
+        var state = getParentModel().state;
+        var collector = new net.j40climb.frenchies.compat.client.ModelBuffers(buffers);
+    *///?}
         if (state.isInvisible || state.outfit == AdventureOutfit.NONE && state.explorerOutfit == ExplorerOutfit.NONE) return;
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
         var solid = collector.order(2);

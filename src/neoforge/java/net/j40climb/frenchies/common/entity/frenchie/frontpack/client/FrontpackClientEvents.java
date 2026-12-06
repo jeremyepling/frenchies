@@ -1,3 +1,4 @@
+//? if >=26.1 {
 package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 
 import com.google.common.reflect.TypeToken;
@@ -89,3 +90,4 @@ public class FrontpackClientEvents {
         FrontpackAppearance.drawLabel(event.getRenderState(), event.getPoseStack(), event.getSubmitNodeCollector(), camera);
     }
 }
+//?}

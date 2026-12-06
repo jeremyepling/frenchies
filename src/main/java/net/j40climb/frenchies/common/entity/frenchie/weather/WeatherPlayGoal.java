@@ -52,12 +52,22 @@ public final class WeatherPlayGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
     }
 
+    public static Precipitation precipitationAt(net.minecraft.world.level.Level level, BlockPos pos) {
+        //? if >=26.1 {
+        return level.precipitationAt(pos);
+        //?} else {
+        /*if (!level.isRaining() || !level.canSeeSky(pos)
+                || level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) > pos.getY()) return Precipitation.NONE;
+        return level.getBiome(pos).value().getPrecipitationAt(pos);
+        *///?}
+    }
+
     public void observeWeather() {
         if ((dog.tickCount + dog.getId()) % WeatherExposure.SAMPLE_TICKS == 0) {
             long now = dog.level().getGameTime();
             boolean enabled = CompanionSettings.weatherReactions();
             Precipitation precipitation = enabled && !dog.isInWater()
-                    ? dog.level().precipitationAt(BlockPos.containing(dog.getEyePosition())) : Precipitation.NONE;
+                    ? precipitationAt(dog.level(), BlockPos.containing(dog.getEyePosition())) : Precipitation.NONE;
             if (precipitation == Precipitation.SNOW && !CompanionSettings.snowAccumulation()) {
                 precipitation = Precipitation.NONE;
             }

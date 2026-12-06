@@ -24,7 +24,9 @@ import net.minecraft.world.entity.EntityType;
 /*import net.minecraft.world.entity.EntityTypes;
 *///?}
 import net.minecraft.world.entity.Marker;
+//? if >=26.1 {
 import net.minecraft.world.entity.player.Input;
+//?}
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -61,7 +63,11 @@ public final class TravelGestureClient {
 
     @SubscribeEvent
     public static void input(MovementInputUpdateEvent event) {
+        //? if >=26.1 {
         if (step == Step.PICKUP) event.getInput().keyPresses = new Input(false, false, false, false, false, true, false);
+        //?} else {
+        /*if (step == Step.PICKUP) event.getInput().shiftKeyDown = true;
+        *///?}
     }
 
     @SubscribeEvent

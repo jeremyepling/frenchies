@@ -14,12 +14,22 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
+//? if >=26.1 {
 import net.minecraft.world.item.crafting.NormalCraftingRecipe;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.item.crafting.PlacementInfo;
+//?}
 import net.minecraft.world.item.crafting.RecipeSerializer;
+//? if >=26.1 {
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.item.crafting.display.ShapelessCraftingRecipeDisplay;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.item.crafting.display.SlotDisplay;
+//?}
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
@@ -28,6 +38,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+//? if >=26.1 {
 public final class FrontpackElytraRecipe extends NormalCraftingRecipe {
     private static final FrontpackElytraRecipe INSTANCE = new FrontpackElytraRecipe();
     public static final RecipeSerializer<FrontpackElytraRecipe> SERIALIZER =
@@ -41,6 +52,20 @@ public final class FrontpackElytraRecipe extends NormalCraftingRecipe {
     private FrontpackElytraRecipe() {
         super(new CommonInfo(true), new CraftingBookInfo(CraftingBookCategory.EQUIPMENT, ""));
     }
+//?} else {
+/*public final class FrontpackElytraRecipe implements net.minecraft.world.item.crafting.CraftingRecipe {
+    public static final RecipeSerializer<FrontpackElytraRecipe> SERIALIZER =
+            new net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer<>(category -> new FrontpackElytraRecipe());
+    private static final Set<DataComponentType<?>> PACK_APPEARANCE = Set.of(DataComponents.DYED_COLOR, DataComponents.ITEM_NAME);
+    @Override public CraftingBookCategory category() { return CraftingBookCategory.EQUIPMENT; }
+    @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 2; }
+    @Override public ItemStack getResultItem(net.minecraft.core.HolderLookup.Provider registries) {
+        return new ItemStack(FrenchieRegistry.WINGED_FRONT_PACK.get());
+    }
+    @Override public net.minecraft.core.NonNullList<Ingredient> getIngredients() {
+        return net.minecraft.core.NonNullList.of(Ingredient.EMPTY, Ingredient.of(FrenchieRegistry.FRONT_PACK.get()), Ingredient.of(Items.ELYTRA));
+    }
+*///?}
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
@@ -54,8 +79,13 @@ public final class FrontpackElytraRecipe extends NormalCraftingRecipe {
         ItemStack pack = ItemStack.EMPTY;
         ItemStack wings = ItemStack.EMPTY;
         for (var stack : input.items()) {
+            //? if >=26.1 {
             if (stack.is(FrenchieRegistry.FRONT_PACK.get()) && !stack.has(DataComponents.GLIDER)) pack = stack;
             if (stack.is(Items.ELYTRA) && stack.has(DataComponents.GLIDER)) wings = stack;
+            //?} else {
+            /*if (stack.is(FrenchieRegistry.FRONT_PACK.get())) pack = stack;
+            if (stack.is(Items.ELYTRA)) wings = stack;
+            *///?}
         }
         if (pack.isEmpty() || wings.isEmpty()) return null;
         var lines = new ArrayList<>(pack.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
@@ -66,7 +96,11 @@ public final class FrontpackElytraRecipe extends NormalCraftingRecipe {
     }
 
     @Override
+    //? if >=26.1 {
     public ItemStack assemble(CraftingInput input) {
+    //?} else {
+    /*public ItemStack assemble(CraftingInput input, net.minecraft.core.HolderLookup.Provider registries) {
+    *///?}
         var ingredients = ingredients(input);
         if (ingredients == null) return ItemStack.EMPTY;
         ItemStack pack = ingredients.pack();
@@ -75,7 +109,12 @@ public final class FrontpackElytraRecipe extends NormalCraftingRecipe {
         result.applyComponents(wings.getComponentsPatch().forget(PACK_APPEARANCE::contains));
         result.applyComponents(pack.getComponentsPatch());
         result.set(DataComponents.MAX_STACK_SIZE, 1);
+        //? if >=26.1 {
         for (var type : FLIGHT_COMPONENTS) result.copyFrom(type, wings);
+        //?} else {
+        /*result.set(DataComponents.MAX_DAMAGE, wings.getMaxDamage());
+        result.setDamageValue(wings.getDamageValue());
+        *///?}
         if (!ingredients.lore().isEmpty()) result.set(DataComponents.LORE, new ItemLore(ingredients.lore()));
         mergeAttributes(result, pack, wings);
 
@@ -102,9 +141,15 @@ public final class FrontpackElytraRecipe extends NormalCraftingRecipe {
                 merged.add(wing);
             }
         }
+        //? if >=26.1 {
         if (!merged.isEmpty()) result.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(List.copyOf(merged)));
+        //?} else {
+        /*if (!merged.isEmpty()) result.set(DataComponents.ATTRIBUTE_MODIFIERS, new ItemAttributeModifiers(List.copyOf(merged),
+                pack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).showInTooltip()));
+        *///?}
     }
 
+    //? if >=26.1 {
     @Override
     protected PlacementInfo createPlacementInfo() {
         return PlacementInfo.create(List.of(Ingredient.of(FrenchieRegistry.FRONT_PACK.get()), Ingredient.of(Items.ELYTRA)));
@@ -116,6 +161,7 @@ public final class FrontpackElytraRecipe extends NormalCraftingRecipe {
                 List.of(new SlotDisplay.ItemSlotDisplay(FrenchieRegistry.FRONT_PACK.get()), new SlotDisplay.ItemSlotDisplay(Items.ELYTRA)),
                 new SlotDisplay.ItemSlotDisplay(FrenchieRegistry.WINGED_FRONT_PACK.get()), new SlotDisplay.ItemSlotDisplay(Items.CRAFTING_TABLE)));
     }
+    //?}
 
     @Override
     public RecipeSerializer<FrontpackElytraRecipe> getSerializer() {

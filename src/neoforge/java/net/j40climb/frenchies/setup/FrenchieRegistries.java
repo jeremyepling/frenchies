@@ -35,8 +35,10 @@ class FrenchieRegistries {
 
     static final DeferredRegister<MobEffect> MOB_EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, Frenchies.MOD_ID);
 
+    //? if >=26.1 {
     static final DeferredRegister<TicketType> TICKET_TYPES =
             DeferredRegister.create(Registries.TICKET_TYPE, Frenchies.MOD_ID);
+    //?}
 
     static final DeferredRegister<AttachmentType<?>> ATTACHMENT_TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Frenchies.MOD_ID);
 
@@ -50,7 +52,11 @@ class FrenchieRegistries {
     public static final Supplier<AttachmentType<FrontpackData>> FRENCH_FRONTPACK_DATA =
             ATTACHMENT_TYPES.register("french_frontpack_data", () ->
                     AttachmentType.builder(() -> FrontpackData.DEFAULT)
+                            //? if >=26.1 {
                             .serialize(FrontpackData.CODEC.fieldOf("french_frontpack_data"))
+                            //?} else {
+                            /*.serialize(FrontpackData.CODEC)
+                            *///?}
                             .sync(FrontpackData.STREAM_CODEC)
                             .copyOnDeath()
                             .build());
@@ -62,7 +68,9 @@ class FrenchieRegistries {
         RECIPE_SERIALIZERS.register(bus);
         ENTITY_TYPES.register(bus);
         MOB_EFFECTS.register(bus);
+        //? if >=26.1 {
         TICKET_TYPES.register(bus);
+        //?}
         ATTACHMENT_TYPES.register(bus);
     }
 }

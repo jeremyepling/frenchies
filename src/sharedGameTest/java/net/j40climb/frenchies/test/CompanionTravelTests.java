@@ -23,8 +23,12 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueOutput;
+//?}
 import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
@@ -60,13 +64,25 @@ final class CompanionTravelTests {
 
     static FrenchieEntity reload(GameTestHelper h, FrenchieEntity original) {
         var level = h.getLevel();
+        //? if >=26.1 {
         var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        //?} else {
+        /*var output = new net.j40climb.frenchies.compat.ValueOutput(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+        *///?}
+        //? if >=26.1 {
         original.saveWithoutId(output);
+        //?} else {
+        /*original.saveWithoutId(output.tag());
+        *///?}
         var saved = output.buildResult();
         var restored = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
         h.assertTrue(restored != null, "Could not reconstruct Frenchie");
         original.discard();
+        //? if >=26.1 {
         restored.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+        //?} else {
+        /*restored.load(saved);
+        *///?}
         h.assertTrue(level.addFreshEntity(restored) && restored.getUUID().equals(original.getUUID()),
                 "Entity reload did not restore the same Frenchie");
         return restored;

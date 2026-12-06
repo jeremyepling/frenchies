@@ -18,7 +18,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
@@ -50,7 +52,7 @@ public final class RestPosePlaytest {
     static void steps(Playtest t) {
         int[] dogId = new int[1];
         t.server("Prepare one stationary Frenchie and a lit platform in the disposable Overworld", owner -> {
-            var level = owner.level().getServer().overworld();
+            var level = PlaytestLevel.of(owner).getServer().overworld();
             level.getServer().setDifficulty(Difficulty.NORMAL, true);
             time(level, false);
             level.getServer().setWeatherParameters(6000, 0, false, false);
@@ -77,7 +79,7 @@ public final class RestPosePlaytest {
             dogId[0] = dog.getId();
         });
         t.awaitServer("Let the Frenchie land normally before fixing its position for photographs", player -> {
-            var dog = (FrenchieEntity) player.level().getEntity(dogId[0]);
+            var dog = (FrenchieEntity) PlaytestLevel.of(player).getEntity(dogId[0]);
             if (dog == null || !dog.onGround()) return false;
             dog.setNoAi(true);
             dog.setDeltaMovement(Vec3.ZERO);
@@ -104,7 +106,7 @@ public final class RestPosePlaytest {
         t.screenshot("observer-standing-ear-twitch");
         sleeping(t, dogId, false);
         sleeping(t, dogId, true);
-        t.server("Bring daylight back to the sleeping dog", owner -> time(owner.level(), false));
+        t.server("Bring daylight back to the sleeping dog", owner -> time(PlaytestLevel.of(owner), false));
         t.awaitClient("Wake upright from side sleeping", mc -> {
             var dog = (FrenchieEntity) mc.level.getEntity(dogId[0]);
             return !dog.isFrenchieSleeping() && dog.getSleepTime() >= 25 && Math.abs(pose(mc, dogId[0]).roll()) < 0.1F;
@@ -123,9 +125,9 @@ public final class RestPosePlaytest {
     private static void sleeping(Playtest t, int[] dogId, boolean side) {
         String label = side ? "side" : "original";
         t.awaitServer("Let the dog choose its " + label + " pose on a natural sleep episode", owner -> {
-            var dog = (FrenchieEntity) owner.level().getEntity(dogId[0]);
+            var dog = (FrenchieEntity) PlaytestLevel.of(owner).getEntity(dogId[0]);
             if (dog.isFrenchieSleeping() && dog.usesSideSleepPose() == side) return true;
-            time(owner.level(), !dog.isFrenchieSleeping());
+            time(PlaytestLevel.of(owner), !dog.isFrenchieSleeping());
             return false;
         });
         t.awaitClient("Hold the synchronized " + label + " pose through an entire sleep loop", mc -> {
@@ -203,7 +205,7 @@ public final class RestPosePlaytest {
         camera(t, wearer.add(0.35, 1.30, -1.32), wearer.add(0, 1.23, -0.20));
         t.client("See the awake passenger with open eyes", mc -> Playtest.require(!packHead(mc).getChild("eyelids").visible, "Awake eyes covered"));
         t.screenshot("observer-packed-day");
-        t.server("Move the quiet wearer's Overworld clock to midnight", p -> time(p.level(), true));
+        t.server("Move the quiet wearer's Overworld clock to midnight", p -> time(PlaytestLevel.of(p), true));
         t.awaitClient("See the packed Frenchie fully doze at night", mc -> FrontpackDoze.amount(mc.player, 0) >= 0.99F);
         t.client("Check the lowered head, closed eyes and tucked tongue on the carried model", mc -> {
             var head = packHead(mc);
@@ -215,9 +217,9 @@ public final class RestPosePlaytest {
         int[] creeperId = new int[1];
         t.server("Introduce a visible creeper while the packed Frenchie dozes", p -> {
             //? if <26.3 {
-            var creeper = EntityType.CREEPER.spawn(p.level(), p.blockPosition().east(4), EntitySpawnReason.COMMAND);
+            var creeper = EntityType.CREEPER.spawn(PlaytestLevel.of(p), p.blockPosition().east(4), EntitySpawnReason.COMMAND);
             //?} else {
-            /*var creeper = EntityTypes.CREEPER.spawn(p.level(), p.blockPosition().east(4), EntitySpawnReason.COMMAND);
+            /*var creeper = EntityTypes.CREEPER.spawn(PlaytestLevel.of(p), p.blockPosition().east(4), EntitySpawnReason.COMMAND);
             *///?}
             Playtest.require(creeper != null, "Missing creeper");
             creeper.setNoAi(true);
@@ -228,9 +230,9 @@ public final class RestPosePlaytest {
             return warning != null && warning.visible(mc.level.getGameTime()) && FrontpackDoze.amount(mc.player, 0) == 0;
         });
         t.screenshot("observer-packed-night-alert");
-        t.server("Remove the creeper", p -> p.level().getEntity(creeperId[0]).discard());
+        t.server("Remove the creeper", p -> PlaytestLevel.of(p).getEntity(creeperId[0]).discard());
         t.awaitClient("Doze again after the warning subsides", mc -> FrontpackDoze.amount(mc.player, 0) >= 0.99F);
-        t.server("Bring daylight to the dozing passenger", p -> time(p.level(), false));
+        t.server("Bring daylight to the dozing passenger", p -> time(PlaytestLevel.of(p), false));
         t.awaitClient("Wake the still-packed dog at dawn", mc -> FrontpackAttachments.pack(mc.player).hasCarriedFrenchie()
                 && FrontpackDoze.amount(mc.player, 0) == 0);
         t.client("See the passenger reopen its eyes", mc -> Playtest.require(!packHead(mc).getChild("eyelids").visible, "Daylight passenger still has closed eyes"));

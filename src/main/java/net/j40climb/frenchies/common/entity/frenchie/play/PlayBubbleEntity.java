@@ -13,7 +13,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+//? if >=26.1 {
 import net.minecraft.world.entity.InterpolationHandler;
+//?}
 //? if >=26.3 {
 /*import net.minecraft.world.entity.LinearInterpolationHandler;
 *///?}
@@ -26,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 public final class PlayBubbleEntity extends Entity {
     private static final EntityDataAccessor<Integer> NOSE_DOG =
             SynchedEntityData.defineId(PlayBubbleEntity.class, EntityDataSerializers.INT);
-    //? if <26.3 {
+    //? if >=26.1 && <26.3 {
     private final InterpolationHandler interpolation = new InterpolationHandler(this, 2);
     //?}
     private final long expiresAt;
@@ -77,7 +79,7 @@ public final class PlayBubbleEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        //? if <26.3 {
+        //? if >=26.1 && <26.3 {
         if (level().isClientSide()) {
             interpolation.interpolate();
             return;
@@ -115,15 +117,27 @@ public final class PlayBubbleEntity extends Entity {
         discard();
     }
 
-    //? if <26.3 {
+    //? if >=26.1 && <26.3 {
     @Override public InterpolationHandler getInterpolation() { return interpolation; }
-    //?} else {
+    //?} else if >=26.3 {
     /*@Override
     protected InterpolationHandler createInterpolationHandler() {
         return LinearInterpolationHandler.create(this, 2);
     }
     *///?}
+    //? if >=26.1 {
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) { return false; }
+    //?} else {
+    /*@Override public boolean hurt(DamageSource source, float damage) { return false; }
+    *///?}
+    //? if >=26.1 {
     @Override protected void readAdditionalSaveData(ValueInput input) {}
+    //?} else {
+    /*@Override protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {}
+    *///?}
+    //? if >=26.1 {
     @Override protected void addAdditionalSaveData(ValueOutput output) {}
+    //?} else {
+    /*@Override protected void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {}
+    *///?}
 }

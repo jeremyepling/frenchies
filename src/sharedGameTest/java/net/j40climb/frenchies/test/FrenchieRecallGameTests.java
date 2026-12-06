@@ -35,8 +35,12 @@ final class FrenchieRecallGameTests {
 
         var bed = ChunkPos.containing(dog.blockPosition().west(640)).getMiddleBlockPosition(dog.getBlockY() + 12);
         FrenchieDeliveryGameTests.prepareRemoteBed(h, bed);
+        //? if >=26.1 {
         owner.setRespawnPosition(new ServerPlayer.RespawnConfig(
                 LevelData.RespawnData.of(level.dimension(), bed, 0, 0), false), false);
+        //?} else {
+        /*owner.setRespawnPosition(level.dimension(), bed, 0, false, false);
+        *///?}
         command(owner, "home");
         h.assertTrue(dog.isGoingHome() && !dog.isDelivering(), "Send home required a parcel");
         h.startSequence()
@@ -78,8 +82,12 @@ final class FrenchieRecallGameTests {
             var state = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST);
             level.setBlock(bed.west(), state.setValue(BedBlock.PART, BedPart.FOOT), Block.UPDATE_CLIENTS);
             level.setBlock(bed, state.setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_CLIENTS);
+            //? if >=26.1 {
             owner.setRespawnPosition(new ServerPlayer.RespawnConfig(
                     LevelData.RespawnData.of(level.dimension(), bed, 0, 0), false), false);
+            //?} else {
+            /*owner.setRespawnPosition(level.dimension(), bed, 0, false, false);
+            *///?}
             owner.snapTo(dog.position().add(1, 0, -1), 0, 0);
             owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             owner.setShiftKeyDown(true);

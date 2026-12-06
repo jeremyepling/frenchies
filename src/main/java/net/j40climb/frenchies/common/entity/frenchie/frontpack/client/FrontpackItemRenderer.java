@@ -1,3 +1,4 @@
+//? if >=26.1 {
 package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -58,3 +59,4 @@ record FrontpackItemRenderer(ModelPart carrier) implements SpecialModelRenderer<
         }
     }
 }
+//?}

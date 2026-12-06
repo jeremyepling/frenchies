@@ -9,7 +9,9 @@ import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.commands.FillBiomeCommand;
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
@@ -23,7 +25,7 @@ final class WeatherCoatPlaytest {
     static void steps(Playtest t) {
         int[] id = {0};
         t.server("Prepare a fenced snowy-plains platform in the disposable Overworld", player -> {
-            var level = player.level().getServer().overworld();
+            var level = PlaytestLevel.of(player).getServer().overworld();
             level.getChunk(0, 0);
             var biome = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.SNOWY_PLAINS);
             FillBiomeCommand.fill(level, new BlockPos(0, 288, 0), new BlockPos(15, 319, 15), biome);
@@ -42,9 +44,9 @@ final class WeatherCoatPlaytest {
             player.teleportTo(level, 7.2, 300.35, 7.4, Set.of(), -50, 42, true);
             player.getInventory().clearContent();
         });
-        t.awaitServer("Wait for active snowy weather before comparing the coat", player -> player.level().isRaining());
+        t.awaitServer("Wait for active snowy weather before comparing the coat", player -> PlaytestLevel.of(player).isRaining());
         t.server("Seat a newly spawned dry-coated Frenchie in the snowfall", player -> {
-            var dog = FrenchieRegistry.FRENCHIE.get().spawn(player.level(), CENTER, EntitySpawnReason.COMMAND);
+            var dog = FrenchieRegistry.FRENCHIE.get().spawn(PlaytestLevel.of(player), CENTER, EntitySpawnReason.COMMAND);
             Playtest.require(dog != null && dog.snowLayer() == 0, "Fresh Frenchie did not have a bare coat");
             dog.tame(player);
             dog.sitDown();
@@ -69,7 +71,7 @@ final class WeatherCoatPlaytest {
         });
         t.screenshot("owner-three-quarter-coat-full");
         t.server("Release the sit order and let the dog shake naturally", player ->
-                ((FrenchieEntity) player.level().getEntity(id[0])).standUp());
+                ((FrenchieEntity) PlaytestLevel.of(player).getEntity(id[0])).standUp());
         t.awaitClient("Frame the full-body shake while it is moving", mc -> {
             var dog = frame(mc, id[0]);
             return dog != null && dog.weatherStage() == PlayStages.Weather.SHAKE && dog.weatherAge(0) >= 2;

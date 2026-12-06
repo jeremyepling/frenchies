@@ -1,3 +1,4 @@
+//? if >=26.1 {
 package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 
 import net.minecraft.util.context.ContextKey;
@@ -18,3 +19,4 @@ final class FrontpackRenderData {
         state.setRenderData(KEY, appearance);
     }
 }
+//?}

@@ -8,14 +8,22 @@ import net.j40climb.frenchies.Frenchies;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+//? if >=26.1 {
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+//?}
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//? if >=26.1 {
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+//?}
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 
+//? if >=26.1 {
 public final class PlayBubbleRenderer extends EntityRenderer<PlayBubbleEntity, EntityRenderState> {
+//?} else {
+/*public final class PlayBubbleRenderer extends EntityRenderer<PlayBubbleEntity> {
+*///?}
     //? if <26.3 {
     private static final RenderType FILM = RenderTypes.entityTranslucentCullItemTarget(
     //?} else {
@@ -27,6 +35,7 @@ public final class PlayBubbleRenderer extends EntityRenderer<PlayBubbleEntity, E
         super(context);
     }
 
+    //? if >=26.1 {
     @Override
     public EntityRenderState createRenderState() {
         return new EntityRenderState();
@@ -53,6 +62,20 @@ public final class PlayBubbleRenderer extends EntityRenderer<PlayBubbleEntity, E
         poses.popPose();
         super.submit(state, poses, nodes, camera);
     }
+    //?} else {
+    /*@Override public Identifier getTextureLocation(PlayBubbleEntity entity) {
+        return Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "textures/entity/play_bubble.png");
+    }
+    @Override public void render(PlayBubbleEntity bubble, float yaw, float partialTick, PoseStack poses, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        if (bubble.isInvisible() || bubble.noseDogId() != -1) return;
+        poses.pushPose();
+        poses.translate(0, 0.09, 0);
+        poses.mulPose(entityRenderDispatcher.cameraOrientation());
+        submitFilm(poses, new net.j40climb.frenchies.compat.client.ModelBuffers(buffers), light, 0.11F);
+        poses.popPose();
+        super.render(bubble, yaw, partialTick, poses, buffers, light);
+    }
+    *///?}
 
     static void submitFilm(PoseStack poses, SubmitNodeCollector nodes, int light, float radius) {
         nodes.submitCustomGeometry(poses, FILM, (pose, vertices) -> {

@@ -27,7 +27,7 @@ import java.util.UUID;
 final class FrontpackFlightPlaytest {
     static void steps(Playtest t, UUID dogId) {
         t.server("Craft the stowed red pack with an elytra and wear it", p -> {
-            var menu = new CraftingMenu(1, p.getInventory(), ContainerLevelAccess.create(p.level(), p.blockPosition()));
+            var menu = new CraftingMenu(1, p.getInventory(), ContainerLevelAccess.create(PlaytestLevel.of(p), p.blockPosition()));
             var grid = menu.getInputGridSlots();
             grid.get(0).set(p.getInventory().removeItemNoUpdate(3));
             grid.get(1).set(new ItemStack(Items.ELYTRA));
@@ -51,7 +51,7 @@ final class FrontpackFlightPlaytest {
         t.awaitClient("See the brindle head, dyed pouch and both elytra wings", mc ->
                 visible(mc.gameDirectory.toPath().resolve("screenshots")));
         t.server("Move the carrier above the pen for a survival glide", p ->
-                p.teleportTo(p.level(), p.getX(), 285, p.getZ(), Set.of(), 180, 0, true));
+                p.teleportTo(PlaytestLevel.of(p), p.getX(), 285, p.getZ(), Set.of(), 180, 0, true));
         t.awaitClient("Wait until the carrier is falling", mc -> mc.player.getY() > 250 && !mc.player.onGround()
                 && mc.player.getDeltaMovement().y < -0.05);
         t.client("Press jump in midair to open the wings", mc -> {
@@ -86,9 +86,9 @@ final class FrontpackFlightPlaytest {
         t.awaitServer("Glide in survival while carrying the original Frenchie in the chest pack", p ->
                 p.isFallFlying() && !p.getAbilities().flying && p.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.WINGED_FRONT_PACK.get())
                         && p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).frenchieNBT().read("UUID", UUIDUtil.CODEC).filter(dogId::equals).isPresent()
-                        && p.level().getEntity(dogId) == null);
+                        && PlaytestLevel.of(p).getEntity(dogId) == null);
         t.server("Bring the gliding carrier down onto the starting pen", p ->
-                p.teleportTo(p.level(), 0.5, 201.05, 2.5, Set.of(), 180, 0, true));
+                p.teleportTo(PlaytestLevel.of(p), 0.5, 201.05, 2.5, Set.of(), 180, 0, true));
         t.awaitClient("Land with the same Frenchie still in the winged pack", mc -> mc.player.onGround() && !mc.player.isFallFlying()
                 && mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie());
         FrontpackPlaytest.framePlayer(t);

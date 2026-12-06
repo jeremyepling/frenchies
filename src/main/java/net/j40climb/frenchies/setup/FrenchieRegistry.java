@@ -31,8 +31,10 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+//? if >=26.1 {
 import net.minecraft.world.item.equipment.EquipmentAssets;
 import net.minecraft.world.item.equipment.Equippable;
+//?}
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -51,7 +53,11 @@ public final class FrenchieRegistry extends FrenchieRegistries {
                     .sized(0.9f, 0.9f).build(FRENCHIE_KEY));
 
     public static final Supplier<Item> FRENCHIE_SPAWN_EGG = item("frenchie_spawn_egg", properties ->
+            //? if >=26.1 {
             new SpawnEggItem(properties.spawnEgg(FRENCHIE.get())));
+            //?} else {
+            /*new SpawnEggItem(FRENCHIE.get(), 0xFFFFFF, 0xFFFFFF, properties));
+            *///?}
 
     public static final Supplier<FrenchieWhistleItem> FRENCHIE_WHISTLE =
             item("frenchie_whistle",
@@ -84,6 +90,7 @@ public final class FrenchieRegistry extends FrenchieRegistries {
             Component.translatable("item.frenchies.front_pack.equip"),
             Component.translatable("item.frenchies.front_pack.dye")));
 
+    //? if >=26.1 {
     public static final Supplier<Item> FRONT_PACK = item("front_pack",
             properties -> new Item(properties.stacksTo(1).equippable(EquipmentSlot.CHEST).component(DataComponents.LORE, FRONT_PACK_LORE)));
 
@@ -94,12 +101,27 @@ public final class FrenchieRegistry extends FrenchieRegistries {
                             .setEquipSound(SoundEvents.ARMOR_EQUIP_ELYTRA).setAsset(EquipmentAssets.ELYTRA)
                             .setDamageOnHurt(false).build())
                     .component(DataComponents.LORE, FRONT_PACK_LORE)));
+    //?} else {
+    /*public static final Supplier<Item> FRONT_PACK = item("front_pack",
+            properties -> new net.j40climb.frenchies.compat.FrontPackItem(properties.stacksTo(1).component(DataComponents.LORE, FRONT_PACK_LORE)));
+    public static final Supplier<Item> WINGED_FRONT_PACK = item("winged_front_pack",
+            properties -> new net.minecraft.world.item.ElytraItem(properties.durability(432).rarity(Rarity.EPIC)
+                    .component(DataComponents.LORE, FRONT_PACK_LORE)));
+    *///?}
 
     public static final Supplier<RecipeSerializer<FrontpackElytraRecipe>> FRONT_PACK_ELYTRA_RECIPE =
             RECIPE_SERIALIZERS.register("front_pack_elytra", () -> FrontpackElytraRecipe.SERIALIZER);
 
+    //? if >=26.1 {
     public static final Supplier<TicketType> COURIER_STOP = TICKET_TYPES.register("courier_stop",
             () -> new TicketType(120, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION | TicketType.FLAG_PERSIST));
+    //?} else {
+    /*public static final Supplier<TicketType<net.minecraft.world.level.ChunkPos>> COURIER_STOP = () -> CourierTicket.TYPE;
+    private static class CourierTicket {
+        static final TicketType<net.minecraft.world.level.ChunkPos> TYPE = TicketType.create("frenchies:courier_stop",
+                java.util.Comparator.comparingLong(net.minecraft.world.level.ChunkPos::toLong), 120);
+    }
+    *///?}
 
     public static final Supplier<SoundEvent> TOY_SQUEAK = SOUNDS.register("toy_squeak",
             () -> SoundEvent.createVariableRangeEvent(id("toy_squeak")));
@@ -147,6 +169,14 @@ public final class FrenchieRegistry extends FrenchieRegistries {
             FURNITURE.forEach(block -> add.accept(block.get().asItem()));
         }
     }
+
+    //? if <26.1 {
+    /*public static void registerCauldronWashing() {
+        var interactions = net.minecraft.core.cauldron.CauldronInteraction.WATER.map();
+        interactions.put(FRONT_PACK.get(), net.minecraft.core.cauldron.CauldronInteraction.DYED_ITEM);
+        interactions.put(WINGED_FRONT_PACK.get(), net.minecraft.core.cauldron.CauldronInteraction.DYED_ITEM);
+    }
+    *///?}
 
     public static void bootstrap() {
         // Initialize all content before the loader binds its registries.

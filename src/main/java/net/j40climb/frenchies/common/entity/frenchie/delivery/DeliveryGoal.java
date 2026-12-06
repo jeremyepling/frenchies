@@ -1,5 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.delivery;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
+
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.reaction.FrenchieAwareness;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -167,7 +169,7 @@ public final class DeliveryGoal extends Goal {
         departure = dog.blockPosition();
         departureTicks = 0;
         // Only the brief send-off needs the dog to tick if the sender immediately leaves.
-        level.getChunkSource().addTicketWithRadius(FrenchieRegistry.COURIER_STOP.get(), dog.chunkPosition(), 2);
+        CourierTrips.holdChunk(level, dog.chunkPosition());
     }
 
     public void collect(ServerPlayer owner, InteractionHand emptyHand) {
@@ -371,7 +373,7 @@ public final class DeliveryGoal extends Goal {
             dog.getLookControl().setLookAt(player, 30, 30);
             if (level.getGameTime() >= nextReminder) announce(player);
             // A disconnect or teleport must still wake the courier on its next handoff check.
-            level.getChunkSource().addTicketWithRadius(FrenchieRegistry.COURIER_STOP.get(), dog.chunkPosition(), 2);
+            CourierTrips.holdChunk(level, dog.chunkPosition());
         }
         announced = true;
     }
@@ -456,6 +458,6 @@ public final class DeliveryGoal extends Goal {
     }
 
     public static void tell(@Nullable ServerPlayer player, String key, Object... args) {
-        if (player != null) player.sendOverlayMessage(label(key, args));
+        if (player != null) CompanionMessages.overlay(player, label(key, args));
     }
 }

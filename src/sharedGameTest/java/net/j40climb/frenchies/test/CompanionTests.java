@@ -7,11 +7,17 @@ import net.j40climb.frenchies.common.entity.frenchie.weather.AmbientSnowGameTest
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
+//? if >=26.1 {
 import net.minecraft.gametest.framework.GameTestInstance;
+//?}
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
+//? if >=26.1 {
 import net.minecraft.gametest.framework.TestData;
+//?}
+//? if >=26.1 {
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+//?}
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -20,15 +26,37 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
+//? if >=26.1 {
 public record CompanionTests(
         BiFunction<Identifier, TestEnvironmentDefinition<?>, Holder<TestEnvironmentDefinition<?>>> addEnvironment,
         BiConsumer<Identifier, GameTestInstance> addTest) {
+//?} else {
+/*public record CompanionTests(Consumer<net.minecraft.gametest.framework.TestFunction> addTest) {
+    enum Weather { CLEAR, RAIN }
+*///?}
     private static final Identifier EMPTY_STRUCTURE = Identifier.withDefaultNamespace("empty");
 
+    //? if <26.1 {
+    /*public static final class Generator {
+        @net.minecraft.gametest.framework.GameTestGenerator
+        public java.util.Collection<net.minecraft.gametest.framework.TestFunction> functions() {
+            var functions = new java.util.ArrayList<net.minecraft.gametest.framework.TestFunction>();
+            new CompanionTests(functions::add).register();
+            var selector = System.getProperty("frenchies.gameTestFilter", "frenchies:*");
+            functions.removeIf(test -> !org.apache.commons.io.FilenameUtils.wildcardMatch(test.testName(), selector));
+            return functions;
+        }
+    }
+    *///?}
+
     public void register() {
+        //? if >=26.1 {
         Holder<TestEnvironmentDefinition<?>> defaultEnv = addEnvironment.apply(
                 Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "default"),
                 new TestEnvironmentDefinition.AllOf());
+        //?} else {
+        /*var defaultEnv = Weather.CLEAR;
+        *///?}
         var yard = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "companion_yard");
         registerPlayTest(yard, "village_doghouse_generation", 200, VillageDoghouseGenerationTests::generation);
         registerPlayTest(yard, "companion_reaction_snow", 1400, TestEnvironmentDefinition.Weather.Type.RAIN,
@@ -165,6 +193,7 @@ public record CompanionTests(
     private void registerPlayTest(Identifier yard, String name, int ticks,
                                   TestEnvironmentDefinition.Weather.Type weather, boolean skyAccess, int time,
                                   Consumer<GameTestHelper> test) {
+        //? if >=26.1 {
         var environment = addEnvironment.apply(Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name),
                 new TestEnvironmentDefinition.Weather(weather));
         registerStructureTest(environment, name, yard, ticks, skyAccess, h -> {
@@ -180,6 +209,16 @@ public record CompanionTests(
             });
             test.accept(h);
         });
+        //?} else {
+        /*var testId = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name).toString();
+        addTest.accept(new net.minecraft.gametest.framework.TestFunction(testId, testId, yard.toString(), Rotation.NONE, ticks,
+                20, true, false, 1, 1, skyAccess, helper -> {
+                    var level = helper.getLevel();
+                    level.setWeatherParameters(weather == Weather.CLEAR ? ticks + 1200 : 0, ticks + 1200, weather == Weather.RAIN, false);
+                    helper.setDayTime(time);
+                    test.accept(new LegacyGameTestHelper(helper));
+                }));
+        *///?}
     }
 
     private void registerStructureTest(
@@ -194,6 +233,7 @@ public record CompanionTests(
 
     private void registerStructureTest(Holder<TestEnvironmentDefinition<?>> env, String name, Identifier structure,
                                        int maxTicks, boolean skyAccess, Consumer<GameTestHelper> testFunction) {
+        //? if >=26.1 {
         Identifier testId = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name);
 
         TestData<Holder<TestEnvironmentDefinition<?>>> testData = new TestData<>(
@@ -208,6 +248,11 @@ public record CompanionTests(
         );
 
         addTest.accept(testId, new SimpleGameTestInstance(testData, testFunction));
+        //?} else {
+        /*var id = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name).toString();
+        addTest.accept(new net.minecraft.gametest.framework.TestFunction(id, id, structure.toString(), Rotation.NONE,
+                maxTicks, 20, true, false, 1, 1, skyAccess, helper -> testFunction.accept(new LegacyGameTestHelper(helper))));
+        *///?}
     }
 
     /**
@@ -218,6 +263,7 @@ public record CompanionTests(
             String name,
             Consumer<GameTestHelper> testFunction
     ) {
+        //? if >=26.1 {
         Identifier testId = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name);
 
         TestData<Holder<TestEnvironmentDefinition<?>>> testData = new TestData<>(
@@ -230,5 +276,8 @@ public record CompanionTests(
 
         // Create a SimpleGameTestInstance wrapper
         addTest.accept(testId, new SimpleGameTestInstance(testData, testFunction));
+        //?} else {
+        /*registerStructureTest(env, name, Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "empty"), 100, false, testFunction);
+        *///?}
     }
 }

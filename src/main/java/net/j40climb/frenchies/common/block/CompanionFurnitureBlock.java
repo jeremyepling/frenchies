@@ -43,10 +43,18 @@ public final class CompanionFurnitureBlock extends Block {
     }
 
     @Override
+    //? if >=26.1 {
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    //?} else {
+    /*protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    *///?}
                                           Player player, InteractionHand hand, BlockHitResult hit) {
         if (state.is(FrenchieRegistry.TETHER_POST.get()) && stack.is(Items.LEAD) && !CompanionSettings.tetherPost()) {
+            //? if >=26.1 {
             return InteractionResult.SUCCESS;
+            //?} else {
+            /*return net.minecraft.world.ItemInteractionResult.SUCCESS;
+            *///?}
         }
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }

@@ -13,7 +13,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
@@ -93,7 +95,7 @@ public final class PlayfulInteractionServer {
         if (owner == null || visitor == null || !owner.connection.hasClientLoaded()
                 || !visitor.connection.hasClientLoaded()) return;
         try {
-            ServerLevel level = owner.level();
+            ServerLevel level = PlaytestLevel.of(owner);
             long now = level.getGameTime();
             if (since != 0 && now - since > 260) throw new AssertionError("Timed out in " + step);
             FrenchieEntity dog = (FrenchieEntity) level.getEntity(DOG);
@@ -275,8 +277,8 @@ public final class PlayfulInteractionServer {
         owner.setGameMode(GameType.SURVIVAL);
         visitor.setGameMode(GameType.SPECTATOR);
         owner.getInventory().clearContent();
-        owner.teleportTo(owner.level(), 0.5, 200, 2.5, Set.of(), 180, 0, true);
-        visitor.teleportTo(visitor.level(), -2.2, 199.7, -1.4, Set.of(), -50, 0, true);
+        owner.teleportTo(PlaytestLevel.of(owner), 0.5, 200, 2.5, Set.of(), 180, 0, true);
+        visitor.teleportTo(PlaytestLevel.of(visitor), -2.2, 199.7, -1.4, Set.of(), -50, 0, true);
     }
 
     private static void stageMouthPortrait(ServerPlayer owner, ServerPlayer visitor, FrenchieEntity dog) {
@@ -287,8 +289,8 @@ public final class PlayfulInteractionServer {
         dog.yBodyRot = 0;
         dog.setYHeadRot(0);
         dog.setNoAi(true);
-        owner.teleportTo(owner.level(), 6.5, 200, -6.5, Set.of(), 0, 0, true);
-        visitor.teleportTo(visitor.level(), 0.5, 199.7, 3.1, Set.of(), 180, 0, true);
+        owner.teleportTo(PlaytestLevel.of(owner), 6.5, 200, -6.5, Set.of(), 0, 0, true);
+        visitor.teleportTo(PlaytestLevel.of(visitor), 0.5, 199.7, 3.1, Set.of(), 180, 0, true);
     }
 
     private static void cue(ServerPlayer player, String text) { player.sendSystemMessage(Component.literal(text)); }
