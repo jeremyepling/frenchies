@@ -72,8 +72,12 @@ final class FrenchieBedPreviewGameTest {
     }
 
     private static void setSpawn(ServerPlayer owner, BlockPos head, boolean forced) {
+        //? if >=26.1 {
         var point = LevelData.RespawnData.of(owner.level().dimension(), head, 0, 0);
         owner.setRespawnPosition(new ServerPlayer.RespawnConfig(point, forced), false);
+        //?} else {
+        /*owner.setRespawnPosition(owner.level().dimension(), head, 0, forced, false);
+        *///?}
     }
 
     private static void preview(ServerPlayer owner, FrenchieEntity dog) {

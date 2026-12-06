@@ -24,7 +24,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
+//?}
 
 import java.util.UUID;
 
@@ -36,12 +38,20 @@ final class FrenchieGameTests {
         sleeping.putBoolean("IsSleeping", true);
         sleeping.putBoolean("SideSleeping", true);
         var registry = helper.getLevel().registryAccess();
+        //? if >=26.1 {
         dog.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, registry, sleeping));
+        //?} else {
+        /*dog.readAdditionalSaveData(sleeping);
+        *///?}
         helper.assertTrue(dog.isFrenchieSleeping() && dog.usesSideSleepPose(), "Saved side sleeper lost its pose");
         var restored = CompanionTravelTests.reload(helper, dog);
         helper.assertTrue(restored.isFrenchieSleeping() && restored.usesSideSleepPose(), "Reload changed the sleeping pose");
         sleeping.remove("SideSleeping");
+        //? if >=26.1 {
         restored.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, registry, sleeping));
+        //?} else {
+        /*restored.readAdditionalSaveData(sleeping);
+        *///?}
         helper.assertTrue(restored.isFrenchieSleeping() && !restored.usesSideSleepPose(), "Older saves should use the original sleep pose");
         helper.succeed();
     }
@@ -54,7 +64,11 @@ final class FrenchieGameTests {
         var oldTag = new CompoundTag();
         oldTag.putString("Pose", "unknown_pose");
         oldTag.putInt("Variant", -1);
+        //? if >=26.1 {
         dog.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), oldTag));
+        //?} else {
+        /*dog.readAdditionalSaveData(oldTag);
+        *///?}
         helper.assertTrue(dog.getPose() == Pose.STANDING && dog.getVariant() == FrenchieVariant.FAWN,
                 "Unsupported saved pose and coat should fall back to standing and fawn");
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE));
@@ -95,8 +109,12 @@ final class FrenchieGameTests {
         helper.assertTrue(dog.isRemoved(), "Pickup left the original dog in the level");
 
         // Drive the same death respawn branch used by the server's respawn packet handler.
+        //? if >=26.1 {
         owner.setRespawnPosition(new ServerPlayer.RespawnConfig(
                 LevelData.RespawnData.of(level.dimension(), dog.blockPosition(), 0, 0), true), false);
+        //?} else {
+        /*owner.setRespawnPosition(level.dimension(), dog.blockPosition(), 0, true, false);
+        *///?}
         var respawned = level.getServer().getPlayerList().respawn(owner, false, Entity.RemovalReason.KILLED);
         GameTestPlayers.configure(respawned);
         respawned.setItemSlot(EquipmentSlot.CHEST, item);

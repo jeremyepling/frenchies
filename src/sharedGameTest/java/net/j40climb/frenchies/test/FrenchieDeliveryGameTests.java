@@ -17,7 +17,9 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
+//? if >=26.1 {
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+//?}
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -33,8 +35,12 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueOutput;
+//?}
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
@@ -254,8 +260,12 @@ final class FrenchieDeliveryGameTests {
         BlockPos moved = feet.above(96).west(4);
         platform(h, address);
         platform(h, moved);
+        //? if >=26.1 {
         var bark = level.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
                 .getOrThrow(WolfSoundVariants.PUGLIN).value().adultSounds().ambientSound();
+        //?} else {
+        /*var bark = net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvents.WOLF_AMBIENT);
+        *///?}
         //? if <26.3 {
         var barkPosition = moved.getBottomCenter();
         //?} else {
@@ -361,6 +371,10 @@ final class FrenchieDeliveryGameTests {
         h.assertTrue(nether != null, "The test world needs a Nether");
         var address = BlockPos.containing(dog.getX() / 8, 132, dog.getZ() / 8);
         var chunk = ChunkPos.containing(address);
+        // Generate the full entity-ticking border before the accelerated arrival deadline.
+        for (var nearby : ChunkPos.rangeClosed(chunk, 2).toList()) {
+            nether.getChunk(nearby.x(), nearby.z());
+        }
         // Mock players do not acknowledge terrain loading like a game client.
         nether.getChunkSource().addTicketWithRadius(TicketType.FORCED, chunk, 2);
         for (var pos : BlockPos.betweenClosed(address.offset(-2, -1, -2), address.offset(2, -1, 2))) {
@@ -459,7 +473,9 @@ final class FrenchieDeliveryGameTests {
         owner.setGameMode(GameType.SURVIVAL);
         dog.tame(owner);
         dog.sitDown();
+        //? if >=26.1 {
         var respawn = LevelData.RespawnData.of(level.dimension(), bed, 0, 0);
+        //?}
         owner.setRespawnPosition(new ServerPlayer.RespawnConfig(respawn, false), false);
         owner.snapTo(dog.position().add(0, 0, -1), 0, 0);
         h.startSequence()
@@ -524,15 +540,27 @@ final class FrenchieDeliveryGameTests {
             level.setBlock(bed, bedState.setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_CLIENTS);
             dog.snapTo(bed.north(), 0, 0);
             var expected = parcel();
+            //? if >=26.1 {
             var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            //?} else {
+            /*var output = new net.j40climb.frenchies.compat.ValueOutput(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+            *///?}
+            //? if >=26.1 {
             dog.saveWithoutId(output);
+            //?} else {
+            /*dog.saveWithoutId(output.tag());
+            *///?}
             output.store("FrenchieHomeBed", GlobalPos.CODEC, GlobalPos.of(level.dimension(), bed));
             output.store("FrenchieParcel", ItemStack.CODEC, expected);
             output.putBoolean("FrenchieAtHandoff", true);
             var restored = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
             h.assertTrue(restored != null, "Could not create legacy courier");
             dog.discard();
+            //? if >=26.1 {
             restored.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), output.buildResult()));
+            //?} else {
+            /*restored.load(output.tag());
+            *///?}
             h.assertTrue(level.addFreshEntity(restored) && id.equals(restored.getUUID()) && restored.isDelivering(),
                     "Loading a pre-timer bed delivery lost the courier or bundle");
             owner.snapTo(restored.position().add(0, 0, -1), 0, 0);

@@ -52,7 +52,12 @@ final class VillageDoghouseGenerationTests {
                     .filter(PoolElementStructurePiece.class::isInstance).map(PoolElementStructurePiece.class::cast)
                     .map(PoolElementStructurePiece::getElement)
                     .filter(SinglePoolElement.class::isInstance).map(SinglePoolElement.class::cast)
+                    //? if >=26.1 {
                     .filter(piece -> expected.equals(piece.getTemplateLocation())).toList();
+                    //?} else {
+                    /*.filter(piece -> ((net.j40climb.frenchies.mixin.SinglePoolTemplateAccess) piece)
+                            .frenchies$template().left().filter(expected::equals).isPresent()).toList();
+                    *///?}
             h.assertTrue(houses.size() <= 1, "Duplicate doghouses in " + village.identifier() + " at seed " + seed);
             if (!houses.isEmpty()) return houses.getFirst();
         }

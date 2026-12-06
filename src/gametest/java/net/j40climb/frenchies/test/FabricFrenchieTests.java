@@ -11,7 +11,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
+//? if >=26.1 {
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+//?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
@@ -29,14 +31,23 @@ import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.LevelData;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueOutput;
+//?}
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class FabricFrenchieTests {
     @GameTest(structure = "frenchies:companion_yard")
-    public void hostileTargets(GameTestHelper helper) {
+    public void hostileTargets(GameTestHelper rawHelper) {
+        //? if <26.1 {
+        /*var helper = new LegacyGameTestHelper(rawHelper);
+        *///?} else {
+        var helper = rawHelper;
+        //?}
         var owner = helper.makeMockPlayer(GameType.SURVIVAL);
         var dog = helper.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 3, 1, 3);
         var zombie = helper.spawnWithNoFreeWill(EntityType.ZOMBIE, 6, 1, 3);
@@ -57,11 +68,18 @@ public final class FabricFrenchieTests {
     }
 
     @GameTest(structure = "frenchies:companion_yard", maxTicks = 60)
-    public void packedCourier(GameTestHelper helper) {
+    public void packedCourier(GameTestHelper rawHelper) {
+        //? if <26.1 {
+        /*var helper = new LegacyGameTestHelper(rawHelper);
+        *///?} else {
+        var helper = rawHelper;
+        //?}
         var level = helper.getLevel();
         var owner = helper.makeMockServerPlayerInLevel();
         // Vanilla ignores damage until the client acknowledges loading the world.
+        //? if >=26.1 {
         owner.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        //?}
         var dog = helper.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
         owner.setGameMode(GameType.SURVIVAL);
         owner.snapTo(dog.position().add(0, 0, -1), 0, 0);
@@ -73,25 +91,45 @@ public final class FabricFrenchieTests {
         var parcel = new ItemStack(Items.BUNDLE);
         parcel.set(DataComponents.CUSTOM_NAME, Component.literal("Pip's courier parcel"));
         parcel.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(new ItemStackTemplate(Items.AMETHYST_SHARD, 7))));
+        //? if >=26.1 {
         var saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+        //?} else {
+        /*var saved = new net.j40climb.frenchies.compat.ValueOutput(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+        *///?}
+        //? if >=26.1 {
         dog.saveWithoutId(saved);
+        //?} else {
+        /*dog.saveWithoutId(saved.tag());
+        *///?}
         saved.store("FrenchieParcel", ItemStack.CODEC, parcel);
         saved.putBoolean("FrenchieParcelRetained", true);
+        //? if >=26.1 {
         dog.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved.buildResult()));
+        //?} else {
+        /*dog.load(saved.tag());
+        *///?}
         helper.assertTrue(ItemStack.matches(parcel, dog.getParcel()), "Fixture courier never received the named bundle");
 
         owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
         owner.setShiftKeyDown(true);
         var result = UseEntityCallback.EVENT.invoker().interact(owner, level, InteractionHand.MAIN_HAND, dog, new EntityHitResult(dog));
         var pack = FrontpackAttachments.pack(owner);
+        //? if >=26.1 {
         var carried = TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), pack.frenchieNBT());
+        //?} else {
+        /*var carried = new net.j40climb.frenchies.compat.ValueInput(pack.frenchieNBT(), level.registryAccess());
+        *///?}
         helper.assertTrue(result.consumesAction() && dog.isRemoved() && pack.hasCarriedFrenchie()
                         && ItemStack.matches(parcel, carried.read("FrenchieParcel", ItemStack.CODEC).orElse(ItemStack.EMPTY))
                         && owner.getInventory().countItem(Items.BUNDLE) == 0,
                 "Fabric pickup must move the courier and its named, filled bundle into the pack");
         owner.setShiftKeyDown(false);
+        //? if >=26.1 {
         owner.setRespawnPosition(new ServerPlayer.RespawnConfig(
                 LevelData.RespawnData.of(level.dimension(), owner.blockPosition(), 0, 0), true), false);
+        //?} else {
+        /*owner.setRespawnPosition(level.dimension(), owner.blockPosition(), 0, true, false);
+        *///?}
         var rules = level.getGameRules();
         boolean previousKeepInventory = rules.get(GameRules.KEEP_INVENTORY);
         try {
@@ -106,7 +144,9 @@ public final class FabricFrenchieTests {
         helper.assertTrue(respawned != null && respawned != owner && respawned.isAlive() && respawned.level() == level
                         && respawned.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.FRONT_PACK.get()),
                 "Respawn must replace the player and retain the worn front pack");
+        //? if >=26.1 {
         respawned.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+        //?}
         // The roster processes recalls every five ticks. Check after it can consume a mistaken recall.
         helper.startSequence().thenExecuteAfter(10, () -> {
             var paused = FrontpackAttachments.pack(respawned);
