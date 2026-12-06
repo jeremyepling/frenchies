@@ -1,3 +1,4 @@
+//? if >=26.1 {
 package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
@@ -15,3 +16,4 @@ final class FrontpackRenderData {
         state.setData(KEY, appearance);
     }
 }
+//?}

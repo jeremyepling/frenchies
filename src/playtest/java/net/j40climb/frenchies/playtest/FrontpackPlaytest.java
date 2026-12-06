@@ -31,7 +31,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 import net.minecraft.world.level.gamerules.GameRules;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
+//?}
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -63,7 +65,7 @@ final class FrontpackPlaytest {
     static void steps(Playtest t, int phase) {
         if (phase == 1) {
             t.server("Place the Frenchie plot and a tamed brindle in reach", p -> {
-                var level = p.level().getServer().overworld();
+                var level = PlaytestLevel.of(p).getServer().overworld();
                 FrenchiePen.place(level, new BlockPos(-3, 200, -6));
                 p.teleportTo(level, 0.5, 201, 2.5, Set.of(), 180, 0, true);
                 p.setGameMode(GameType.SURVIVAL);
@@ -96,22 +98,27 @@ final class FrontpackPlaytest {
                     && mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).carriedCoat() == COAT;
         });
         if (phase == 1) {
-            t.server("Kill the carrier while the Frenchie is packed", p -> p.kill(p.level()));
+            t.server("Kill the carrier while the Frenchie is packed", p -> p.kill(PlaytestLevel.of(p)));
             t.awaitClient("Wait for the carrier's death screen", mc -> mc.screen instanceof DeathScreen);
             t.client("Request vanilla respawn", mc -> mc.player.respawn());
             t.awaitServer("Verify respawn retained the same packed dog", p -> p.isAlive()
                     && p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).frenchieNBT()
                     .read("UUID", UUIDUtil.CODEC).filter(DOG_ID::equals).isPresent());
             t.server("Return the carrier to the cleared plot", p ->
-                    p.teleportTo(p.level().getServer().overworld(), 0.5, 201, 2.5, Set.of(), 180, 0, true));
+                    p.teleportTo(PlaytestLevel.of(p).getServer().overworld(), 0.5, 201, 2.5, Set.of(), 180, 0, true));
             return;
         }
         t.server("Hold the copied world's lighting at clear noon for the visual checks", p -> {
-            var level = p.level();
+            var level = PlaytestLevel.of(p);
+            //? if >=26.1 {
             var clock = level.dimensionType().defaultClock().orElseThrow();
             var clocks = level.getServer().clockManager();
             clocks.setPaused(clock, true);
             clocks.setTotalTicks(clock, NOON_TICKS);
+            //?} else {
+            /*level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.setDayTime(NOON_TICKS);
+            *///?}
             level.getServer().setWeatherParameters(24000, 0, false, false);
         });
         t.awaitClient("Wait for the clear noon lighting to reach the client", mc ->
@@ -131,7 +138,7 @@ final class FrontpackPlaytest {
         t.awaitServer("Swap the held pack without releasing the Frenchie to the empty main hand", p ->
                 hasDye(p.getItemBySlot(EquipmentSlot.CHEST), DyeColor.LIME) && hasDye(p.getOffhandItem(), DyeColor.RED)
                         && p.getMainHandItem().isEmpty() && p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie()
-                        && p.level().getEntity(DOG_ID) == null && p.getInventory().countItem(FrenchieRegistry.FRONT_PACK.get()) == 2);
+                        && PlaytestLevel.of(p).getEntity(DOG_ID) == null && p.getInventory().countItem(FrenchieRegistry.FRONT_PACK.get()) == 2);
         t.awaitClient("Wear the lime carrier with the red spare in hand", mc ->
                 hasDye(mc.player.getItemBySlot(EquipmentSlot.CHEST), DyeColor.LIME) && hasDye(mc.player.getOffhandItem(), DyeColor.RED));
         framePlayer(t);
@@ -145,10 +152,10 @@ final class FrontpackPlaytest {
         t.server("Wash the offhand pack at a water cauldron beside the player", p -> {
             var pos = p.blockPosition().east();
             var water = Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 2);
-            p.level().setBlockAndUpdate(pos, water);
-            p.gameMode.useItemOn(p, p.level(), p.getOffhandItem(), InteractionHand.OFF_HAND,
+            PlaytestLevel.of(p).setBlockAndUpdate(pos, water);
+            p.gameMode.useItemOn(p, PlaytestLevel.of(p), p.getOffhandItem(), InteractionHand.OFF_HAND,
                     new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
-            Playtest.require(p.level().getBlockState(pos).getValue(LayeredCauldronBlock.LEVEL) == 1, "Wash did not use one water level");
+            Playtest.require(PlaytestLevel.of(p).getBlockState(pos).getValue(LayeredCauldronBlock.LEVEL) == 1, "Wash did not use one water level");
         });
         t.awaitClient("Wait for the undyed offhand pack", mc -> mc.player.getOffhandItem().is(FrenchieRegistry.FRONT_PACK.get())
                 && !mc.player.getOffhandItem().has(DataComponents.DYED_COLOR));
@@ -430,12 +437,12 @@ final class FrontpackPlaytest {
     }
 
     private static int dogCount(ServerPlayer p) {
-        return p.level().getEntitiesOfClass(FrenchieEntity.class, TEST_AREA).size();
+        return PlaytestLevel.of(p).getEntitiesOfClass(FrenchieEntity.class, TEST_AREA).size();
     }
 
     static boolean isRestored(ServerPlayer p) {
         return !p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie()
-                && p.level().getEntity(DOG_ID) instanceof FrenchieEntity dog && dog.isOwnedBy(p)
+                && PlaytestLevel.of(p).getEntity(DOG_ID) instanceof FrenchieEntity dog && dog.isOwnedBy(p)
                 && dog.getVariant() == COAT && dog.getBoundingBox().intersects(TEST_AREA) && dogCount(p) == 1;
     }
 

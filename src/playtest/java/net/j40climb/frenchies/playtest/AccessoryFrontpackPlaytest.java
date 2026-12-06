@@ -1,6 +1,8 @@
 package net.j40climb.frenchies.playtest;
 
+//? if >=26.1 {
 import eu.pb4.trinkets.api.TrinketsApi;
+//?}
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
@@ -13,7 +15,7 @@ import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
-//? if <26.3 {
+//? if >=26.1 && <26.3 {
 import tld.unknown.baubles.api.BaubleType;
 import tld.unknown.baubles.api.Baubles;
 //?}
@@ -34,10 +36,12 @@ final class AccessoryFrontpackPlaytest {
 
     static void addInstalledProviders(Playtest t) {
         if (ModList.get().isLoaded("curios")) steps(t, "curios", new CuriosBody());
-        //? if <26.3 {
+        //? if >=26.1 && <26.3 {
         if (ModList.get().isLoaded("baubles")) steps(t, "baubles", new BaublesBody());
         //?}
+        //? if >=26.1 {
         if (ModList.get().isLoaded("trinkets_updated")) steps(t, "trinkets", new TrinketsCape());
+        //?}
     }
 
     private static void steps(Playtest t, String provider, Slot body) {
@@ -83,7 +87,7 @@ final class AccessoryFrontpackPlaytest {
             p.setGameMode(GameType.CREATIVE);
             p.getAbilities().flying = true;
             p.onUpdateAbilities();
-            p.teleportTo(p.level(), p.getX(), p.getY() + 12, p.getZ(), Set.of(), 180, 0, true);
+            p.teleportTo(PlaytestLevel.of(p), p.getX(), p.getY() + 12, p.getZ(), Set.of(), 180, 0, true);
             p.getInventory().setItem(1, p.getOffhandItem());
             var red = body.get(p);
             body.set(p, ItemStack.EMPTY);
@@ -96,7 +100,7 @@ final class AccessoryFrontpackPlaytest {
         });
         t.server("Return to the pen with the removed pack still in hand", p -> {
             var start = platform[0];
-            p.teleportTo(p.level(), start.x, start.y, start.z, Set.of(), 180, 0, true);
+            p.teleportTo(PlaytestLevel.of(p), start.x, start.y, start.z, Set.of(), 180, 0, true);
             p.setGameMode(GameType.SURVIVAL);
         });
         t.awaitServer("Release the same dog once and retain both packs and the chestplate", p ->
@@ -144,7 +148,7 @@ final class AccessoryFrontpackPlaytest {
         }
     }
 
-    //? if <26.3 {
+    //? if >=26.1 && <26.3 {
     private static final class BaublesBody implements Slot {
         public ItemStack get(Player p) { return Baubles.API.getBaublesInventory(p).getBaubleInSlot(BaubleType.BODY); }
         public void set(Player p, ItemStack stack) {
@@ -155,6 +159,7 @@ final class AccessoryFrontpackPlaytest {
 
     //?}
 
+    //? if >=26.1 {
     private static final class TrinketsCape implements Slot {
         public ItemStack get(Player p) { return TrinketsApi.getAttachment(p).getSlotAccess("chest/cape", 0).get(); }
         public void set(Player p, ItemStack stack) {
@@ -163,4 +168,5 @@ final class AccessoryFrontpackPlaytest {
                     && slot.set(stack), "Trinkets cape rejected the slot change");
         }
     }
+    //?}
 }

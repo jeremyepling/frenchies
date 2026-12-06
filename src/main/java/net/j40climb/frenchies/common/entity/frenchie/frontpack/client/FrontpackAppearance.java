@@ -1,5 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
+
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipment;
@@ -14,12 +16,13 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+//? if >=26.1 {
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -47,12 +50,17 @@ public record FrontpackAppearance(@Nullable FrenchieVariant coat, @Nullable Inte
     }
 
     private static @Nullable Flight flight(LivingEntity avatar, @Nullable FrontpackData data) {
+        //? if >=26.1 {
         if (data == null || !data.hasCarriedFrenchie() || !data.frenchieNBT().getBooleanOr("AutomaticAdventureOutfits", true)) {
+        //?} else {
+        /*if (data == null || !data.hasCarriedFrenchie() || (data.frenchieNBT().contains("AutomaticAdventureOutfits")
+                && !data.frenchieNBT().getBoolean("AutomaticAdventureOutfits"))) {
+        *///?}
             RECENT_FLIGHT.remove(avatar);
             return null;
         }
         Flight flight = RECENT_FLIGHT.get(avatar);
-        if (avatar.isFallFlying() || avatar.getVehicle() instanceof HappyGhast ghast && AdventureOutfit.isGhastFlying(ghast)) {
+        if (avatar.isFallFlying() || AdventureOutfit.isGhastFlying(avatar.getVehicle())) {
             if (flight == null || flight.pickup != data.pickupTimestamp()) {
                 flight = new Flight(data.pickupTimestamp());
                 RECENT_FLIGHT.put(avatar, flight);
@@ -79,9 +87,14 @@ public record FrontpackAppearance(@Nullable FrenchieVariant coat, @Nullable Inte
         else if (appearance.contains("FrenchieParcel")) icon = FrenchieStatusIcon.PARCEL;
         else if (appearance.contains("FrenchieDeathTrail")) icon = FrenchieStatusIcon.COMPASS;
         else return null;
+        //? if >=26.1 {
         return icon.label(appearance.read("CustomName", ComponentSerialization.CODEC).orElse(null));
+        //?} else {
+        /*return icon.label(CompanionNbt.customName(appearance, state.player.registryAccess()).orElse(null));
+        *///?}
     }
 
+    //? if >=26.1 {
     public static void drawLabel(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         var pack = FrontpackRenderData.get(state);
         if (pack == null || pack.label == null || state.distanceToCameraSq >= 4096) return;
@@ -93,4 +106,19 @@ public record FrontpackAppearance(@Nullable FrenchieVariant coat, @Nullable Inte
                 /*state.lightCoords, camera);
                 *///?}
     }
+    //?} else {
+    /*public static void drawLabel(AvatarRenderState state, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        var pack = state.appearance;
+        var mc = Minecraft.getInstance();
+        if (pack == null || pack.label == null || mc.getEntityRenderDispatcher().distanceToSqr(state.player) >= 4096) return;
+        var offset = Vec3.directionFromRotation(0, state.bodyRot).scale(0.46).add(0, state.player.getEyeHeight() - 0.65, 0);
+        pose.pushPose();
+        pose.translate(offset.x, offset.y, offset.z);
+        pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+        pose.scale(0.025F, -0.025F, 0.025F);
+        float x = -mc.font.width(pack.label) / 2F;
+        mc.font.drawInBatch(pack.label, x, 0, -1, false, pose.last().pose(), buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+        pose.popPose();
+    }
+    *///?}
 }

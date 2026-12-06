@@ -7,7 +7,9 @@ import net.j40climb.frenchies.common.entity.frenchie.reaction.DangerReaction;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
+//? if >=26.1 {
 import net.minecraft.client.animation.KeyframeAnimation;
+//?}
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -16,7 +18,11 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
+//? if >=26.1 {
 public class FrenchieModel extends EntityModel<FrenchieRenderState> {
+//?} else {
+/*public class FrenchieModel extends net.j40climb.frenchies.compat.client.AnimatedModel<net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity> {
+*///?}
 
     public static final ModelLayerLocation FRENCHIE = new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "frenchie"), "frenchie"); // is path is folder under textures/entity?
@@ -101,9 +107,25 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         return LayerDefinition.create(meshdefinition, 64, 64);
     }
 
+    //? if >=26.1 {
     @Override
     public void setupAnim(FrenchieRenderState renderState) {
         super.setupAnim(renderState);
+    //?} else {
+    /*FrenchieRenderState state;
+    @Override public void setupAnim(net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity entity, float walk,
+                                    float speed, float age, float yaw, float pitch) {
+        state.walkAnimationPos = walk;
+        state.walkAnimationSpeed = speed;
+        state.ageInTicks = age;
+        state.yRot = yaw;
+        state.xRot = pitch;
+        setupAnim(state);
+    }
+
+    public void setupAnim(FrenchieRenderState renderState) {
+        root().getAllParts().forEach(ModelPart::resetPose);
+    *///?}
         tongue.visible = renderState.captain;
         openMouth.visible = false;
         if (renderState.outfit == AdventureOutfit.CAPTAIN) head.zScale = 1.4F;

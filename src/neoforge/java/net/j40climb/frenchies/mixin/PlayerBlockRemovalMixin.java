@@ -22,8 +22,14 @@ abstract class PlayerBlockRemovalMixin {
 
     // NeoForge's creative and survival break paths both return the actual removal result here.
     @Inject(method = "removeBlock", at = @At("RETURN"))
+    //? if >=26.1 {
     private void frenchies$afterPlayerRemoval(BlockPos pos, BlockState state, boolean canHarvest, ItemStack tool,
                                              CallbackInfoReturnable<Boolean> result) {
+    //?} else {
+    /*private void frenchies$afterPlayerRemoval(BlockPos pos, BlockState state, boolean canHarvest,
+                                              CallbackInfoReturnable<Boolean> result) {
+        ItemStack tool = player.getMainHandItem();
+    *///?}
         if (result.getReturnValueZ()) {
             DiggingAssistantEvents.ownerDigs(level, player, pos, state, tool);
             TreeStickSearch.ownerChops(level, player, pos, state);

@@ -21,6 +21,9 @@ public final class FabricFrenchies implements ModInitializer {
     public void onInitialize() {
         CompanionSettings.load(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir());
         FrenchieRegistry.bootstrap();
+        //? if <26.1 {
+        /*FrenchieRegistry.registerCauldronWashing();
+        *///?}
         FabricDefaultAttributeRegistry.register(FrenchieRegistry.FRENCHIE.get(), FrenchieEntity.createAttributes());
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(
                 output -> FrenchieRegistry.creativeItems(CreativeModeTabs.SPAWN_EGGS, output::accept));

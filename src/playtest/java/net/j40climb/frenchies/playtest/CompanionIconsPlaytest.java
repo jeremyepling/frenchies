@@ -23,15 +23,23 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+//? if >=26.1 {
 import net.minecraft.data.AtlasIds;
+//?}
 import net.minecraft.network.chat.Component;
+//? if >=26.1 {
 import net.minecraft.network.chat.contents.ObjectContents;
+//?}
+//? if >=26.1 {
 import net.minecraft.network.chat.contents.objects.AtlasSprite;
+//?}
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
@@ -61,7 +69,7 @@ final class CompanionIconsPlaytest {
         *///?}
         int[] creeperId = new int[1];
         t.server("Give the owner a compass and record a death at the end of the path", p -> {
-            var level = p.level();
+            var level = PlaytestLevel.of(p);
             level.getServer().setDifficulty(Difficulty.NORMAL, true);
             level.getServer().clockManager().moveToTimeMarker(level.dimensionType().defaultClock().orElseThrow(), ClockTimeMarkers.NOON);
             for (var floor : BlockPos.betweenClosed(START.offset(-4, -1, -4), START.offset(30, -1, 4))) {
@@ -78,7 +86,7 @@ final class CompanionIconsPlaytest {
         t.awaitClient("Arrive at the arena and load the dog's chunk", mc -> mc.player.blockPosition().equals(START.south(2))
                 && mc.level.getBlockState(START.below()).is(Blocks.SMOOTH_STONE));
         t.server("Spawn and tame Pip in the tracked arena", p -> {
-            var level = p.level();
+            var level = PlaytestLevel.of(p);
         //?}
             var dog = FrenchieRegistry.FRENCHIE.get().spawn(level, START, EntitySpawnReason.COMMAND);
             Playtest.require(dog != null, "Frenchie did not spawn");
@@ -101,7 +109,7 @@ final class CompanionIconsPlaytest {
         });
         clickDog(t, dogId, false);
         t.awaitServer("Watch Pip lead, then wait for the owner with the compass still in hand", p ->
-                p.level().getEntity(dogId[0]) instanceof FrenchieEntity dog && dog.isDeathTracking()
+                PlaytestLevel.of(p).getEntity(dogId[0]) instanceof FrenchieEntity dog && dog.isDeathTracking()
                         && p.getMainHandItem().is(Items.COMPASS) && dog.distanceToSqr(p) > 100 && dog.getNavigation().isDone());
         t.awaitClient("Read the compass before Pip's name while waiting", mc -> {
             if (!(mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog)) return false;
@@ -112,13 +120,13 @@ final class CompanionIconsPlaytest {
         captureFlash(t, "creeper-named-tracking", mc -> mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog
                 && dog.isDeathTracking() && shows(mc, dog, "creeper"));
         t.server("Expose a visible creeper to the waiting dog", p ->
-                creeperId[0] = spawnCreeper(p.level(), p.level().getEntity(dogId[0]).blockPosition().north(3)));
+                creeperId[0] = spawnCreeper(PlaytestLevel.of(p), PlaytestLevel.of(p).getEntity(dogId[0]).blockPosition().north(3)));
         awaitFlash(t, "creeper-named-tracking");
-        t.server("Remove the creeper", p -> p.level().getEntity(creeperId[0]).discard());
+        t.server("Remove the creeper", p -> PlaytestLevel.of(p).getEntity(creeperId[0]).discard());
         t.awaitClient("Verify the same active trail restored the compass before Pip", mc ->
                 mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog && dog.isDeathTracking() && shows(mc, dog, "compass"));
         t.server("Remove the test name from the waiting dog", p -> {
-            var dog = (FrenchieEntity)p.level().getEntity(dogId[0]);
+            var dog = (FrenchieEntity)PlaytestLevel.of(p).getEntity(dogId[0]);
             Playtest.require(Component.literal("Pip").equals(dog.getCustomName()), "Displaying status changed the dog's name");
             dog.setCustomName(null);
             p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -130,17 +138,17 @@ final class CompanionIconsPlaytest {
         });
         t.screenshot("compass-unnamed");
         t.server("Catch up to the companion to cancel the trail", p -> {
-            var dog = (FrenchieEntity)p.level().getEntity(dogId[0]);
-            p.teleportTo(p.level(), dog.getX() + 1.8, dog.getY(), dog.getZ() + 0.8, Set.of(), 90, 20, true);
+            var dog = (FrenchieEntity)PlaytestLevel.of(p).getEntity(dogId[0]);
+            p.teleportTo(PlaytestLevel.of(p), dog.getX() + 1.8, dog.getY(), dog.getZ() + 0.8, Set.of(), 90, 20, true);
         });
         clickDog(t, dogId, false);
         t.awaitClient("Check the sitting unnamed dog has no nameplate", mc ->
                 mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog && dog.isSitting()
                         && mc.getEntityRenderDispatcher().getRenderer(dog).createRenderState(dog, 1).nameTag == null);
         t.server("Give Pip the compass for a second trip", p -> {
-            var dog = (FrenchieEntity)p.level().getEntity(dogId[0]);
+            var dog = (FrenchieEntity)PlaytestLevel.of(p).getEntity(dogId[0]);
             dog.setCustomName(Component.literal("Pip"));
-            p.setLastDeathLocation(Optional.of(GlobalPos.of(p.level().dimension(), START.west(30))));
+            p.setLastDeathLocation(Optional.of(GlobalPos.of(PlaytestLevel.of(p).dimension(), START.west(30))));
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COMPASS));
         });
         t.awaitClient("Wait for the compass to reach the owner's hand", mc -> mc.player.getMainHandItem().is(Items.COMPASS));
@@ -148,11 +156,11 @@ final class CompanionIconsPlaytest {
         t.awaitClient("Wait for Pip to follow the new trail", mc ->
                 mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog && dog.isDeathTracking());
         t.server("Stand beside Pip to lift the tracking dog", p -> {
-            var dog = (FrenchieEntity)p.level().getEntity(dogId[0]);
+            var dog = (FrenchieEntity)PlaytestLevel.of(p).getEntity(dogId[0]);
             //? if <26.3 {
             p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
             //?}
-            p.teleportTo(p.level(), dog.getX() - 1.5, dog.getY(), dog.getZ() + 1, Set.of(), 100, 15, true);
+            p.teleportTo(PlaytestLevel.of(p), dog.getX() - 1.5, dog.getY(), dog.getZ() + 1, Set.of(), 100, 15, true);
         });
         //? if <26.3 {
         t.awaitClient("Verify the owner is wearing the carrier", mc ->
@@ -179,12 +187,13 @@ final class CompanionIconsPlaytest {
             var warning = mc.player.getExistingDataOrNull(FrenchieRegistry.FRENCHIE_WARNING);
             return warning != null && warning.visible(mc.level.getGameTime());
         });
-        t.server("Bring a second creeper within sight of the carried dog", p -> spawnCreeper(p.level(), p.blockPosition().north(3)));
+        t.server("Bring a second creeper within sight of the carried dog", p -> spawnCreeper(PlaytestLevel.of(p), p.blockPosition().north(3)));
         awaitFlash(t, "creeper-frontpack");
         t.awaitClient("Check for the green sprite in the first-person hotbar region", CompanionIconsPlaytest::hudPixels);
     }
 
     static boolean shows(Minecraft mc, FrenchieEntity dog, String sprite) {
+        //? if >=26.1 {
         var tag = mc.getEntityRenderDispatcher().getRenderer(dog).createRenderState(dog, 1).nameTag;
         var id = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "frenchie/" + sprite);
         var atlas = mc.getAtlasManager().getAtlasOrThrow(AtlasIds.GUI);
@@ -193,6 +202,15 @@ final class CompanionIconsPlaytest {
         return dog.hasCustomName()
                 ? tag.getSiblings().equals(java.util.List.of(Component.literal(" "), dog.getDisplayName()))
                 : tag.getSiblings().isEmpty();
+        //?} else {
+        /*var icon = net.j40climb.frenchies.common.entity.frenchie.FrenchieStatusIcon.of(dog);
+        if (icon == null || !icon.name().equalsIgnoreCase(sprite)) return false;
+        var label = icon.label(dog.hasCustomName() ? dog.getDisplayName() : null);
+        var glyph = label.getSiblings().getFirst();
+        var font = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "status");
+        if (!font.equals(glyph.getStyle().getFont()) || glyph.getString().codePointAt(0) != 0xE000 + icon.ordinal()) return false;
+        return !dog.hasCustomName() || label.getSiblings().getLast().equals(dog.getDisplayName());
+        *///?}
     }
 
     //? if <26.3 {

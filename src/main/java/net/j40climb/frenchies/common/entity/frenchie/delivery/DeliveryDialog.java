@@ -55,9 +55,15 @@ public final class DeliveryDialog {
     }
 
     public static @Nullable GlobalPos ownerBed(ServerPlayer owner) {
+        //? if >=26.1 {
         var respawn = owner.getRespawnConfig();
         if (respawn == null || respawn.forced()) return null;
         var address = respawn.respawnData().globalPos();
+        //?} else {
+        /*var pos = owner.getRespawnPosition();
+        if (pos == null || owner.isRespawnForced()) return null;
+        var address = GlobalPos.of(owner.getRespawnDimension(), pos);
+        *///?}
         var level = owner.level().getServer().getLevel(address.dimension());
         if (level == null) return null;
         // Vanilla saves the position for beds and anchors alike. The HOME POI indexes bed heads

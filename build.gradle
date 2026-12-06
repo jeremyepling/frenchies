@@ -113,7 +113,8 @@ neoForge {
                 if (!(selector ==~ /[a-z0-9_.*?-]+:[a-z0-9_.*?\/-]+/)) {
                     throw new GradleException('Use a namespaced GameTest ID or wildcard, e.g. frenchies:frenchie_bedtime')
                 }
-                programArguments.addAll '--tests', selector
+                if (project.minecraft_version == '1.21.1') systemProperty 'frenchies.gameTestFilter', selector
+                else programArguments.addAll '--tests', selector
             }
         }
 
@@ -143,7 +144,9 @@ configurations {
 }
 
 dependencies {
-    if (minecraft_version == '26.1') {
+    if (minecraft_version == '1.21.1') {
+        compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
+    } else if (minecraft_version == '26.1') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
         compileOnly 'maven.modrinth:DHpbnc1G:t4UkCgZP' // Baubles 2, version 1.0
     } else {

@@ -29,7 +29,7 @@ final class CompanionServer {
     private static Stage stage = Stage.CAPTAIN;
 
     static boolean finished(ServerPlayer owner, ServerPlayer visitor, Path root) {
-        var level = owner.level();
+        var level = PlaytestLevel.of(owner);
         var courier = (FrenchieEntity) level.getEntity(DeliveryMultiplayerServer.DOG);
         switch (stage) {
             case CAPTAIN -> {
@@ -107,12 +107,12 @@ final class CompanionServer {
     }
 
     static FrenchieEntity spawn(ServerPlayer owner, BlockPos pos, UUID id) {
-        var dog = FrenchieRegistry.FRENCHIE.get().create(owner.level(), EntitySpawnReason.COMMAND);
+        var dog = FrenchieRegistry.FRENCHIE.get().create(PlaytestLevel.of(owner), EntitySpawnReason.COMMAND);
         require(dog != null, "Frenchie spawn failed");
         dog.setUUID(id);
         dog.snapTo(pos, 180, 0);
         dog.tame(owner);
-        require(owner.level().addFreshEntity(dog), "Could not add Frenchie to world");
+        require(PlaytestLevel.of(owner).addFreshEntity(dog), "Could not add Frenchie to world");
         return dog;
     }
 

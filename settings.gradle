@@ -27,6 +27,8 @@ rootProject.name = 'frenchies'
 stonecutter {
     centralScript = 'build.gradle'
     create(rootProject) {
+        version('1.21.1-neoforge', '1.21.1')
+        version('1.21.1-fabric', '1.21.1').buildscript('fabric.gradle')
         version('26.1-neoforge', '26.1')
         version('26.3-neoforge', '26.3')
         version('26.1-fabric', '26.1').buildscript('fabric.gradle')

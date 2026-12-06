@@ -26,7 +26,15 @@ public final class BubbleToyItem extends Item {
     }
 
     @Override
+    //? if >=26.1 {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
+    //?} else {
+    /*public net.minecraft.world.InteractionResultHolder<net.minecraft.world.item.ItemStack> use(Level level, Player player, InteractionHand hand) {
+        return new net.minecraft.world.InteractionResultHolder<>(useToy(level, player, hand), player.getItemInHand(hand));
+    }
+
+    private InteractionResult useToy(Level level, Player player, InteractionHand hand) {
+    *///?}
         var toy = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(toy)) return InteractionResult.CONSUME;
         if (level instanceof ServerLevel server) {

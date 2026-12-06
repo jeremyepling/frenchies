@@ -26,13 +26,20 @@ public final class NeoForgeFrenchies {
         CompanionSettings.load(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         FrenchieRegistry.bootstrap();
         FrenchieRegistry.bind(bus);
+        //? if <26.1 {
+        /*bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(FrenchieRegistry::registerCauldronWashing));
+        *///?}
         bus.addListener(NeoForgeFrenchies::networking);
         bus.addListener(NeoForgeFrenchies::attributes);
         bus.addListener(NeoForgeFrenchies::creativeTabs);
         NeoForge.EVENT_BUS.addListener(NeoForgeFrenchies::commands);
         if (Arrays.asList(System.getProperty("neoforge.enabledGameTestNamespaces", "").split(",")).contains(Frenchies.MOD_ID)) {
+            //? if >=26.1 {
             bus.addListener((RegisterGameTestsEvent event) ->
                     new CompanionTests(event::registerEnvironment, event::registerTest).register());
+            //?} else {
+            /*bus.addListener((RegisterGameTestsEvent event) -> event.register(CompanionTests.Generator.class));
+            *///?}
         }
     }
 
@@ -53,6 +60,11 @@ public final class NeoForgeFrenchies {
         var registrar = event.registrar("1");
         registrar.playToServer(PutDownFrenchiePayload.TYPE, PutDownFrenchiePayload.STREAM_CODEC,
                 (payload, context) -> PutDownFrenchiePayload.handle((ServerPlayer) context.player()));
+        //? if >=26.1 {
         registrar.versioned("2").playToClient(DeliveryPopupPayload.TYPE, DeliveryPopupPayload.STREAM_CODEC);
+        //?} else {
+        /*registrar.versioned("2").playToClient(DeliveryPopupPayload.TYPE, DeliveryPopupPayload.STREAM_CODEC,
+                (packet, context) -> net.j40climb.frenchies.setup.FrenchieClient.openDelivery(packet));
+        *///?}
     }
 }

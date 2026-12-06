@@ -17,7 +17,14 @@ import java.util.List;
 
 @Mixin(AbstractBoat.class)
 abstract class BoatCaptainMixin {
+    //? if >=26.1 {
     @Shadow protected abstract double rideHeight(EntityDimensions dimensions);
+    //?} else {
+    /*private double rideHeight(EntityDimensions dimensions) {
+        var boat = (net.minecraft.world.entity.vehicle.Boat) (Object) this;
+        return boat.getVariant() == net.minecraft.world.entity.vehicle.Boat.Type.BAMBOO ? dimensions.height() * 8.0 / 9 : dimensions.height() / 3.0;
+    }
+    *///?}
 
     // Keep vanilla riding, saving and passenger packets. Only the boat's seat accounting omits the bow rider.
     @ModifyExpressionValue(method = {"canAddPassenger", "getPassengerAttachmentPoint", "positionRider", "tick"},

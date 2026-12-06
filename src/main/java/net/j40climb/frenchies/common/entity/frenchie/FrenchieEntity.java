@@ -38,7 +38,9 @@ import net.minecraft.util.Util;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+//? if >=26.1 {
 import net.minecraft.world.attribute.EnvironmentAttributes;
+//?}
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
@@ -380,7 +382,9 @@ public class FrenchieEntity extends TamableAnimal {
                 .add(Attributes.MAX_HEALTH, 10D)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.FOLLOW_RANGE, 24D)
+                //? if >=26.1 {
                 .add(Attributes.TEMPT_RANGE, 10D)
+                //?}
                 .add(Attributes.STEP_HEIGHT, 1.0D)
                 .add(Attributes.WATER_MOVEMENT_EFFICIENCY, 1.0D);
     }
@@ -390,10 +394,14 @@ public class FrenchieEntity extends TamableAnimal {
         return this.isInWater(); // return true if entity is in water
     }
 
+    //? if >=26.1 {
     @Override
     public boolean canBreatheUnderwater() {
         return true; // Frenchie can breathe underwater to prevent drowning
     }
+    //?} else {
+    /*@Override protected int decreaseAirSupply(int air) { return air; }
+    *///?}
 
     @Override
     public boolean isFood(ItemStack stack) {
@@ -724,8 +732,14 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     @Override
+    //? if >=26.1 {
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (!isTame() || source.is(DamageTypes.GENERIC_KILL)) return super.hurtServer(level, source, damage);
+    //?} else {
+    /*public boolean hurt(DamageSource source, float damage) {
+        if (!isTame() || source.is(DamageTypes.GENERIC_KILL)) return super.hurt(source, damage);
+        if (level().isClientSide) return false;
+    *///?}
         if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) CompanionRoster.emergency(this);
         else if (source.is(DamageTypeTags.IS_EXPLOSION)) reactToDanger(DangerReaction.DUCK);
         else if (source.is(DamageTypeTags.IS_FALL)) reactToDanger(DangerReaction.TUMBLE);
@@ -813,8 +827,12 @@ public class FrenchieEntity extends TamableAnimal {
 
     /* Interact */
 
+    //? if >=26.1 {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+    //?} else {
+    /*public @Nullable InteractionResult beforeVanillaInteract(Player player, InteractionHand hand) {
+    *///?}
         if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
                 && (player.getOffhandItem().is(FrenchieRegistry.FRENCHIE_WHISTLE.get())
                     || player.getOffhandItem().is(FrenchieRegistry.AGILITY_BATON.get()))) return InteractionResult.PASS;
@@ -834,7 +852,11 @@ public class FrenchieEntity extends TamableAnimal {
                 return InteractionResult.SUCCESS;
             }
         }
+        //? if >=26.1 {
         return super.interact(player, hand, location);
+        //?} else {
+        /*return null;
+        *///?}
     }
 
     @Override
@@ -910,7 +932,7 @@ public class FrenchieEntity extends TamableAnimal {
             delivery.closeDialog();
             if (delivery.hasParcel() && !delivery.canUse() && pPlayer instanceof ServerPlayer owner) {
                 if (empty) delivery.collect(owner, pHand);
-                else owner.sendOverlayMessage(Component.translatable("frenchie.frenchies.whistle.collect", getName()));
+                else CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.whistle.collect", getName()));
             } else if (map && pPlayer instanceof ServerPlayer owner) {
                 if (isDelivering() || isGoingHome() || hasToyJob()) orderMessage(owner, "busy");
                 else trail.useMap(owner, itemstack);
@@ -970,7 +992,7 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     private void orderMessage(Player owner, String key) {
-        owner.sendOverlayMessage(Component.translatable("frenchie.frenchies.order." + key, getName()));
+        CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.order." + key, getName()));
     }
     /* SITTING */
     public boolean isSitting() {
@@ -1006,8 +1028,14 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     @Override
+    //? if >=26.1 {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
+    //?} else {
+    /*public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        var output = new ValueOutput(tag, registryAccess());
+    *///?}
         if (petBed != null) output.store("FrenchiePetBed", GlobalPos.CODEC, petBed);
         output.putBoolean("HasToyStick", entityData.get(HAS_TOY_STICK));
         play.save(output);
@@ -1024,8 +1052,14 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     @Override
+    //? if >=26.1 {
     public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+    //?} else {
+    /*public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        var input = new ValueInput(tag, registryAccess());
+    *///?}
         petBed = input.read("FrenchiePetBed", GlobalPos.CODEC).orElse(null);
         if (!isTame() && petBed != null && petBed.dimension() == level().dimension() && !mayBeLeashed()) {
             setHomeTo(petBed.pos(), 7);
@@ -1226,7 +1260,7 @@ public class FrenchieEntity extends TamableAnimal {
         var bed = BedtimeBuddyGoal.ownerBed(this);
         boolean settled = bed != null && BedtimeBuddyGoal.besideBed(this, bed);
         if (settled && !isBedtimeBuddy() && getOwner() instanceof ServerPlayer owner) {
-            owner.sendOverlayMessage(Component.translatable("frenchie.frenchies.bedtime.settled", getName()));
+            CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.bedtime.settled", getName()));
         }
         entityData.set(BEDTIME, (byte)(settled ? 2 : bed == null ? 0 : 1));
         if (settled) getNavigation().stop();
@@ -1238,9 +1272,13 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public boolean isPlayerSleepTime() {
+        //? if >=26.1 {
         return this.level().environmentAttributes()
                 .getValue(EnvironmentAttributes.BED_RULE, this.blockPosition())
                 .canSleep(this.level());
+        //?} else {
+        /*return level().dimensionType().bedWorks() && !level().isDay();
+        *///?}
     }
 
     @Override
@@ -1249,9 +1287,15 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     @Override
+    //? if >=26.1 {
     protected void dropEquipment(ServerLevel level) {
         super.dropEquipment(level);
         delivery.dropOnDeath(level);
+    //?} else {
+    /*protected void dropEquipment() {
+        super.dropEquipment();
+        if (level() instanceof ServerLevel serverLevel) delivery.dropOnDeath(serverLevel);
+    *///?}
     }
 
     /*

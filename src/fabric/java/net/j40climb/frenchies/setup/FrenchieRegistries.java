@@ -37,7 +37,9 @@ class FrenchieRegistries {
     static final Entries<Block> BLOCKS = new Entries<>(BuiltInRegistries.BLOCK);
     static final Entries<EntityType<?>> ENTITY_TYPES = new Entries<>(BuiltInRegistries.ENTITY_TYPE);
     static final Entries<RecipeSerializer<?>> RECIPE_SERIALIZERS = new Entries<>(BuiltInRegistries.RECIPE_SERIALIZER);
+    //? if >=26.1 {
     static final Entries<TicketType> TICKET_TYPES = new Entries<>(BuiltInRegistries.TICKET_TYPE);
+    //?}
     static final Entries<SoundEvent> SOUNDS = new Entries<>(BuiltInRegistries.SOUND_EVENT);
 
     public static final Holder<MobEffect> WELL_RESTED = Registry.registerForHolder(

@@ -3,7 +3,9 @@ package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 import net.j40climb.frenchies.Frenchies;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieTravelGesture;
+//? if >=26.1 {
 import net.minecraft.client.animation.KeyframeAnimation;
+//?}
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -21,7 +23,11 @@ import java.util.Set;
  * This model will be positioned on the player's front.
  *
  */
+//? if >=26.1 {
 public class FrontpackModel extends EntityModel<AvatarRenderState> {
+//?} else {
+/*public class FrontpackModel extends net.j40climb.frenchies.compat.client.AnimatedModel<net.minecraft.client.player.AbstractClientPlayer> {
+*///?}
 
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "french_frontpack"), "main");
@@ -59,6 +65,9 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
     }
 
     public static LayerDefinition createBodyLayer() {
+        //? if <26.1 {
+        /*FrontpackItemRenderer.invalidateModel();
+        *///?}
         MeshDefinition meshdefinition = new MeshDefinition();
         PartDefinition partdefinition = meshdefinition.getRoot();
 
@@ -67,8 +76,12 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
         PartDefinition carrier = root.addOrReplaceChild("carrier", CubeListBuilder.create(), PartPose.offset(2.7F, -9.0F, -1.1F));
         // Anchor the wider pouch at its fitted top corner and retain the original UV size.
         carrier.addOrReplaceChild("pouch", CubeListBuilder.create().texOffs(44, 0).addBox(0, 0, -3.0F, POUCH_TEXTURE_WIDTH, 6.0F, 3.0F),
+                //? if >=26.1 {
                 PartPose.ZERO.scaled(POUCH_WORN_WIDTH / POUCH_TEXTURE_WIDTH, 6.75F / 6, (1 + POUCH_PROJECTION) / 3)
                         .translated(-6.4F, 2.0F, 0.1F));
+                //?} else {
+                /*PartPose.offset(-6.4F, 2.0F, 0.1F));
+                *///?}
 
         addShoulderStrap(carrier, "strap_left", 1);
         addShoulderStrap(carrier, "strap_right", -1);
@@ -134,9 +147,24 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
                 PartPose.offset(side * 2.85F - 2.7F, -2.45F, 1.1F));
     }
 
+    //? if >=26.1 {
     @Override
     public void setupAnim(AvatarRenderState renderState) {
         super.setupAnim(renderState);
+    //?} else {
+    /*@Override public void setupAnim(net.minecraft.client.player.AbstractClientPlayer entity, float walk, float speed,
+                                    float age, float yaw, float pitch) {
+        setupAnim(new AvatarRenderState(entity, age - entity.tickCount));
+    }
+
+    public void setupAnim(AvatarRenderState renderState) {
+        root().getAllParts().forEach(ModelPart::resetPose);
+        var pouchPart = root.getChild("carrier").getChild("pouch");
+        pouchPart.xScale = POUCH_WORN_WIDTH / POUCH_TEXTURE_WIDTH;
+        pouchPart.yScale = 6.75F / 6;
+        pouchPart.zScale = (1 + POUCH_PROJECTION) / 3;
+        root.getChild("carried_dog").zScale = DOG_DEPTH_SCALE;
+    *///?}
         var pack = FrontpackRenderData.get(renderState);
         if (pack == null) return;
         boolean carrying = pack.coat() != null;

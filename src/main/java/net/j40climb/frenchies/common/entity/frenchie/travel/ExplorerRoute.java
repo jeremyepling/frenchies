@@ -149,8 +149,12 @@ final class ExplorerRoute {
 
     private static boolean dangerous(PathType type) {
         return switch (type) {
+            //? if >=26.1 {
             case LAVA, FIRE, FIRE_IN_NEIGHBOR, DAMAGING, DAMAGING_IN_NEIGHBOR, DAMAGE_CAUTIOUS,
                     POWDER_SNOW, ON_TOP_OF_POWDER_SNOW -> true;
+            //?} else {
+            /*case LAVA, DAMAGE_FIRE, DANGER_FIRE, DAMAGE_OTHER, DANGER_OTHER, DAMAGE_CAUTIOUS, POWDER_SNOW, DANGER_POWDER_SNOW -> true;
+            *///?}
             default -> false;
         };
     }
