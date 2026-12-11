@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.test;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
@@ -203,7 +204,7 @@ final class CompanionWhistleTests {
             if (pack) {
                 owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
                 owner.setShiftKeyDown(true);
-                GameTestPlayers.interact(owner, dog, HAND);
+                OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
                 owner.setShiftKeyDown(false);
                 h.assertTrue(FrontpackAttachments.pack(owner).hasCarriedFrenchie(), "Courier never entered pack");
             }

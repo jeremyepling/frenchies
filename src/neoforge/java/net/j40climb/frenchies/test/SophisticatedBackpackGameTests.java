@@ -3,6 +3,7 @@ package net.j40climb.frenchies.test;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -84,15 +85,15 @@ final class SophisticatedBackpackGameTests {
                             && ItemStack.matches(owner.getMainHandItem(), shears()),
                     "Full-inventory removal changed custody, damage or ground drops");
 
-            inventory.setItem(12, ItemStack.EMPTY);
-            click(owner, dog, MAIN);
+            owner.setItemInHand(MAIN, ItemStack.EMPTY);
+            OwnerMenu.perform(owner, dog, OwnerMenu.Action.REMOVE_BACKPACK);
             h.assertTrue(dog.backpack().wornStack().isEmpty() && dog.backpackAppearance().isEmpty()
-                            && inventory.countItem(pack.stack.getItem()) == 1 && drops(h, dog, pack).isEmpty()
-                            && ItemStack.matches(owner.getMainHandItem(), shears()),
-                    "Removal should return exactly one pack to the free slot without changing shears");
-            pack.assertExact(h, inventory.getItem(12));
+                            && inventory.countItem(pack.stack.getItem()) == 1 && drops(h, dog, pack).isEmpty(),
+                    "Menu removal should return exactly one pack in the free inventory slot");
+            pack.assertExact(h, owner.getMainHandItem());
 
-            var returned = inventory.removeItem(12, 1);
+            var returned = owner.getMainHandItem().copy();
+            owner.setItemInHand(MAIN, ItemStack.EMPTY);
             owner.setShiftKeyDown(false);
             owner.setGameMode(GameType.CREATIVE);
             owner.setItemInHand(OFF, returned);
@@ -174,6 +175,7 @@ final class SophisticatedBackpackGameTests {
             owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
             owner.setShiftKeyDown(true);
             click(owner, loaded, MAIN);
+            OwnerMenu.perform(owner, loaded, OwnerMenu.Action.CARRY);
             h.assertTrue(FrontpackAttachments.pack(owner).hasCarriedFrenchie() && h.getLevel().getEntity(id) == null
                             && owner.getInventory().countItem(pack.stack.getItem()) == 0,
                     "Front Pack pickup opened the menu or left another copy of the dog or backpack");
@@ -233,6 +235,7 @@ final class SophisticatedBackpackGameTests {
     private static BackpackContainer open(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog) {
         owner.setShiftKeyDown(true);
         click(owner, dog, MAIN);
+        OwnerMenu.perform(owner, dog, OwnerMenu.Action.OPEN_BACKPACK);
         h.assertTrue(owner.containerMenu instanceof BackpackContainer && dog.isOrderedToSit(),
                 "Crouch-use did not open the native backpack or changed the sit order");
         return (BackpackContainer) owner.containerMenu;

@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.test;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -69,7 +70,6 @@ final class FrenchieDeliveryGameTests {
         var chest = namedPack("Pip's carrier", 0x9E3145);
         var offhand = namedPack("Spare carrier", 0x497487);
         owner.setItemSlot(EquipmentSlot.CHEST, chest.copy());
-        owner.setItemInHand(InteractionHand.OFF_HAND, offhand.copy());
 
         // The embedded GameTest connection has no network tick loop to drive ServerPlayer.doTick().
         h.onEachTick(owner::doTick);
@@ -77,8 +77,9 @@ final class FrenchieDeliveryGameTests {
             confirm(owner, recipient, dog);
             h.assertTrue(dog.isDelivering() && owner.getMainHandItem().isEmpty(), "Courier did not accept the marked parcel");
             owner.setShiftKeyDown(true);
-            click(owner, dog);
+            OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
             h.assertTrue(FrontpackAttachments.pack(owner).hasCarriedFrenchie() && dog.isRemoved(), "Courier was not packed");
+            owner.setItemInHand(InteractionHand.OFF_HAND, offhand.copy());
             owner.inventoryMenu.clicked(InventoryMenu.SHIELD_SLOT, 2, ContainerInput.SWAP, owner);
         }).thenExecuteAfter(8, () -> {
             h.assertTrue(FrontpackAttachments.pack(owner).hasCarriedFrenchie() && level.getEntity(id) == null
@@ -214,7 +215,7 @@ final class FrenchieDeliveryGameTests {
             owner.setItemInHand(HAND, ItemStack.EMPTY);
             owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
             owner.setShiftKeyDown(true);
-            click(owner, dog);
+            OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
 
             h.assertTrue(FrontpackAttachments.pack(owner).hasCarriedFrenchie() && dog.isRemoved(), "Pickup left a second courier in the world");
             var release = BlockPos.containing(owner.position().add(0, 0, 2));

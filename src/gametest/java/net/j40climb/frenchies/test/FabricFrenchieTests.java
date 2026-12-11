@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.test;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import java.util.List;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -112,7 +113,9 @@ public final class FabricFrenchieTests {
 
         owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
         owner.setShiftKeyDown(true);
-        var result = UseEntityCallback.EVENT.invoker().interact(owner, level, InteractionHand.MAIN_HAND, dog, new EntityHitResult(dog));
+        var result = GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
+        helper.assertTrue(!dog.isRemoved(), "Opening the owner menu picked up the courier");
+        OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
         var pack = FrontpackAttachments.pack(owner);
         //? if >=26.1 {
         var carried = TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), pack.frenchieNBT());

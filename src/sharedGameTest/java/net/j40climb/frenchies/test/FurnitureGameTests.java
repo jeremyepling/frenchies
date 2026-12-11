@@ -6,6 +6,10 @@ import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBloc
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.j40climb.frenchies.common.block.ToyBasketBlock;
+import net.j40climb.frenchies.common.block.ToyBasketBlockEntity;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
+import net.minecraft.world.level.GameType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -247,6 +251,10 @@ final class FurnitureGameTests {
     static void basketMoment(GameTestHelper h) {
         var owner = GameTestPlayers.connect(h);
         var dog = furnitureDog(h, owner, FrenchieRegistry.TOY_BASKET.get());
+        owner.setGameMode(GameType.SURVIVAL);
+        var pos = h.absolutePos(new BlockPos(4, 1, 4));
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()));
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
         owner.getInventory().add(new ItemStack(Items.BONE));
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BASKET_CARRY,
                         "Frenchie did not carry the basket toy"))
@@ -261,6 +269,81 @@ final class FurnitureGameTests {
                         item -> item.getItem().is(FrenchieRegistry.SQUEAKY_TOY.get())).isEmpty(),
                         "The decorative basket toy became a collectible item"))
                 .thenSucceed();
+    }
+
+    static void basketCustody(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 5.5);
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.getInventory().clearContent();
+        var hand = InteractionHand.MAIN_HAND;
+        var relative = new BlockPos(4, 1, 4);
+        var pos = h.absolutePos(relative);
+        h.setBlock(relative, FrenchieRegistry.TOY_BASKET.get());
+        var basket = (ToyBasketBlockEntity) h.getLevel().getBlockEntity(pos);
+        var ball = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        var bubbles = new ItemStack(FrenchieRegistry.BUBBLE_TOY.get());
+        ball.set(DataComponents.CUSTOM_NAME, Component.literal("Pip's ball"));
+        bubbles.set(DataComponents.CUSTOM_NAME, Component.literal("Bubble bottle"));
+        h.assertTrue(!basket.hasToy(0) && !basket.hasToy(1), "A new basket invented a toy");
+        owner.setItemInHand(hand, ball.copy());
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BUBBLES);
+        h.assertTrue(ItemStack.matches(owner.getMainHandItem(), ball) && !basket.hasToy(1), "Wrong slot accepted the ball");
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
+        h.assertTrue(owner.getMainHandItem().isEmpty() && ItemStack.matches(ball, basket.getToy(0)),
+                "Putting the ball away changed its name or count");
+        owner.setItemInHand(hand, bubbles.copy());
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BUBBLES);
+        h.assertTrue(owner.getMainHandItem().isEmpty() && ItemStack.matches(bubbles, basket.getToy(1))
+                        && basket.getBlockState().getValue(ToyBasketBlock.HAS_BALL)
+                        && basket.getBlockState().getValue(ToyBasketBlock.HAS_BUBBLES), "Stocked basket render state did not match its slots");
+        var registries = h.getLevel().registryAccess();
+        var restored = (ToyBasketBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(
+                pos, basket.getBlockState(), basket.saveWithFullMetadata(registries), registries);
+        h.assertTrue(restored != null && ItemStack.matches(ball, restored.getToy(0))
+                        && ItemStack.matches(bubbles, restored.getToy(1)), "Saving and reloading changed the basket's two named toys");
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
+        h.assertTrue(ItemStack.matches(owner.getMainHandItem(), ball) && !basket.hasToy(0)
+                        && ItemStack.matches(bubbles, basket.getToy(1)), "Taking the ball also disturbed the bottle");
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
+        h.getLevel().destroyBlock(pos, true);
+        var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1));
+        h.assertTrue(drops.stream().filter(e -> ItemStack.matches(e.getItem(), ball)).count() == 1
+                        && drops.stream().filter(e -> ItemStack.matches(e.getItem(), bubbles)).count() == 1
+                        && owner.getMainHandItem().isEmpty(), "Breaking the basket lost or duplicated a stored toy");
+        CompanionTravelTests.disconnect(owner);
+        h.succeed();
+    }
+
+    static void basketBedPlay(GameTestHelper h) {
+        var owner = GameTestPlayers.connect(h);
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.getInventory().clearContent();
+        var dog = furnitureDog(h, owner, FrenchieRegistry.TOY_BASKET.get());
+        var bed = new BlockPos(6, 1, 4);
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        var pos = h.absolutePos(new BlockPos(4, 1, 4));
+        var toy = new ItemStack(FrenchieRegistry.BUBBLE_TOY.get());
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
+                .thenExecute(() -> {
+                    h.assertTrue(dog.stayAtPetBed(owner, h.absolutePos(bed)), "Fixture dog could not stay near its bed");
+                    h.assertTrue(!OwnerMenu.perform(owner, dog, OwnerMenu.Action.PLAY_WITH_TOY), "Empty basket offered play");
+                    owner.setItemInHand(InteractionHand.MAIN_HAND, toy.copy());
+                    useBasket(h, owner, pos, ToyBasketBlockEntity.BUBBLES);
+                    h.assertTrue(OwnerMenu.perform(owner, dog, OwnerMenu.Action.PLAY_WITH_TOY), "Stocked basket refused play");
+                }).thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BUBBLE_NOSE, "Dog did not play with its only toy"))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.NONE, "Basket play failed to finish"))
+                .thenExecute(() -> {
+                    var basket = (ToyBasketBlockEntity) h.getLevel().getBlockEntity(pos);
+                    h.assertTrue(dog.isStayingAtPetBed() && dog.isWithinHome(dog.blockPosition())
+                            && ItemStack.matches(toy, basket.getToy(1)), "Basket play changed the stay order or consumed its toy");
+                    CompanionTravelTests.disconnect(owner);
+                }).thenSucceed();
+    }
+
+    private static void useBasket(GameTestHelper h, ServerPlayer owner, BlockPos pos, int slot) {
+        var hit = new BlockHitResult(Vec3.atLowerCornerOf(pos).add(slot == ToyBasketBlockEntity.BALL ? 0.25 : 0.75, 0.4, 0.5),
+                Direction.UP, pos, false);
+        owner.gameMode.useItemOn(owner, h.getLevel(), owner.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
     }
 
     private static FrenchieEntity furnitureDog(GameTestHelper h, ServerPlayer owner, Block furniture) {

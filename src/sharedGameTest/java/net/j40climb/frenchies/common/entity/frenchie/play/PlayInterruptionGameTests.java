@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.play;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.component.DataComponents;
@@ -48,10 +49,8 @@ public final class PlayInterruptionGameTests {
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
                 .thenExecute(() -> {
-                    owner.setShiftKeyDown(true);
-                    owner.setItemInHand(HAND, new ItemStack(Items.BONE));
-                    dog.mobInteract(owner, HAND);
-                    owner.setShiftKeyDown(false);
+                    owner.getInventory().clearContent();
+                    OwnerMenu.perform(owner, dog, OwnerMenu.Action.BACKFLIP);
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.trickStage() == PlayStages.Trick.FLOP,
                         "Owner trick did not reach the back landing"))
@@ -77,11 +76,10 @@ public final class PlayInterruptionGameTests {
                     active.setDeltaMovement(0, active.getDeltaMovement().y, 0);
                     owner.snapTo(active.position().add(1.5, 0, 0), 0, 0);
                 })
-                .thenWaitUntil(() -> h.assertTrue(current[0].bellyStage() == PlayStages.BellyRub.WAITING,
-                        "Owner invitation did not reach the upside-down pose"))
+                .thenExecute(() -> OwnerMenu.perform(owner, current[0], OwnerMenu.Action.BELLY_RUB))
+                .thenWaitUntil(() -> h.assertTrue(current[0].bellyStage() == PlayStages.BellyRub.RUBBING,
+                        "Menu belly rub did not reach the upside-down leg kick"))
                 .thenExecute(() -> {
-                    owner.setShiftKeyDown(false);
-                    current[0].mobInteract(owner, HAND);
                     h.assertTrue(current[0].bellyStage() == PlayStages.BellyRub.RUBBING,
                             "Owner interaction did not start the leg kick");
                     whistle(owner, true);

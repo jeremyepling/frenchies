@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages.BellyRub;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -12,7 +13,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 
 import java.util.UUID;
@@ -27,11 +27,11 @@ final class TrickBellyTests {
         dog.standUp();
         owner.snapTo(dog.position().add(2.5, 0, 0), 0, 0);
         owner.setShiftKeyDown(true);
-        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE));
+        owner.getInventory().clearContent();
         float health = dog.getHealth();
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
-                .thenExecute(() -> dog.mobInteract(owner, InteractionHand.MAIN_HAND))
+                .thenExecute(() -> h.assertTrue(OwnerMenu.perform(owner, dog, OwnerMenu.Action.BACKFLIP), "Backflip was unavailable"))
                 .thenWaitUntil(() -> h.assertTrue(dog.trickStage() == 1, "Trick did not crouch"))
                 .thenWaitUntil(() -> h.assertTrue(dog.trickStage() == 2, "Trick did not spring"))
                 .thenWaitUntil(() -> h.assertTrue(dog.trickStage() == 3, "Trick did not flop"))
@@ -56,17 +56,9 @@ final class TrickBellyTests {
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
                 .thenExecuteFor(10, () -> h.assertTrue(dog.bellyStage() == BellyRub.NONE,
                         "A brief crouch was treated as a belly invitation"))
-                .thenExecuteFor(32, () -> {
-                    dog.getNavigation().stop();
-                    dog.setDeltaMovement(0, dog.getDeltaMovement().y, 0);
-                    owner.snapTo(dog.position().add(1.5, 0, 0), 0, 0);
-                })
-                .thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.WAITING,
-                        "Crouching beside the dog did not invite a belly pose"))
-                .thenExecute(() -> {
-                    owner.setShiftKeyDown(false);
-                    affectionClick(h, dog, owner, BellyRub.RUBBING);
-                })
+                .thenExecute(() -> h.assertTrue(OwnerMenu.perform(owner, dog, OwnerMenu.Action.BELLY_RUB),
+                        "Owner could not request a belly rub"))
+                .thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.RUBBING, "Menu belly rub did not start"))
                 .thenExecute(() -> owner.snapTo(dog.position().add(6, 0, 0), 0, 0))
                 .thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.NONE,
                         "Walking away left the dog upside down"))
@@ -89,6 +81,8 @@ final class TrickBellyTests {
                     h.assertTrue(dog.bellyStage() == BellyRub.NONE, "Fixture began with an open invitation");
                     clicked[0] = h.getLevel().getGameTime();
                     GameTestPlayers.interact(owner, dog, HAND);
+                    h.assertTrue(dog.bellyStage() == BellyRub.NONE, "Opening the menu forced a roll");
+                    h.assertTrue(OwnerMenu.perform(owner, dog, OwnerMenu.Action.BELLY_RUB), "Menu refused belly rub");
                     assertFollowingDog(h, dog, owner, id);
                     owner.setShiftKeyDown(stayCrouched);
                 })
@@ -96,17 +90,8 @@ final class TrickBellyTests {
                         "An immediate crouch-click failed to request a roll"))
                 .thenExecute(() -> h.assertTrue(h.getLevel().getGameTime() - clicked[0] <= 8,
                         "Click waited for the passive crouch invitation"));
-        if (stayCrouched) {
-            sequence.thenExecute(() -> {
-                GameTestPlayers.interact(owner, dog, HAND);
-                assertFollowingDog(h, dog, owner, id);
-            }).thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.RUBBING,
-                    "A second crouched click during rollover did not become a belly rub"));
-        } else {
-            sequence.thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.WAITING,
-                    "Uncrouching immediately cancelled the requested roll"))
-                    .thenExecute(() -> affectionClick(h, dog, owner, BellyRub.RUBBING));
-        }
+        sequence.thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.RUBBING,
+                "Menu did not continue from roll into a rub"));
         sequence.thenExecute(() -> {
             assertFollowingDog(h, dog, owner, id);
             owner.snapTo(dog.position().add(6, 0, 0), 0, 0);
@@ -175,11 +160,42 @@ final class TrickBellyTests {
                     owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
                     owner.setShiftKeyDown(true);
                     GameTestPlayers.interact(owner, dog, HAND);
+                    h.assertTrue(!dog.isRemoved(), "Opening the owner menu unexpectedly packed the dog");
+                    OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
                     h.assertTrue(dog.isRemoved() && FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
-                            "The worn Front Pack should pick up the Frenchie on a crouch-click");
+                            "The worn Front Pack should pick up the Frenchie after Carry is selected");
                     CompanionTravelTests.disconnect(owner);
                 })
                 .thenSucceed();
+    }
+
+    static void menuOrders(GameTestHelper h) {
+        var owner = player(h);
+        var visitor = player(h);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
+        dog.tame(owner);
+        dog.standUp();
+        var nearby = dog.position().add(1.5, 0, 0);
+        owner.snapTo(nearby, 90, 0);
+        visitor.snapTo(nearby, 90, 0);
+        var id = dog.getUUID();
+        h.assertTrue(OwnerMenu.respond(visitor, id, OwnerMenu.Action.SIT) == 0 && !dog.isOrderedToSit(),
+                "Another player changed the dog's mode");
+        h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.STAY) == 0, "Unassigned bed accepted stay");
+        var bed = new net.minecraft.core.BlockPos(6, 1, 4);
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(dog.assignPetBed(owner, h.absolutePos(bed)) && OwnerMenu.respond(owner, id, OwnerMenu.Action.STAY) == 1
+                        && dog.isStayingAtPetBed(), "Stay did not use the dog's assigned bed");
+        h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.FOLLOW) == 1 && !dog.isStayingAtPetBed()
+                        && !dog.isOrderedToSit() && dog.petBed() != null, "Follow did not release stay while preserving its bed");
+        owner.snapTo(nearby.add(12, 0, 0), 90, 0);
+        h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.SIT) == 0 && !dog.isOrderedToSit(),
+                "Stale menu retained access after owner walked away");
+        owner.snapTo(nearby, 90, 0);
+        h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.SIT) == 1 && dog.isOrderedToSit(),
+                "Owner menu failed to sit the dog");
+        CompanionTravelTests.disconnect(owner, visitor);
+        h.succeed();
     }
 
     private static ServerPlayer player(GameTestHelper h) {

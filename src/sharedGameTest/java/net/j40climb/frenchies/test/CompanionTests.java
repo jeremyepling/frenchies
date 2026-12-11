@@ -123,6 +123,7 @@ public record CompanionTests(
                 AdventureOutfitGameTests::scubaFromShore);
         registerPlayTest(yard, "adventure_thunder", 1200, AdventureOutfitGameTests::thunder);
         registerPlayTest(yard, "adventure_snow", 1150, TestEnvironmentDefinition.Weather.Type.RAIN, true, AdventureOutfitGameTests::snow);
+        registerPlayTest(yard, "owner_menu_orders", 100, TrickBellyTests::menuOrders);
         registerPlayTest(yard, "play_trick_backflop", 200, TrickBellyTests::trick);
         registerPlayTest(yard, "play_belly_rub", 200, TrickBellyTests::belly);
         registerPlayTest(yard, "play_belly_click_standing", 120, h -> TrickBellyTests.clickBelly(h, false));
@@ -198,6 +199,8 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_village_home_adoption", yard, 100, FurnitureGameTests::villageHomeAdoption);
         registerPlayTest(yard, "frenchie_furniture_food_bowl", 900, FurnitureGameTests::foodBowlMoment);
         registerPlayTest(yard, "frenchie_furniture_water_bowl", 900, FurnitureGameTests::waterBowlMoment);
+        registerPlayTest(yard, "frenchie_furniture_basket_custody", 100, FurnitureGameTests::basketCustody);
+        registerPlayTest(yard, "frenchie_furniture_basket_bed_play", 320, FurnitureGameTests::basketBedPlay);
         registerPlayTest(yard, "frenchie_furniture_basket", 900, FurnitureGameTests::basketMoment);
         registerPlayTest(yard, "frenchie_home_yard_stay_recall", 650, FurnitureGameTests::stayAtBedAndRecall);
         registerPlayTest(yard, "frenchie_home_yard_broken_bed", 180, FurnitureGameTests::brokenStayBed);

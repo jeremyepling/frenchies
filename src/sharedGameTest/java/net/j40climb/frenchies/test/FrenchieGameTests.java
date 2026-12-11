@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.test;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import io.netty.buffer.Unpooled;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
@@ -116,6 +117,7 @@ final class FrenchieGameTests {
         var dog = helper.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 1, 1, 1);
         dog.tame(owner);
         dog.setCustomName(Component.literal("Pip"));
+        owner.snapTo(dog.position().add(0, 0, -1), 0, 0);
         UUID id = dog.getUUID();
         owner.setShiftKeyDown(true);
 
@@ -133,7 +135,7 @@ final class FrenchieGameTests {
         GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
         helper.assertTrue(!dog.isRemoved() && !FrontpackAttachments.pack(owner).hasCarriedFrenchie(), "A pack stowed in inventory counted as worn");
         owner.setItemSlot(EquipmentSlot.CHEST, owner.getInventory().removeItemNoUpdate(9));
-        GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
+        OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
         helper.assertTrue(dog.isRemoved(), "Pickup left the original dog in the level");
 
         // Drive the same death respawn branch used by the server's respawn packet handler.
@@ -204,7 +206,7 @@ final class FrenchieGameTests {
         try (var pickupSounds = GameTestEffects.sounds(owner, SoundEvents.BUNDLE_INSERT, owner.position(), 16);
              var releaseSounds = GameTestEffects.sounds(owner, SoundEvents.BUNDLE_REMOVE_ONE, owner.position(), 16);
              var releaseHints = GameTestEffects.actionBar(owner, releaseHint)) {
-            GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
+            OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
             var carried = FrontpackAttachments.pack(owner);
             h.assertTrue(carried.hasCarriedFrenchie() && dog.isRemoved() && level.getEntity(id) == null,
                     "Pickup should move the owned dog into the worn pack");
