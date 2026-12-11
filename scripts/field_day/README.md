@@ -30,3 +30,15 @@ The runner starts a loopback server, generates the terrain, builds the stations 
 | End | `97 56 1` | HOME button ahead of the arrival point. |
 
 `pack/data/fieldday/function/construct.mcfunction` places the fixtures. The playable save keeps the player shortcuts. Daylight, weather and natural mob spawning begin paused, inventory is retained on death, and the save begins without a player record.
+
+## Add the mail and weather stations to an existing save
+
+Close Open Yard and run the following from the Frenchies checkout. Use the Minecraft username of the player who should receive the mail. When the save contains several players, pass the selected player's UUID with `--owner-uuid`.
+
+```powershell
+python scripts/field_day/install_mail_stations.py "$env:APPDATA/ModrinthApp/profiles/26.1.2 NeoForge/saves/Frenchie Field Day - Open Yard" --owner-name j40climb
+```
+
+On the next world load, the dispatch barrel at `4 64 8` holds an apple bundle and an amethyst bundle. Use one on your tamed Frenchie and choose your mailbox. Open the mailbox at `23 64 8` to collect your package. Reopening the world preserves its inventory and the remaining supplies.
+
+Push the trailhead button at `2 65 8` or run `/function fieldday:snow` to visit the snow garden. Call your dog, start snow at the button at `-49 65 -32`, and stand with him on the open snow near `-45 64 -40`. Compare his coat under the roof near `-50 64 -40`, then walk south into the warmer biome. The next two buttons clear the sky and start thunder. Use `/function fieldday:toggle_rain` anywhere to switch between precipitation and clear weather. The east button at `-40 65 -32` takes you home.
