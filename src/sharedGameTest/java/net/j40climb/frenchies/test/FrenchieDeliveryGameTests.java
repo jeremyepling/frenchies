@@ -344,7 +344,7 @@ final class FrenchieDeliveryGameTests {
         var level = h.getLevel();
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 16, 2);
         var id = dog.getUUID();
-        // Adjacent GameTests may share a chunk. Keep both platforms inside this pen�s footprint.
+        // Adjacent GameTests may share a chunk. Keep both platforms inside the bounds of this pen.
         var feet = h.absolutePos(new BlockPos(3, 16, 5));
         platform(h, feet);
         dog.snapTo(feet, 0, 0);
@@ -357,8 +357,18 @@ final class FrenchieDeliveryGameTests {
         block.setPlacedBy(level, pos, level.getBlockState(pos), recipient, new ItemStack(block));
         var box = (MailboxBlockEntity) level.getBlockEntity(pos);
         var address = "mailbox " + box.id();
-        h.assertTrue(box.getContainerSize() == 27 && box.canOpen(recipient) && !box.canOpen(sender),
-                "Mailbox must have 27 slots and open only for its owner");
+        sender.snapTo(pos.east(), 0, 0);
+        recipient.snapTo(pos.west(), 0, 0);
+        h.assertTrue(box.getContainerSize() == 27 && box.canOpen(recipient) && box.stillValid(recipient)
+                        && !box.canOpen(sender) && !box.stillValid(sender), "Only the nearby mailbox owner may open it");
+        for (var face : Direction.values()) {
+            h.assertTrue(box.getSlotsForFace(face).length == 0, "Hopper access exposed mailbox slots on " + face);
+        }
+        level.setBlockAndUpdate(pos.north(), Blocks.DIRT.defaultBlockState());
+        h.assertTrue(sender.gameMode.destroyBlock(pos.north()), "The nearby sender could not break the ordinary control block");
+        sender.gameMode.destroyBlock(pos);
+        h.assertTrue(level.getBlockEntity(pos) == box, "A visitor broke the mailbox through normal player block removal");
+        sender.snapTo(dog.position().add(0, 0, -1), 0, 0);
         var previous = parcel();
         previous.set(DataComponents.CUSTOM_NAME, Component.literal("Earlier delivery"));
         if (!outcome.equals("removed")) box.setItem(0, previous.copy());
@@ -367,16 +377,20 @@ final class FrenchieDeliveryGameTests {
                 box.setItem(slot, new ItemStack(Items.STONE, 64));
             }
         }
-        disconnect(recipient);
+        if (!outcome.equals("removed")) disconnect(recipient);
         click(sender, dog);
         order(sender, dog, "choose " + address);
         order(sender, dog, "send " + address);
         h.assertTrue(dog.isDelivering() && sender.getMainHandItem().isEmpty() && ItemStack.matches(dog.getParcel(), expected),
-                "Could not send the exact bundle to an offline mailbox owner");
+                "Confirming mailbox delivery did not transfer the exact bundle to the courier");
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) == null, "Courier never entered transit"))
                 .thenExecute(() -> {
-                    if (outcome.equals("removed")) level.removeBlock(pos, false);
+                    if (outcome.equals("removed")) {
+                        h.assertTrue(recipient.gameMode.destroyBlock(pos) && level.getBlockEntity(pos) == null,
+                                "Owner could not break the mailbox while the parcel was in transit");
+                        disconnect(recipient);
+                    }
                 })
                 .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) instanceof FrenchieEntity returned
                                 && returned.distanceToSqr(sender) < 36, "Courier never returned to its sender"))
