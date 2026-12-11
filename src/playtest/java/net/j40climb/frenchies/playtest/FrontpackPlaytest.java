@@ -377,7 +377,8 @@ final class FrontpackPlaytest {
                 mc.setCameraEntity(mc.player);
                 mc.player.setYRot(180);
                 mc.player.setXRot(pitch);
-                settle[0] = mc.player.tickCount + 16;
+                // Let the pickup hint fade before comparing the actual first-person view.
+                settle[0] = mc.player.tickCount + (pitch == 0 ? 80 : 16);
             });
             t.awaitClient("Wait for the standing player's " + label + " view", mc -> {
                 mc.player.setYRot(180);

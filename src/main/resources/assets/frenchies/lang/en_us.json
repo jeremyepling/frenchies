@@ -80,7 +80,7 @@
   "frenchie.frenchies.order.sit": "%s will sit here.",
   "frenchie.frenchies.order.follow": "%s will follow you.",
   "frenchie.frenchies.order.packed": "Job paused. %s",
-  "frenchie.frenchies.frontpack.release_hint": "Aim into the air. %s + %s with an empty main hand opens the menu. Choose Put down.",
+  "frenchie.frenchies.frontpack.release_hint": "Empty main hand: %s + %s in air, then choose Put down.",
   "frenchie.frenchies.frontpack.wait_for_ground": "Your Frenchie will hop down when there's safe ground nearby.",
   "frenchie.frenchies.frontpack.no_safe_ground": "No safe spot for your Frenchie. Move to open ground and try again.",
   "frenchie.frenchies.frontpack.equip_first": "Wear a front pack to pick up your Frenchie.",
