@@ -1,23 +1,32 @@
-# Frenchie Field Day
+# Frenchie Field Day — Open Yard
 
-This fixture builds a fresh Creative world for Minecraft 26.1.2 NeoForge. The player starts at the welcome barrel with two untamed dogs available for adoption, one in the practice kennel and one at a naturally generated plains village.
+Build a fresh Creative playtest world for Minecraft 26.1.2 NeoForge. The player starts beside bones at the trailhead. Biscuit’s practice kennel is to the west, the agility course is to the north, the fetch pond is to the east, and the workshop is to the southwest. The original Field Day save has its own name.
 
-## Rebuild the world
+## Rebuild
 
-Use a configured Java 25 dedicated server with NeoForge 26.1.2.129, Frenchies, Create Adapted and its original asset jar, Farmer’s Delight, Waystones and its dependencies, and Sophisticated Backpacks and its core. The server runtime must contain its accepted `eula.txt`, `libraries`, `mods` and `create_original`. The console runner copies the required runtime files into a fresh directory under the system temporary directory, or under the directory you specify with `--work-dir`.
+Use Java 25 and a configured NeoForge 26.1.2.129 dedicated-server directory with Frenchies, Create Adapted and its original asset jar, Farmer’s Delight, Waystones, Sophisticated Backpacks, and their dependencies. The runtime supplies its accepted `eula.txt`, `libraries`, `mods` and `create_original`.
 
 ```powershell
-python scripts/field_day/build_world.py C:/path/to/server "C:/path/to/exports/Frenchie Field Day.zip"
+python scripts/field_day/build_world.py C:/path/to/server "C:/path/to/exports/Frenchie Field Day - Open Yard.zip"
 ```
 
-The runner starts a loopback server on an automatically assigned port, loads the required chunks and places the stations. It checks the game’s own readback before stopping the server and packaging the closed world. The output path must be new. The private server directory printed at startup retains its logs and raw save.
+Pass `--frenchies-jar <path>` to use another compatible NeoForge build in the private server. Pass `--work-dir <directory>` to choose where the temporary server copy and its logs are kept. Select a new output filename for each export.
 
-## Fixture layout
+The runner starts a loopback server, generates the terrain, builds the stations and validates them through server commands. It checks the two dogs and their saved homes, both ends of the agility course, the explorer map, and the two-stop schedule. For each dimension return it powers the real command block through its button, reads the command, and runs the same travel function on a test marker. It also activates the stockpile dropper, checks for one loose copper item and restocks the dropper before packaging the closed save.
 
-The function `fieldday:construct` places the stations once behind the `fieldday:build` guard. Its labeled sections follow the manual tour and use Minecraft’s native commands. The public save retains the navigation and time shortcuts. Run `/function fieldday:home` to return to spawn or use `/function fieldday:village` to visit the natural kennel.
+## Station references
 
-Seed `7723119` generates the plains kennel around `47 64 81`. The practice bed is at `-10 64 -2`. The welcome barrel holds bones and a spare spawn egg. The course barrel at `-2 64 -18` has a prelinked baton and a blank one. The five east-facing stops span `4 64 -22` to `32 64 -22`. The deep end of the fetch pool lies east of `33 63 -9`.
+| Station | World position | Setup |
+| --- | --- | --- |
+| Trailhead | `0 64 6` | Spawn and destination of `/function fieldday:home`. |
+| Home meadow | `-18 64 -9` | Biscuit’s bed, bowls, basket and tether post in one practice area. |
+| Agility | `-2 64 -32` | Barrel with a linked baton and a blank one. Five east-facing stops extend from x4 to x32 at z−36. |
+| Fetch lawn | `15 64 -14` | Start stripe with 10- and 20-block markers to its east. The west bank of the pond is at x41. |
+| Stockpile | `-42 63 36` | The gold block marks pickup. The receiving barrel at `-30 64 36` has an open west face. The dropper button at `-45 65 36` releases one **Yard copper** ingot. A second route can use the Create depot at `-30 64 44`. |
+| Exercise wheel | `-45 64 26` | Wheel, output shaft and cog in the same open yard. |
+| Conductor | `-20 64 35` | The Conductor kit contains leads and **Depot Loop**. Lead the dog, use the red seat at `-17 66 42`, assemble the glued cab at Kennel Depot, then use the schedule on the seated dog. The line runs to Pond Halt and back. |
+| Natural village | `47 64 81` | Seed `7723119` generates a plains doghouse and a second resident. The village button or `/function fieldday:village` takes the player there. |
+| Nether | `-2 65 4` and `-2 65 -2` | HOME buttons on both sides of the receiving portal. |
+| End | `97 56 1` | HOME button ahead of the arrival point. |
 
-Button pads lead to the outpost, village, gliding platform and End observation deck. The real Nether portal near `-21 64 5` has a paired receiving room. The two workshop train stations are bound to the same track graph. The ready-to-assemble cab has a glued seat, bogey and opposing controls. The supply barrel at `44 64 15` contains the round-trip schedule for Kennel Depot and Pond Halt.
-
-The test world starts in daylight with time, weather and natural mob spawning paused. The bedtime and snow controls change the conditions locally for the tour. Inventory is retained on death. Each copy begins without player or ownership records.
+`pack/data/fieldday/function/construct.mcfunction` places the fixtures. The playable save keeps the player shortcuts. Daylight, weather and natural mob spawning begin paused, inventory is retained on death, and the save begins without a player record.

@@ -12,7 +12,7 @@ import threading
 import time
 import zipfile
 
-WORLD = "Frenchie Field Day"
+WORLD = "Frenchie Field Day - Open Yard"
 VERSION = "26.1.2.129"
 BUILDER_FUNCTIONS = {"build.mcfunction", "construct.mcfunction"}
 
@@ -29,7 +29,7 @@ def server_properties():
     }
     return "\n".join([
         "server-ip=127.0.0.1", "server-port=0", "online-mode=false", "view-distance=3",
-        "simulation-distance=3", "spawn-protection=0", "pause-when-empty-seconds=-1",
+        "enable-command-block=true", "simulation-distance=3", "spawn-protection=0", "pause-when-empty-seconds=-1",
         "gamemode=creative", "difficulty=easy", "level-seed=7723119", "level-type=minecraft:flat",
         f"level-name={WORLD}", "generator-settings=" + json.dumps(terrain, separators=(",", ":")), "",
     ])
@@ -80,23 +80,54 @@ def run_server(server, java):
 
     try:
         wait_for('For help, type "help"')
-        send("forceload add -32 -48 159 144")
+        send("forceload add -80 -64 159 144")
         send("execute in minecraft:the_nether run forceload add -16 -16 15 15")
         send("execute in minecraft:the_end run forceload add 80 -16 111 15")
-        probe("execute if loaded -28 64 -35 if loaded 138 64 25 if loaded 47 64 81"
+        probe("execute if loaded -56 64 -43 if loaded -45 64 36 if loaded 138 64 25 if loaded 47 64 81"
               " in minecraft:the_nether if loaded -2 64 1"
-              " in minecraft:the_end if loaded 101 55 2", "fieldday-loaded")
+              " in minecraft:the_end if loaded 97 55 1", "fieldday-loaded")
         send("function fieldday:build")
         probe("execute if data storage fieldday:site built"
-              " if block 4 64 -22 frenchies:agility_hurdle[facing=east]"
-              " if block 32 64 -22 frenchies:agility_tunnel[facing=east]"
+              " if block 4 64 -36 frenchies:agility_hurdle[facing=east]"
+              " if block 32 64 -36 frenchies:agility_tunnel[facing=east]"
               " if items block 20 64 15 container.4 minecraft:filled_map"
-              " if items block 44 64 15 container.8 create:schedule"
+              " if items block -20 64 35 container.8 create:schedule"
               " if block 47 64 81 frenchies:dog_bed"
-              " if entity @e[type=frenchies:frenchie,x=-10,y=64,z=-2,distance=..16,nbt={FrenchiePetBed:{pos:[I;-10,64,-2]}}]"
+              " if entity @e[type=frenchies:frenchie,x=-18,y=64,z=-9,distance=..16,nbt={FrenchiePetBed:{pos:[I;-18,64,-9]}}]"
               " if entity @e[type=frenchies:frenchie,x=47,y=64,z=81,distance=..16,nbt={FrenchiePetBed:{pos:[I;47,64,81]}}]"
               " in minecraft:the_nether if block -2 65 1 minecraft:nether_portal"
-              " in minecraft:the_end if block 101 56 2 minecraft:stone_button", "fieldday-built")
+              " in minecraft:the_end if block 97 56 1 minecraft:stone_button", "fieldday-built")
+        # The server has no logged-in player. Check power at the real button and
+        # command block, then send a marker through the identical home function.
+        for dim, x, y, z in [("the_nether", -2, 64, 4), ("the_nether", -2, 64, -2),
+                             ("the_end", 97, 55, 1)]:
+            origin = f"execute in minecraft:{dim}"
+            block = f"{x} {y} {z}"
+            button = f"{x} {y + 1} {z}"
+            probe(f'{origin} if data block {block} {{Command:"execute as @p[distance=..5] run function fieldday:home"}}'
+                  f" if block {button} minecraft:stone_button[face=floor]", f"home-wired-{dim}-{z}")
+            send(f"{origin} run setblock {button} minecraft:stone_button[face=floor,powered=true]")
+            probe(f"{origin} if data block {block} LastExecution", f"home-powered-{dim}-{z}")
+            send(f"{origin} run setblock {button} minecraft:stone_button[face=floor,powered=false]")
+            send(f'{origin} run summon minecraft:marker {x} {y + 1} {z} {{Tags:["fieldday_probe"]}}')
+            send(f"{origin} as @e[type=minecraft:marker,tag=fieldday_probe] at @s run function fieldday:home")
+            probe("execute positioned 0.5 64 6.5 if entity @e[type=minecraft:marker,tag=fieldday_probe,distance=..0.05]",
+                  f"home-landed-{dim}-{z}")
+            send("kill @e[type=minecraft:marker,tag=fieldday_probe]")
+        probe("execute if block -42 63 36 minecraft:gold_block"
+              " if block -30 64 36 minecraft:barrel[facing=west]"
+              " if block -31 64 36 minecraft:air if block -31 65 36 minecraft:air"
+              " if block -30 64 44 create:depot if block -17 66 42 create:red_seat"
+              " if block -15 64 40 create:track_station if block -15 64 56 create:track_station"
+              " if entity @e[type=create:super_glue,x=-17,y=65,z=42,distance=..5]", "workshop-ready")
+        send("setblock -45 65 36 minecraft:stone_button[face=floor,powered=true]")
+        probe("execute positioned -42 64 36 if entity @e[type=minecraft:item,distance=..5,"
+              'nbt={Item:{id:"minecraft:copper_ingot",count:1}}]', "stockpile-dispensed")
+        send("setblock -45 65 36 minecraft:stone_button[face=floor,powered=false]")
+        send("execute positioned -42 64 36 run kill @e[type=minecraft:item,distance=..5]")
+        for slot in range(4):
+            send(f'item replace block -45 64 36 container.{slot} with minecraft:copper_ingot'
+                 '[minecraft:custom_name="Yard copper"] 64')
         for dim in ["overworld", "the_nether", "the_end"]:
             send(f"execute in minecraft:{dim} run forceload remove all")
         send("save-all flush")
@@ -136,6 +167,7 @@ def main():
     parser.add_argument("output", type=Path, help="new output zip path")
     parser.add_argument("--java", default="java", help="Java 25 executable")
     parser.add_argument("--work-dir", type=Path, help="parent directory for the private server copy")
+    parser.add_argument("--frenchies-jar", type=Path, help="use this NeoForge Frenchies jar in the private copy")
     args = parser.parse_args()
     runtime = args.runtime.resolve()
     output = args.output.resolve()
@@ -149,6 +181,12 @@ def main():
     print("Private server", server, flush=True)
     for folder in ["libraries", "mods", "create_original"]:
         shutil.copytree(runtime / folder, server / folder)
+    if args.frenchies_jar:
+        old = list((server / "mods").glob("frenchies-*.jar"))
+        if len(old) != 1 or not args.frenchies_jar.is_file():
+            raise ValueError("Expected one original Frenchies jar and one replacement")
+        old[0].unlink()
+        shutil.copyfile(args.frenchies_jar, server / "mods" / args.frenchies_jar.name)
     shutil.copyfile(runtime / "eula.txt", server / "eula.txt")
     (server / "server.properties").write_text(server_properties(), encoding="utf8")
     world = server / WORLD
