@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages.BellyRub;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
@@ -9,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -72,6 +74,49 @@ final class TrickBellyTests {
                 .thenSucceed();
     }
 
+    static void clickBelly(GameTestHelper h, boolean stayCrouched) {
+        var owner = player(h);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
+        dog.tame(owner);
+        dog.standUp();
+        var id = dog.getUUID();
+        long[] clicked = {0};
+        var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
+                .thenExecute(() -> {
+                    owner.snapTo(dog.position().add(1.5, 0, 0), 90, 0);
+                    owner.setOnGround(true);
+                    owner.setShiftKeyDown(true);
+                    h.assertTrue(dog.bellyStage() == BellyRub.NONE, "Fixture began with an open invitation");
+                    clicked[0] = h.getLevel().getGameTime();
+                    GameTestPlayers.interact(owner, dog, HAND);
+                    assertFollowingDog(h, dog, owner, id);
+                    owner.setShiftKeyDown(stayCrouched);
+                })
+                .thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.ROLL_OVER,
+                        "An immediate crouch-click failed to request a roll"))
+                .thenExecute(() -> h.assertTrue(h.getLevel().getGameTime() - clicked[0] <= 8,
+                        "Click waited for the passive crouch invitation"));
+        if (stayCrouched) {
+            sequence.thenExecute(() -> {
+                GameTestPlayers.interact(owner, dog, HAND);
+                assertFollowingDog(h, dog, owner, id);
+            }).thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.RUBBING,
+                    "A second crouched click during rollover did not become a belly rub"));
+        } else {
+            sequence.thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.WAITING,
+                    "Uncrouching immediately cancelled the requested roll"))
+                    .thenExecute(() -> affectionClick(h, dog, owner, BellyRub.RUBBING));
+        }
+        sequence.thenExecute(() -> {
+            assertFollowingDog(h, dog, owner, id);
+            owner.snapTo(dog.position().add(6, 0, 0), 0, 0);
+        }).thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.NONE, "Walking away left the dog in a rub"))
+        .thenExecute(() -> {
+            assertFollowingDog(h, dog, owner, id);
+            CompanionTravelTests.disconnect(owner);
+        }).thenSucceed();
+    }
+
     static void pet(GameTestHelper h) {
         var owner = player(h);
         var visitor = player(h);
@@ -127,6 +172,12 @@ final class TrickBellyTests {
                         h.assertTrue(dog.bellyStage() == BellyRub.NONE && sounds.count() == 0,
                                 "Sit or follow played an affection response");
                     }
+                    owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
+                    owner.setShiftKeyDown(true);
+                    GameTestPlayers.interact(owner, dog, HAND);
+                    h.assertTrue(dog.isRemoved() && FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
+                            "The worn Front Pack should pick up the Frenchie on a crouch-click");
+                    CompanionTravelTests.disconnect(owner);
                 })
                 .thenSucceed();
     }

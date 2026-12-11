@@ -57,7 +57,7 @@ public final class FrenchiePlay {
     public void inviteSnowball(Vec3 impact) { weather.inviteSnowball(impact); }
 
     public void requestTrick() { trick.request(); }
-    public boolean touch(ServerPlayer owner) { return bellyRub.touch(owner); }
+    public boolean affectionClick(ServerPlayer owner) { return bellyRub.ownerClick(owner); }
     public void cancelAffection() { bellyRub.command(); }
     public boolean bellyInvitationPending() { return bellyRub.invitationPending(); }
 

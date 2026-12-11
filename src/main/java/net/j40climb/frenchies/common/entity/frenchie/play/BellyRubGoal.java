@@ -30,6 +30,9 @@ final class BellyRubGoal extends Goal {
     private long lastRub;
     private long nextTouchSound;
     private int ticks;
+    private long rollRequestedUntil = -1;
+    private long touchGraceUntil = -1;
+    private boolean rubQueued;
     private ServerPlayer partner;
     private Vec3 petAnchor;
 
@@ -45,6 +48,8 @@ final class BellyRubGoal extends Goal {
     /** Observe the owner's posture and attention before starting a goal that reserves movement. */
     void observeInvitation() {
         if (dog.bellyStage() != NONE) return;
+        if (rollRequestedUntil >= dog.level().getGameTime()) return;
+        if (rollRequestedUntil >= 0) clearInvitation();
         if (dog.level().getGameTime() < nextInvitation || !(dog.getOwner() instanceof ServerPlayer owner)
                 || !closeAndStill(owner) || !available()) {
             clearInvitation();
@@ -69,11 +74,50 @@ final class BellyRubGoal extends Goal {
         }
     }
 
-    boolean touch(ServerPlayer player) {
+    boolean ownerClick(ServerPlayer player) {
+        long now = dog.level().getGameTime();
+        int current = dog.bellyStage();
+        if (current != NONE) {
+            if ((current == LEAN_IN || current == PETTING) && player.isShiftKeyDown()
+                    && canRequestRoll(player)) {
+                invitationStage = ROLL_OVER;
+                start();
+            } else if (current == ROLL_OVER && partner == player && player.distanceToSqr(dog) <= 9) {
+                // Recheck ongoing eligibility when the roll completes and the queued touch takes effect.
+                rubQueued = true;
+            } else {
+                touch(player);
+            }
+            return true;
+        }
+        if (rollRequestedUntil >= now && partner == player) {
+            rubQueued = true;
+            return true;
+        }
+        if (player.isShiftKeyDown() && canRequestRoll(player) && dog.play().canWatch(false)) {
+            clearInvitation();
+            partner = player;
+            invitationStage = ROLL_OVER;
+            rollRequestedUntil = now + 10;
+            dog.getNavigation().stop();
+            return true;
+        }
+        return now <= touchGraceUntil;
+    }
+
+    private boolean canRequestRoll(ServerPlayer player) {
+        return canStay() && dog.playPose() == PlayPose.NONE && !dog.play().dangerNearby()
+                && !player.isPassenger() && !player.isSleeping() && !player.isInWater()
+                && !player.isSpectator() && player.isAlive() && dog.isOwnedBy(player)
+                && player.distanceToSqr(dog) <= 9
+                && PlaySafety.clearGroundSegment(dog, dog.position(), dog.position());
+    }
+
+    private void touch(ServerPlayer player) {
         int current = dog.bellyStage();
         long now = dog.level().getGameTime();
-        if (!acceptsTouch(current) || partner != player || !standing(player) || !emptyHands(player)
-                || player.distanceToSqr(dog) > 9 || now >= sessionEnd || !canContinueToUse()) return false;
+        if (!acceptsTouch(current) || partner != player || !emptyHands(player)
+                || player.distanceToSqr(dog) > 9 || now >= sessionEnd || !canContinueToUse()) return;
         if (current == LEAN_IN || current == PETTING) {
             sessionEnd = Math.min(sessionLimit, now + 24);
             if (current == LEAN_IN) stage(PETTING);
@@ -87,7 +131,6 @@ final class BellyRubGoal extends Goal {
                     SoundSource.NEUTRAL, 0.35F, 1.0F);
             nextTouchSound = now + 8;
         }
-        return true;
     }
 
     void command() {
@@ -138,6 +181,9 @@ final class BellyRubGoal extends Goal {
     }
 
     @Override public boolean canUse() {
+        if (rollRequestedUntil >= dog.level().getGameTime()) {
+            return partnerValid() && emptyHands(partner) && canRequestRoll(partner) && dog.play().canWatch(false);
+        }
         return partner != null && partnerValid() && available() && dog.play().canWatch(false)
                 && (invitationStage == LEAN_IN ? canPet(partner) : partner.isShiftKeyDown() && closeAndStill(partner));
     }
@@ -159,6 +205,7 @@ final class BellyRubGoal extends Goal {
         dog.getNavigation().stop();
         dog.setDeltaMovement(0, 0, 0);
         long now = dog.level().getGameTime();
+        rollRequestedUntil = -1;
         boolean pet = invitationStage == LEAN_IN;
         sessionEnd = now + (pet ? 50 : 100);
         sessionLimit = now + (pet ? 100 : 160);
@@ -170,7 +217,13 @@ final class BellyRubGoal extends Goal {
         ++ticks;
         long now = dog.level().getGameTime();
         switch (dog.bellyStage()) {
-            case ROLL_OVER -> { if (ticks >= 10) stage(WAITING); }
+            case ROLL_OVER -> {
+                if (ticks >= 10) {
+                    stage(WAITING);
+                    if (rubQueued) touch(partner);
+                    rubQueued = false;
+                }
+            }
             case WAITING -> { if (now >= sessionEnd) stage(ROLL_UP); }
             case RUBBING -> { if (now - lastRub >= 15) { sessionEnd = Math.min(sessionLimit, now + 25); stage(WAITING); } }
             case ROLL_UP -> { if (ticks >= 11) stage(NONE); }
@@ -182,6 +235,8 @@ final class BellyRubGoal extends Goal {
     }
 
     private void stage(int value) {
+        // A final click can arrive just after the last pose update reaches the client.
+        if (value == NONE && dog.bellyStage() != NONE) touchGraceUntil = dog.level().getGameTime() + 6;
         ticks = 0;
         dog.setBellyStage(value);
     }
@@ -196,6 +251,8 @@ final class BellyRubGoal extends Goal {
     private void clearInvitation() {
         invitationStage = NONE;
         invitationTicks = 0;
+        rollRequestedUntil = -1;
+        rubQueued = false;
         partner = null;
         petAnchor = null;
     }

@@ -974,15 +974,14 @@ public class FrenchieEntity extends TamableAnimal {
             }
             return InteractionResult.SUCCESS;
         }
-        int affectionStage = bellyStage();
-        if (isTame() && isOwnedBy(pPlayer) && affectionStage != PlayStages.BellyRub.NONE) {
-            if (pHand == InteractionHand.MAIN_HAND && !pPlayer.isShiftKeyDown() && itemstack.isEmpty()
-                    && pPlayer.getOffhandItem().isEmpty()
-                    && (!PlayStages.BellyRub.acceptsTouch(affectionStage)
-                    || level().isClientSide() || pPlayer instanceof ServerPlayer owner && play.touch(owner))) {
-                return InteractionResult.SUCCESS;
+        if (isTame() && isOwnedBy(pPlayer)) {
+            if (pHand == InteractionHand.MAIN_HAND && itemstack.isEmpty() && pPlayer.getOffhandItem().isEmpty()) {
+                if (level().isClientSide() || pPlayer instanceof ServerPlayer owner && play.affectionClick(owner)) {
+                    return InteractionResult.SUCCESS;
+                }
+            } else if (bellyStage() != PlayStages.BellyRub.NONE && !level().isClientSide()) {
+                play.cancelAffection();
             }
-            if (!level().isClientSide()) play.cancelAffection();
         }
         if (itemstack.getItem() instanceof AgilityBatonItem baton) return baton.useOnDog(pPlayer, itemstack, this);
         if (isTame() && isOwnedBy(pPlayer) && pHand == InteractionHand.MAIN_HAND

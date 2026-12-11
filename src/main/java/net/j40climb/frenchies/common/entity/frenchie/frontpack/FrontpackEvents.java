@@ -57,6 +57,13 @@ public class FrontpackEvents {
                 || heldItem.is(FrenchieRegistry.SQUEAKY_TOY.get())
                 || heldItem.is(FrenchieRegistry.BUBBLE_TOY.get())) return InteractionResult.PASS;
         if (FrontpackEquipment.wornBy(player).isEmpty()) {
+            if (hand == InteractionHand.MAIN_HAND && heldItem.isEmpty() && player.getOffhandItem().isEmpty()
+                    && !frenchie.isOrderedToSit() && !frenchie.hasCompanionJob() && !frenchie.hasToyJob()) {
+                // The same gesture invites a belly rub while the owner has no front pack.
+                if (player.level().isClientSide() || player instanceof ServerPlayer owner && frenchie.play().affectionClick(owner)) {
+                    return InteractionResult.SUCCESS;
+                }
+            }
             var held = player.getItemInHand(hand);
             if (held.isEmpty() || held.is(FrontpackEquipment.PACKS)) {
                 // Keep a failed pickup from toggling Sit or canceling the dog's current job.
