@@ -344,13 +344,15 @@ final class FrenchieDeliveryGameTests {
         var level = h.getLevel();
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 16, 2);
         var id = dog.getUUID();
-        var feet = ChunkPos.containing(dog.blockPosition()).getMiddleBlockPosition(dog.getBlockY());
+        // Adjacent GameTests may share a chunk. Keep both platforms inside this pen�s footprint.
+        var feet = h.absolutePos(new BlockPos(3, 16, 5));
         platform(h, feet);
         dog.snapTo(feet, 0, 0);
         var expected = prepareDelivery(sender, recipient, dog).copy();
         var pos = feet.above(32);
         platform(h, pos);
         var block = FrenchieRegistry.MAILBOX.get();
+        level.removeBlock(pos, false);
         level.setBlockAndUpdate(pos, block.defaultBlockState());
         block.setPlacedBy(level, pos, level.getBlockState(pos), recipient, new ItemStack(block));
         var box = (MailboxBlockEntity) level.getBlockEntity(pos);
@@ -385,7 +387,12 @@ final class FrenchieDeliveryGameTests {
                                         && sender.getInventory().countItem(Items.BUNDLE) == 0
                                         && box.countItem(Items.BUNDLE) == 2 && ItemStack.matches(box.getItem(0), previous)
                                         && ItemStack.matches(box.getItem(1), expected),
-                                "Delivery changed the previous bundle, duplicated the new one, or lost its contents");
+                                "Unexpected mailbox delivery: dog delivering=" + returned.isDelivering()
+                                        + ", dog parcel=" + returned.getParcel() + ", sender bundles=" + sender.getInventory().countItem(Items.BUNDLE)
+                                        + ", mailbox bundles=" + box.countItem(Items.BUNDLE) + ", previous matches="
+                                        + ItemStack.matches(box.getItem(0), previous) + ", delivered matches=" + ItemStack.matches(box.getItem(1), expected)
+                                        + ", mailbox at address=" + (level.getBlockEntity(pos) == box)
+                                        + ", registered=" + net.j40climb.frenchies.common.block.MailboxDirectory.get(level.getServer()).find(recipient.getUUID()));
                     } else {
                         if (returned.isDelivering()) click(sender, returned);
                         h.assertTrue(ItemStack.matches(sender.getMainHandItem(), expected) && returned.getParcel().isEmpty()
@@ -393,7 +400,8 @@ final class FrenchieDeliveryGameTests {
                                 "Failed mailbox delivery did not return exactly the original parcel");
                         if (outcome.equals("full")) {
                             h.assertTrue(ItemStack.matches(box.getItem(0), previous) && box.countItem(Items.STONE) == 26 * 64,
-                                    "Failed delivery displaced existing mailbox contents");
+                                    "Full mailbox at " + pos + " changed: original matches=" + ItemStack.matches(box.getItem(0), previous)
+                                            + ", stones=" + box.countItem(Items.STONE) + ", mailbox still present=" + (level.getBlockEntity(pos) == box));
                         }
                     }
                     disconnect(sender);
