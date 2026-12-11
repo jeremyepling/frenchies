@@ -41,14 +41,21 @@ public final class FrenchiePlay {
     }
 
     public void registerGoals(GoalSelector selector) {
+        selector.addGoal(3, toy.playerAttention());
         selector.addGoal(4, toy);
         selector.addGoal(3, trick);
         selector.addGoal(4, bellyRub);
         selector.addGoal(5, digging);
         selector.addGoal(5, new HerdLivestockGoal(dog));
         selector.addGoal(6, weather);
-        selector.addGoal(6, bubbles);
+        selector.addGoal(3, bubbles);
         selector.addGoal(7, slime);
+    }
+
+    boolean ambientPlayActive() { return slime.active() || weather.active(); }
+
+    public boolean respondingToPlayerToy() {
+        return bubbles.engaged() || toy.playerAttention().canUse() || toy.hasJob();
     }
 
     public ToyPlayGoal toy() { return toy; }
@@ -123,9 +130,10 @@ public final class FrenchiePlay {
     }
 
     public void interrupt(GoalSelector selector) {
-        stopRunning(selector, goal -> goal == toy || goal == dog.reactions().ownerConcern() || stopsOnSleep(goal));
+        stopRunning(selector, goal -> goal == toy || goal == toy.playerAttention() || goal == dog.reactions().ownerConcern() || stopsOnSleep(goal));
 
         // A thrown toy, invitation or sleeping spectator can be pending outside the selector.
+        toy.playerAttention().stop();
         toy.stop();
         bubbles.stop();
         digging.stop();

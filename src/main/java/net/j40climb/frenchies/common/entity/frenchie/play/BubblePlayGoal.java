@@ -3,11 +3,15 @@ package net.j40climb.frenchies.common.entity.frenchie.play;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 
 import java.util.EnumSet;
+import static net.j40climb.frenchies.common.item.BubbleToyItem.INVITATION_RADIUS;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
 /** Each invitation reserves one bubble for one dog. Neither side saves the invitation. */
 public final class BubblePlayGoal extends Goal {
+    // Bubbles spawn ahead of the player and continue drifting after the invitation.
+    private static final int CLAIM_RADIUS = INVITATION_RADIUS + 2;
+    private static final int PURSUIT_RADIUS = INVITATION_RADIUS + 6;
     private final FrenchieEntity dog;
     private int targetId = -1;
     private long deadline;
@@ -36,9 +40,9 @@ public final class BubblePlayGoal extends Goal {
     public boolean offer(PlayBubbleEntity bubble) {
         long now = dog.level().getGameTime();
         if (running || engaged() || now < nextInvitation || dog.level() != bubble.level()
-                || dog.distanceToSqr(bubble) > 20 * 20 || !dog.hasLineOfSight(bubble)) return false;
+                || dog.distanceToSqr(bubble) > CLAIM_RADIUS * CLAIM_RADIUS || !dog.hasLineOfSight(bubble)) return false;
         boolean resting = dog.isOrderedToSit() || dog.isSitting() || dog.isFrenchieSleeping();
-        if (!dog.play().canWatch(false) || (!resting && !dog.onGround())) return false;
+        if (!dog.play().canWatch(true) || (!resting && !dog.onGround() && !dog.play().ambientPlayActive())) return false;
         if (!bubble.claim(dog)) return false;
         targetId = bubble.getId();
         watchOnly = resting;
@@ -74,7 +78,7 @@ public final class BubblePlayGoal extends Goal {
 
     private boolean available() {
         if (watchOnly) return (dog.isOrderedToSit() || dog.isSitting() || dog.isFrenchieSleeping()) && dog.play().canWatch(false);
-        return dog.canPlay();
+        return !dog.isOrderedToSit() && !dog.isSitting() && !dog.isFrenchieSleeping() && dog.play().canWatch(true);
     }
 
     @Override
@@ -105,7 +109,7 @@ public final class BubblePlayGoal extends Goal {
             return;
         }
         PlayBubbleEntity bubble = bubble();
-        if (bubble == null || !dog.hasLineOfSight(bubble) || dog.distanceToSqr(bubble) > 24 * 24) {
+        if (bubble == null || !dog.hasLineOfSight(bubble) || dog.distanceToSqr(bubble) > PURSUIT_RADIUS * PURSUIT_RADIUS) {
             deadline = 0;
             return;
         }
@@ -124,7 +128,7 @@ public final class BubblePlayGoal extends Goal {
         if (watchOnly) return;
         switch (dog.playPose()) {
             case BUBBLE_WATCH -> {
-                if (stageTicks >= 2) stage(PlayPose.BUBBLE_APPROACH);
+                if (stageTicks >= 2 && dog.onGround()) stage(PlayPose.BUBBLE_APPROACH);
             }
             case BUBBLE_APPROACH -> approach(bubble);
             case BUBBLE_BOW -> {

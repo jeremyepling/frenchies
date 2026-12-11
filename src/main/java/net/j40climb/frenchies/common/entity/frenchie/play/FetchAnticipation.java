@@ -43,7 +43,7 @@ final class FetchAnticipation {
         if (!(dog.getOwner() instanceof Player owner) || !owner.isAlive() || owner.isSpectator()
                 || owner.isPassenger() || !owner.onGround() || owner.isInWater()
                 || dog.distanceToSqr(owner) > 8 * 8 || !dog.getOffhandItem().isEmpty()
-                || !holdsToy(owner) || !dog.canPlay() || !dog.hasLineOfSight(owner)) return null;
+                || dog.play().ambientPlayActive() || !holdsToy(owner) || !dog.canPlay() || !dog.hasLineOfSight(owner)) return null;
         return owner;
     }
 

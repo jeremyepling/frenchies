@@ -107,6 +107,9 @@ public class SqueakyToyItem extends Item {
         player.getCooldowns().addCooldown(held, COOLDOWN_TICKS);
         // A throw transfers the held toy to the projectile, even in Creative.
         held.shrink(1);
+        for (FrenchieEntity dog : listeners(server, player)) {
+            if (dog.isOwnedBy(player) && dog.toyPlay().noticeThrow(thrown)) break;
+        }
         return true;
     }
 

@@ -476,8 +476,11 @@ public class FrenchieEntity extends TamableAnimal {
             @Override
             public boolean canUse() {
                 // The owner can show or throw the toy while holding a treat in the other hand.
-                return bellyStage() == PlayStages.BellyRub.NONE && !hasCompanionJob() && !hasToyJob()
+                return bellyStage() == PlayStages.BellyRub.NONE && !hasCompanionJob() && !play.respondingToPlayerToy()
                         && !play.toy().canAnticipate() && super.canUse();
+            }
+            @Override public boolean canContinueToUse() {
+                return !play.respondingToPlayerToy() && super.canContinueToUse();
             }
         });
         this.goalSelector.addGoal(4, new AdventureFollowGoal(this));

@@ -46,6 +46,31 @@ public class ToyPlayGoal extends Goal {
     private long reactAgainAt;
     private long lastPlayerSqueak;
     private UUID lastPlayer;
+    private final Goal playerAttention = new Goal() {
+        { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override public boolean canUse() {
+            return directedAttention() && soundInRange() && canNoticePlayer();
+        }
+
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override public void start() {
+            dog.getNavigation().stop();
+            dog.getMoveControl().setWantedPosition(dog.getX(), dog.getY(), dog.getZ(), 0);
+            pathTicks = 0;
+        }
+
+        @Override public void tick() {
+            // The projectile may have landed since the selector's last eligibility check.
+            if (directedAttention() && soundInRange()) watchSound();
+        }
+
+        @Override public void stop() {
+            dog.getNavigation().stop();
+            if (directedAttention()) clearAudience();
+        }
+    };
     private boolean audience;
     private boolean squeaked;
     private int pathTicks;
@@ -56,6 +81,32 @@ public class ToyPlayGoal extends Goal {
         treeSticks = new TreeStickSearch(dog);
         anticipation = new FetchAnticipation(dog);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    Goal playerAttention() { return playerAttention; }
+
+    private boolean directedAttention() {
+        return soundSource instanceof Player || soundSource instanceof SqueakyToyProjectile;
+    }
+
+    private boolean soundInRange() {
+        int range = soundSource instanceof SqueakyToyProjectile ? 34 : 12;
+        return soundSource != null && soundSource.isAlive() && dog.distanceToSqr(soundSource) <= range * range
+                && dog.level().getGameTime() < watchUntil;
+    }
+
+    private boolean canNoticePlayer() {
+        return !dog.isFrenchieSleeping() && !dog.isOrderedToSit() && !dog.isSitting()
+                && dog.play().canWatch(true);
+    }
+
+    public boolean noticeThrow(SqueakyToyProjectile ball) {
+        if (!canNoticePlayer() || !dog.getOffhandItem().isEmpty()) return false;
+        soundSource = ball;
+        watchUntil = dog.level().getGameTime() + 60;
+        audience = false;
+        dog.perkToyEars();
+        return true;
     }
 
     boolean carrying() {
@@ -88,7 +139,8 @@ public class ToyPlayGoal extends Goal {
     }
 
     public boolean fetch(ItemEntity toy) {
-        if (!available(true) || (dog.isFrenchieSleeping() && !dog.isRestingByPetBed())
+        if (!available(true) || dog.play().dangerNearby() || dog.isLeashed() || dog.isFullyFrozen()
+                || dog.delivery().isDialogOpen() || (dog.isFrenchieSleeping() && !dog.isRestingByPetBed())
                 || (liveThrow() && !fetchingStick) || !dog.getOffhandItem().isEmpty()) return false;
         treeSticks.clear();
         beginFetch(toy, false);
@@ -118,7 +170,14 @@ public class ToyPlayGoal extends Goal {
     /** Returns true only when filling a new audience place. Dog squeaks can turn heads, never recruit. */
     public boolean hear(Entity source, boolean space) {
         long now = dog.level().getGameTime();
-        if (dog.isFrenchieSleeping() || !available(false) || carrying() || liveThrow() || now < reactAgainAt) return false;
+        if (dog.isFrenchieSleeping() || !available(false) || hasJob()) return false;
+        // An incidental dog squeak cannot mute a player's next cue.
+        if (now < reactAgainAt && !(source instanceof Player && soundSource instanceof FrenchieEntity)) return false;
+        if (source instanceof Player) {
+            if (!canNoticePlayer() || soundSource instanceof SqueakyToyProjectile && soundInRange()) return false;
+        } else if (liveThrow() || directedAttention() && soundInRange()) {
+            return false;
+        }
         boolean alreadyWatching = watching(source);
         if (audience && now < watchUntil && !alreadyWatching) return false;
         boolean recruit = source instanceof Player && space && source.getUUID().equals(lastPlayer)
@@ -153,6 +212,7 @@ public class ToyPlayGoal extends Goal {
             return false;
         }
         if (!liveThrow()) thrown = null;
+        if (playerAttention.canUse()) return false;
         if (thrown == null && canAnticipate()) return true;
         clearAnticipation();
         if (thrown == null && !carrying()) {
@@ -161,8 +221,7 @@ public class ToyPlayGoal extends Goal {
         }
         return thrown != null || ((carrying() || returningStick()) && dog.getOwner() instanceof Player p && p.isAlive() && !p.isSpectator()
                 && dog.distanceToSqr(p) < RETURN_RANGE_SQR)
-                || (soundSource != null && soundSource.isAlive() && !soundSource.isRemoved()
-                && dog.distanceToSqr(soundSource) <= 12 * 12 && dog.level().getGameTime() < watchUntil);
+                || (!directedAttention() && soundInRange());
     }
 
     private boolean returningStick() {
@@ -377,7 +436,8 @@ public class ToyPlayGoal extends Goal {
         running = false;
         resetSwim();
         dog.getNavigation().stop();
-        clearAudience();
+        // The selector stops passive toy play before starting a newly accepted player cue.
+        if (!directedAttention()) clearAudience();
         clearAnticipation();
         treeSticks.clear();
         thrown = null;

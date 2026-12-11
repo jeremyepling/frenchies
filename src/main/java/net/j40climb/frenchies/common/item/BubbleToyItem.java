@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
 public final class BubbleToyItem extends Item {
     private static final int MAX_BUBBLES = 6;
     private static final int MAX_DOGS = 3;
-    private static final int INVITATION_RADIUS = 18;
+    public static final int INVITATION_RADIUS = 32;
 
     public BubbleToyItem(Properties properties) {
         super(properties.stacksTo(1));
@@ -70,7 +70,8 @@ public final class BubbleToyItem extends Item {
         if (existing == 0) level.playSound(null, player.blockPosition(), SoundEvents.BUBBLE_COLUMN_BUBBLE_POP,
                 SoundSource.PLAYERS, 0.28F, 0.82F);
 
-        var dogs = level.getEntitiesOfClass(FrenchieEntity.class, player.getBoundingBox().inflate(INVITATION_RADIUS), FrenchieEntity::isAlive);
+        var dogs = level.getEntitiesOfClass(FrenchieEntity.class, player.getBoundingBox().inflate(INVITATION_RADIUS),
+                dog -> dog.isAlive() && dog.distanceToSqr(player) <= INVITATION_RADIUS * INVITATION_RADIUS);
         int audience = 0;
         for (FrenchieEntity dog : dogs) {
             if (dog.bubblePlay().engaged()) audience++;
@@ -78,7 +79,7 @@ public final class BubbleToyItem extends Item {
         dogs.sort(Comparator.comparingDouble(dog -> dog.distanceToSqr(player)));
         for (FrenchieEntity dog : dogs) {
             if (audience >= MAX_DOGS || bubbles.isEmpty()) break;
-            if (dog.distanceToSqr(player) > INVITATION_RADIUS * INVITATION_RADIUS || dog.bubblePlay().engaged()) continue;
+            if (dog.bubblePlay().engaged()) continue;
             bubbles.sort(Comparator.comparingDouble(bubble -> dog.distanceToSqr(bubble)));
             for (var iterator = bubbles.iterator(); iterator.hasNext();) {
                 if (dog.bubblePlay().offer(iterator.next())) {
