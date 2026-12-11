@@ -1,6 +1,6 @@
 plugins {
     id 'java-library'
-    id 'net.fabricmc.fabric-loom' version '1.16.3' apply false
+    id 'net.fabricmc.fabric-loom' version '1.19.7' apply false
 }
 
 apply plugin: minecraft_version == '1.21.1' ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'

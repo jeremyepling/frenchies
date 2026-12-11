@@ -27,7 +27,7 @@ rootProject.name = 'frenchies'
 stonecutter {
     centralScript = 'build.gradle'
     create(rootProject) {
-        ['1.21.1', '26.1', '26.1.2', '26.3'].each { game ->
+        ['1.21.1', '26.1', '26.1.2', '26.3', '26.4'].each { game ->
             version("${game}-neoforge", game)
             version("${game}-fabric", game).buildscript('fabric.gradle')
         }

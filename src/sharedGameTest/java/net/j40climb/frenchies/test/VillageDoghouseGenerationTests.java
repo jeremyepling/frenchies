@@ -47,7 +47,11 @@ final class VillageDoghouseGenerationTests {
                     //? if >=26.3 {
                     /*random.createClimateSampler(net.minecraft.world.level.levelgen.densityfunction.SamplerContext.EMPTY_UNCACHED),
                     *///?}
-                    random, templates(level), seed, new ChunkPos(0, 0), 0, level, biome -> true);
+                    random, templates(level), seed, new ChunkPos(0, 0),
+                    //? if <26.4 {
+                    0,
+                    //?}
+                    level, biome -> true);
             var houses = start.getPieces().stream()
                     .filter(PoolElementStructurePiece.class::isInstance).map(PoolElementStructurePiece.class::cast)
                     .map(PoolElementStructurePiece::getElement)

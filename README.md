@@ -19,15 +19,16 @@
 
 ## Install Frenchies
 
-**Standalone Fabric and NeoForge mod for Minecraft Java 1.21.1, 26.1, 26.1.1, 26.1.2, and 26.3.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.19.5 or later and Fabric API for your Minecraft version.
+**Standalone Fabric and NeoForge mod for Minecraft Java 1.21.1, 26.1, 26.1.1, 26.1.2, 26.3, and 26.4.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.20.1 or later on 26.4 and Loader 0.19.5 or later on earlier targets. Install Fabric API for your Minecraft version.
 
-| Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested with Loader 0.19.5 |
+| Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested |
 | --- | --- | --- | --- |
 | 1.21.1 | 1.21.1 | 21.1.243 | 0.116.12+1.21.1 |
 | 26.1 | 26.1 | 26.1.0.19-beta | 0.145.1+26.1 |
 | 26.1.1 | 26.1 | 26.1.1.15-beta | 0.145.4+26.1.1 |
 | 26.1.2 | 26.1 | 26.1.2.129 | 0.148.0+26.1.2 |
 | 26.3 | 26.3 | 26.3.0.101 | 0.165.2+26.3 |
+| 26.4 | 26.4 | 26.4.0.16-beta | 0.169.3+26.4 |
 
 ## Meet your Frenchie
 
@@ -98,7 +99,7 @@ On a quiet nighttime walk, your passenger can close its eyes, lower its head, an
 
 **Give it wings.** Combine a front pack and an elytra anywhere in the crafting grid. Wear the winged pack on your chest to glide with your dog's head peeking out in front. The recipe keeps the dye, remaining wing durability, and enchantments from both items, taking the higher level for matching enchantments. You can still dye the pouch and repair the wings with a phantom membrane at an anvil.
 
-**Wear it with armor.** On Fabric 1.21.1 a regular pack fits the **Cape** slot in Trinkets. On 26.x it fits the same slot in Trinkets Updated. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby. For NeoForge 26.1.0.19-beta, use Trinkets Updated 4.0.0-alpha.9+26.1.
+**Wear it with armor.** On Fabric 1.21.1 a regular pack fits the **Cape** slot in Trinkets. On 26.x it fits the same slot in Trinkets Updated. On NeoForge through Minecraft 26.3 it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby. For NeoForge 26.1.0.19-beta, use Trinkets Updated 4.0.0-alpha.9+26.1.
 
 ## A place for your Frenchie
 
@@ -168,9 +169,9 @@ Open and save the editable `.bbmodel` files directly in the Frenchies checkout. 
 | `client` | The Frenchie model, animations, and render layers |
 | `frontpack` | Equipment, crafting, attachments, and accessory integration. Its `client` package owns rendering, HUD, and client input. |
 
-Run this checkout's Gradle wrapper with Java 25. Minecraft 1.21.1 uses a Java 21 toolchain. The Gradle projects use the form `:<minecraft-version>-<loader>` for 1.21.1, 26.1, 26.1.2 and 26.3. For example, run `./gradlew :26.1.2-fabric:build :26.1.2-fabric:runGameTestServer` to build and test Fabric against the 26.1.2 dependencies, or `./gradlew :26.3-neoforge:runClient` for a NeoForge development client. Run all eight targets before a release. The spawn egg models and other runtime resources are checked in. Jars are under `versions/<minecraft-version>-<loader>/build/libs/`.
+Run this checkout's Gradle wrapper with Java 25. Minecraft 1.21.1 uses a Java 21 toolchain. The Gradle projects use the form `:<minecraft-version>-<loader>` for 1.21.1, 26.1, 26.1.2, 26.3 and 26.4. For example, run `./gradlew :26.1.2-fabric:build :26.1.2-fabric:runGameTestServer` to build and test Fabric against the 26.1.2 dependencies, or `./gradlew :26.3-neoforge:runClient` for a NeoForge development client. Run all ten targets before a release. The spawn egg models and other runtime resources are checked in. Jars are under `versions/<minecraft-version>-<loader>/build/libs/`.
 
-For the NeoForge scripted clients on Windows with PowerShell 7, run `./scripts/test_dev_world.ps1 -Target 26.1 -All -SourceWorld <closed-save-directory>` to check sleep, front-pack persistence, status icons and delivery with a real client. Use a save from the matching game version. Run `./scripts/test_delivery_multiplayer.ps1 -Target 26.1` to verify courier handoff between two real clients and a dedicated server, or `./scripts/test_playful_interactions.ps1 -Target 26.1` to inspect playful poses. All three scripts accept 1.21.1, 26.1, 26.1.2 and 26.3. They default to 26.1 and keep disposable worlds, logs and captures under `versions/<target>-neoforge/.tmp/`.
+For the NeoForge scripted clients on Windows with PowerShell 7, run `./scripts/test_dev_world.ps1 -Target 26.1 -All -SourceWorld <closed-save-directory>` to check sleep, front-pack persistence, status icons and delivery with a real client. Use a save from the matching game version. Run `./scripts/test_delivery_multiplayer.ps1 -Target 26.1` to verify courier handoff between two real clients and a dedicated server, or `./scripts/test_playful_interactions.ps1 -Target 26.1` to inspect playful poses. All three scripts accept 1.21.1, 26.1, 26.1.2, 26.3 and 26.4. They default to 26.1 and keep disposable worlds, logs and captures under `versions/<target>-neoforge/.tmp/`.
 
 To play with FloraFauna, Hammer and Frenchies together, run `./gradlew -PdevMods=all :26.1-neoforge:runClient`, `:1.21.1-neoforge:runClient`, or `:26.3-neoforge:runClient` from a matching FloraFauna checkout. [FloraFauna development setup](https://github.com/jeremyepling/florafauna#play-with-the-hammer-and-frenchies)
 

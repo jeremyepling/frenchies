@@ -42,7 +42,7 @@ if (playtestId != null && (!(playtestId ==~ /[0-9a-f]{32}/) || !(playtestScenari
 }
 
 sourceSets.create('playtest') {
-    java.srcDir new File(sharedTarget, 'playtest')
+    java.srcDir minecraft_version == '26.4' ? rootProject.file('versions/26.3-neoforge/target/playtest') : new File(sharedTarget, 'playtest')
     compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
     runtimeClasspath += sourceSets.main.runtimeClasspath
 }
@@ -149,7 +149,7 @@ dependencies {
     } else if (sharedVersion == '26.1') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
         compileOnly 'maven.modrinth:DHpbnc1G:t4UkCgZP' // Baubles 2, version 1.0
-    } else {
+    } else if (minecraft_version == '26.3') {
         compileOnly 'top.theillusivec4.curios:curios-neoforge:17.0.1+26.3:api'
     }
 }
