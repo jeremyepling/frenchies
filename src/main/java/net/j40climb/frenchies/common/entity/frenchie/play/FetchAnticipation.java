@@ -61,13 +61,19 @@ final class FetchAnticipation {
             stage(Phase.ORBIT, now);
         }
         if (dog.distanceToSqr(owner) <= 16 && now >= nextPant) {
+            //? if >=26.4 {
+            /*dog.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
+                    .getOrThrow(WolfSoundVariants.CLASSIC).value().adultSounds().pantSound().ifPresent(event ->
+                            dog.level().playSound(null, dog.getX(), dog.getY(), dog.getZ(), event.value(), SoundSource.NEUTRAL, 0.35F, 1.22F));
+            *///?} else {
             //? if >=26.1 {
-        var pant = dog.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
+            var pant = dog.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
                     .getOrThrow(WolfSoundVariants.CLASSIC).value().adultSounds().pantSound().value();
-        //?} else {
-        /*var pant = net.minecraft.sounds.SoundEvents.WOLF_PANT;
-        *///?}
+            //?} else {
+            /*var pant = net.minecraft.sounds.SoundEvents.WOLF_PANT;
+            *///?}
             dog.level().playSound(null, dog.getX(), dog.getY(), dog.getZ(), pant, SoundSource.NEUTRAL, 0.35F, 1.22F);
+            //?}
             nextPant = now + 48 + dog.getRandom().nextInt(17);
         }
         dog.getLookControl().setLookAt(owner, 35, 30);

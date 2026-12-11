@@ -255,7 +255,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         this.idlingAnimation.apply(renderState.idleAnimationState, renderState.ageInTicks, 1.0F);
         float celebration = renderState.isSleeping || renderState.isSwimming || renderState.presenting ? 0f : renderState.celebrationBow;
         if (celebration > 0f) {
-            float bow = celebration * (1f - Mth.clamp(renderState.walkAnimationSpeed * 10f, 0f, 1f));
+            float bow = celebration * (1f - Math.clamp(renderState.walkAnimationSpeed * 10f, 0f, 1f));
             head.xRot -= 0.25F * celebration;
             if (!renderState.isSitting && renderState.playPose == PlayPose.NONE) {
                 body.xRot += 0.32F * bow;
@@ -279,7 +279,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
             head.xRot -= 0.14F;
         }
         if (renderState.playPose == PlayPose.BUBBLE_WATCH && (renderState.isSleeping || renderState.isSitting)) {
-            head.yRot += Mth.clamp(renderState.yRot, -25F, 25F) * Mth.DEG_TO_RAD;
+            head.yRot += Math.clamp(renderState.yRot, -25F, 25F) * Mth.DEG_TO_RAD;
             head.xRot -= 0.1F;
         }
         if (attention > 0 && !renderState.isSleeping && !renderState.isSitting) {
@@ -296,7 +296,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     private void applyAdventurePose(FrenchieRenderState state) {
         if (state.adventureFlying) FrenchieTravelGesture.flattenEars(head, 1F);
         if (state.dragonDuckTime > 0 && !state.isSleeping && !state.isSwimming) {
-            float duck = Mth.clamp(Math.min(22F - state.dragonDuckTime, state.dragonDuckTime) / 4F, 0F, 1F);
+            float duck = Math.clamp(Math.min(22F - state.dragonDuckTime, state.dragonDuckTime) / 4F, 0F, 1F);
             head.xRot += 0.47F * duck;
             head.y += 0.95F * duck;
             body.y += (state.isSitting ? 0.2F : 0.85F) * duck;
@@ -312,7 +312,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         if (state.playPose == PlayPose.FETCH_RUN) {
             walkingAnimation.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 3F, 2.5F);
         } else if (state.playPose == PlayPose.FETCH_REAR) {
-            float progress = Mth.clamp(state.playPoseAge / PlayPose.FETCH_REAR_TICKS, 0F, 1F);
+            float progress = Math.clamp(state.playPoseAge / PlayPose.FETCH_REAR_TICKS, 0F, 1F);
             float lift = Mth.sin(Mth.PI * progress);
             float pitch = -0.94F * lift;
             // Rotate around the hind leg joints so the forepaws come up together.
@@ -327,7 +327,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         } else {
             // One small weight shift every few seconds, with the forepaws and gaze held steady.
             float cycle = Math.max(0F, state.playPoseAge) % 76F;
-            float scoot = Mth.sin(Mth.PI * Mth.clamp((cycle - 36F) / 15F, 0F, 1F));
+            float scoot = Mth.sin(Mth.PI * Math.clamp((cycle - 36F) / 15F, 0F, 1F));
             float side = ((int) (state.playPoseAge / 76F) & 1) == 0 ? 1F : -1F;
             body.x += 0.65F * scoot * side;
             body.y += 0.4F * scoot;
@@ -564,8 +564,8 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     }
 
     private void applyHeadRotation(float headYaw, float headPitch) {
-        headYaw = Mth.clamp(headYaw, -30f, 30f);
-        headPitch = Mth.clamp(headPitch, -32.5f, 45f);
+        headYaw = Math.clamp(headYaw, -30f, 30f);
+        headPitch = Math.clamp(headPitch, -32.5f, 45f);
 
         this.head.yRot = headYaw * ((float)Math.PI / 180f);
         this.head.xRot = headPitch *  ((float)Math.PI / 180f);

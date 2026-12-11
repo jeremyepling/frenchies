@@ -2,7 +2,7 @@
 
 **Take a French bulldog along on your next Minecraft adventure.** Throw a squeaky ball after a long mining trip, carry your copilot into the sky, or send your dog across dimensions with a gift for a friend.
 
-![A Frenchie in a captain’s hat and orange life jacket faces forward at the bow as its owner rows through a jungle waterway.](docs/images/frenchie-boat-captain.png)
+![A Frenchie in a captainÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢s hat and orange life jacket faces forward at the bow as its owner rows through a jungle waterway.](docs/images/frenchie-boat-captain.png)
 
 - **Play together.** Watch your Frenchie circle and bounce when it sees the squeaky toy, then throw it for a game of fetch. Blow bubbles, ask for a backflip, or stop for a belly rub.
 - **Travel with a copilot.** Your Frenchie rides at the bow, puts on scuba gear for deep dives, or peeks out of a dyeable front pack as you glide with elytra.
@@ -11,23 +11,24 @@
 
 ## Frenchies in motion
 
-| Squeaky-toy excitement · [MP4](docs/media/squeaky-toy-excitement.mp4?raw=true) | Belly-rub kicks · [MP4](docs/media/belly-rub-kicks.mp4?raw=true) |
+| Squeaky-toy excitement ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· [MP4](docs/media/squeaky-toy-excitement.mp4?raw=true) | Belly-rub kicks ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· [MP4](docs/media/belly-rub-kicks.mp4?raw=true) |
 | --- | --- |
 | ![Two Frenchies run around their owner and rear up when they see the squeaky toy.](docs/media/squeaky-toy-excitement.gif) | ![A Frenchie kicks its paws in the air while a second rolls over behind it.](docs/media/belly-rub-kicks.gif) |
-| **Captain rowing** · [MP4](docs/media/captain-rowing.mp4?raw=true) | **Astronaut duck** · [MP4](docs/media/astronaut-duck.mp4?raw=true) |
-| ![A Frenchie in a captain’s hat and life jacket rides at the bow as its owner rows.](docs/media/captain-rowing.gif) | ![A Frenchie in a spacesuit ducks during a dragon flyover in the End.](docs/media/astronaut-duck.gif) |
+| **Captain rowing** ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· [MP4](docs/media/captain-rowing.mp4?raw=true) | **Astronaut duck** ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â· [MP4](docs/media/astronaut-duck.mp4?raw=true) |
+| ![A Frenchie in a captainÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¾Ãƒâ€šÃ‚Â¢s hat and life jacket rides at the bow as its owner rows.](docs/media/captain-rowing.gif) | ![A Frenchie in a spacesuit ducks during a dragon flyover in the End.](docs/media/astronaut-duck.gif) |
 
 ## Install Frenchies
 
-**Standalone Fabric and NeoForge mod for Minecraft Java 1.21.1, 26.1, 26.1.1, 26.1.2, and 26.3.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.19.5 or later and Fabric API for your Minecraft version.
+**Standalone Fabric and NeoForge mod for Minecraft Java 1.21.1, 26.1, 26.1.1, 26.1.2, 26.3, and 26.4.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.19.5 or later and Fabric API for your Minecraft version.
 
-| Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested with Loader 0.19.5 |
+| Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested |
 | --- | --- | --- | --- |
 | 1.21.1 | 1.21.1 | 21.1.243 | 0.116.12+1.21.1 |
 | 26.1 | 26.1 | 26.1.0.19-beta | 0.145.1+26.1 |
 | 26.1.1 | 26.1 | 26.1.1.15-beta | 0.145.4+26.1.1 |
 | 26.1.2 | 26.1 | 26.1.2.129 | 0.148.0+26.1.2 |
 | 26.3 | 26.3 | 26.3.0.101 | 0.165.2+26.3 |
+| 26.4 | 26.4 | 26.4.0.16-beta | 0.169.3+26.4 (Loader 0.20.1) |
 
 ## Meet your Frenchie
 
@@ -60,7 +61,7 @@ In falling snow, a dusting spreads across your Frenchie's head and back over abo
 
 ![Four views of a Frenchie showing a bare coat, patches of snow, a full white back, and snowflakes flying off during a shake.](docs/images/frenchie-snow-coat.png)
 
-- **Weather a storm together.** A nearby lightning strike can send a following dog to your side with a quiet whimper. It settles down about 15–30 seconds after the last nearby strike. A dog you asked to sit holds its place.
+- **Weather a storm together.** A nearby lightning strike can send a following dog to your side with a quiet whimper. It settles down about 15ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“30 seconds after the last nearby strike. A dog you asked to sit holds its place.
 - **Lead a herd.** Walk with wheat in either hand while sheep or cows follow. Your Frenchie works along the outside and can gently nudge a straggler on clear, level ground. Put the wheat away to end the help.
 - **Bring home a stick.** After you chop a log, your dog may pick up one freshly dropped stick once nearby players step away. It brings the stick to your inventory and leaves saplings for replanting. If your inventory is full, take the stick from its mouth with an empty hand.
 - **Take a breather.** Watch a standing Frenchie closely and you can see its ribs rise and an ear twitch. Stay still for a while and your dog may sit beside you, then stretch out. It favors a sheltered spot. Start walking and it gets up on its own.
@@ -168,9 +169,9 @@ Open and save the editable `.bbmodel` files directly in the Frenchies checkout. 
 | `client` | The Frenchie model, animations, and render layers |
 | `frontpack` | Equipment, crafting, attachments, and accessory integration. Its `client` package owns rendering, HUD, and client input. |
 
-Run this checkout's Gradle wrapper with Java 25. Minecraft 1.21.1 uses a Java 21 toolchain. The Gradle projects use the form `:<minecraft-version>-<loader>` for 1.21.1, 26.1, 26.1.2 and 26.3. For example, run `./gradlew :26.1.2-fabric:build :26.1.2-fabric:runGameTestServer` to build and test Fabric against the 26.1.2 dependencies, or `./gradlew :26.3-neoforge:runClient` for a NeoForge development client. Run all eight targets before a release. The spawn egg models and other runtime resources are checked in. Jars are under `versions/<minecraft-version>-<loader>/build/libs/`.
+Run this checkout's Gradle wrapper with Java 25. Minecraft 1.21.1 uses a Java 21 toolchain. The Gradle projects use the form `:<minecraft-version>-<loader>` for 1.21.1, 26.1, 26.1.2, 26.3 and 26.4. For example, run `./gradlew :26.1.2-fabric:build :26.1.2-fabric:runGameTestServer` to build and test Fabric against the 26.1.2 dependencies, or `./gradlew :26.3-neoforge:runClient` for a NeoForge development client. Run all ten targets before a release. The spawn egg models and other runtime resources are checked in. Jars are under `versions/<minecraft-version>-<loader>/build/libs/`.
 
-For the NeoForge scripted clients on Windows with PowerShell 7, run `./scripts/test_dev_world.ps1 -Target 26.1 -All -SourceWorld <closed-save-directory>` to check sleep, front-pack persistence, status icons and delivery with a real client. Use a save from the matching game version. Run `./scripts/test_delivery_multiplayer.ps1 -Target 26.1` to verify courier handoff between two real clients and a dedicated server, or `./scripts/test_playful_interactions.ps1 -Target 26.1` to inspect playful poses. All three scripts accept 1.21.1, 26.1, 26.1.2 and 26.3. They default to 26.1 and keep disposable worlds, logs and captures under `versions/<target>-neoforge/.tmp/`.
+For the NeoForge scripted clients on Windows with PowerShell 7, run `./scripts/test_dev_world.ps1 -Target 26.1 -All -SourceWorld <closed-save-directory>` to check sleep, front-pack persistence, status icons and delivery with a real client. Use a save from the matching game version. Run `./scripts/test_delivery_multiplayer.ps1 -Target 26.1` to verify courier handoff between two real clients and a dedicated server, or `./scripts/test_playful_interactions.ps1 -Target 26.1` to inspect playful poses. All three scripts accept 1.21.1, 26.1, 26.1.2, 26.3 and 26.4. They default to 26.1 and keep disposable worlds, logs and captures under `versions/<target>-neoforge/.tmp/`.
 
 To play with FloraFauna, Hammer and Frenchies together, run `./gradlew -PdevMods=all :26.1-neoforge:runClient`, `:1.21.1-neoforge:runClient`, or `:26.3-neoforge:runClient` from a matching FloraFauna checkout. [FloraFauna development setup](https://github.com/jeremyepling/florafauna#play-with-the-hammer-and-frenchies)
 
