@@ -147,6 +147,9 @@ final class CompanionReactionTests {
                             "Fixture needs a sheltered spot and an open spot beside the owner");
                     h.assertTrue(dog.distanceToSqr(shelteredSpot) < 0.8,
                             "Lit campfire drew the Frenchie away from the sheltered resting spot");
+                    // Looking at the resting dog must not start an unsolicited pet invitation.
+                    owner.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            dog.getBoundingBox().getCenter());
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.AMBIENT_REST && !dog.isOrderedToSit(),
                         "Longer idle period did not lead to a resting pose"))

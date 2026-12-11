@@ -167,6 +167,10 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 | `agilityEquipment` | Record and run agility courses |
 | `tetherPost` | Tethering at the craftable post |
 
+## Manual playtest
+
+Visit **Frenchie Field Day** on Minecraft 26.1.2 NeoForge to try the furnished kennel, linked agility course, fetch pond, paired Nether portals, and optional workshop. The [manual checklist](docs/manual-playtest.md) gives the station controls and expected results. [Rebuild the fixture](scripts/field_day/README.md) from a private development server.
+
 ## Development
 
 The [behavior decisions](docs/behavior-decisions.md) record the accepted scope and remaining ideas.

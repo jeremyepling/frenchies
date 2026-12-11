@@ -132,7 +132,8 @@ final class BellyRubGoal extends Goal {
     }
 
     private boolean available() {
-        return canStay() && dog.getNavigation().isDone() && dog.getDeltaMovement().horizontalDistanceSqr() < STILLNESS_SQUARED
+        return canStay() && dog.playPose() == PlayPose.NONE && dog.getNavigation().isDone()
+                && dog.getDeltaMovement().horizontalDistanceSqr() < STILLNESS_SQUARED
                 && PlaySafety.clearGroundSegment(dog, dog.position(), dog.position());
     }
 

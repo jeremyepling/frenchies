@@ -138,7 +138,7 @@ public class FrontpackEvents {
             if (position != null && releaseAt(owner, level, data, position)) return;
         }
         if (!releaseNearby(owner, data)) {
-            owner.sendOverlayMessage(Component.translatable("frenchie.frenchies.frontpack.no_safe_ground"));
+            CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.frontpack.no_safe_ground"));
         }
     }
 

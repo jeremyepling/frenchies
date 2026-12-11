@@ -131,7 +131,7 @@ public final class SqueakyToyProjectile extends ThrowableItemProjectile {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
     //?} else {
-    /*protected void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    /*public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         var output = new ValueOutput(tag, registryAccess());
     *///?}
@@ -144,7 +144,7 @@ public final class SqueakyToyProjectile extends ThrowableItemProjectile {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
     //?} else {
-    /*protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+    /*public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         throwerId = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         var input = new ValueInput(tag, registryAccess());

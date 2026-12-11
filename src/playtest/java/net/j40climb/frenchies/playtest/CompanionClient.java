@@ -60,7 +60,11 @@ public final class CompanionClient {
     @SubscribeEvent
     public static void input(MovementInputUpdateEvent event) {
         if (step == Step.AIM || step == Step.CHARGE || step == Step.RELEASE) {
+            //? if >=26.1 {
             event.getInput().keyPresses = new Input(false, false, false, false, false, true, false);
+            //?} else {
+            /*event.getInput().shiftKeyDown = true;
+            *///?}
         }
     }
 

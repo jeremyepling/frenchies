@@ -105,7 +105,12 @@ final class CompanionTravelTests {
                 .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getOffhandItem(), toy), "Dog never picked up the toy"))
                 .thenExecute(() -> {
                     h.assertTrue(loose[0].isRemoved(), "Dog and ground both retained the thrown toy");
-                    owner.snapTo(h.absoluteVec(new Vec3(2.5, 1, 7.5)), 0, 0);
+                    // The first pickup can be near either side of the rotated yard.
+                    var nearCorner = h.absoluteVec(new Vec3(2.5, 1, 7.5));
+                    var oppositeCorner = h.absoluteVec(new Vec3(8.5, 1, 2.5));
+                    var handoff = dog.distanceToSqr(nearCorner) > dog.distanceToSqr(oppositeCorner)
+                            ? nearCorner : oppositeCorner;
+                    owner.snapTo(handoff, 0, 0);
                     owner.setOnGround(true);
                     h.assertTrue(dog.distanceToSqr(owner) > 9 && owner.getInventory().isEmpty(),
                             "Fixture must leave the named toy with the dog several blocks from the owner");

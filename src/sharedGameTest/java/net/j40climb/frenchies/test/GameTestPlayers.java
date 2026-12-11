@@ -26,7 +26,7 @@ import net.minecraft.world.phys.EntityHitResult;
 
 public final class GameTestPlayers {
     public static ServerPlayer connect(GameTestHelper helper) {
-        //? if neoforge {
+        //? if neoforge && >=26.1 {
         var level = helper.getLevel();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-mock-player"), false);
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {

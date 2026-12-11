@@ -25,6 +25,16 @@ stonecutter {
     replacements {
         string {
             direction = true
+            replace('ServerLevel level = owner.level()', 'ServerLevel level = owner.serverLevel()')
+            replace('CREATIVE_MODE_TAB.getValue(CreativeModeTabs.', 'CREATIVE_MODE_TAB.get(CreativeModeTabs.')
+            replace('recipes.byKey(ResourceKey.create(Registries.RECIPE, id))', 'recipes.byKey(id)')
+            replace('getRecipeManager().byKey(key)', 'getRecipeManager().byKey(key.location())')
+            replace('crafting.assemble(input)', 'crafting.assemble(input, h.getLevel().registryAccess())')
+            replace('owner.interactOn(dog, MAIN, Vec3.ZERO)', 'owner.interactOn(dog, MAIN)')
+            replace('owner.interactOn(dog, hand, Vec3.ZERO)', 'owner.interactOn(dog, hand)')
+            replace('level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(),', 'level.setDayTime(')
+            replace('Set.of(), 0, -8, true)', 'Set.of(), 0, -8)')
+            replace('scale = window.getGuiScale()', 'scale = (int) window.getGuiScale()')
             replace('setHomeTo(', 'restrictTo(')
             replace('clearHome()', 'clearRestriction()')
             replace('PathType.FIRE_IN_NEIGHBOR', 'PathType.DANGER_FIRE')
