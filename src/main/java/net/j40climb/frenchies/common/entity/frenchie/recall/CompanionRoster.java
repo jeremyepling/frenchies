@@ -279,7 +279,7 @@ public final class CompanionRoster extends SavedData {
         for (var row : entries) {
             UUID id = row.getKey();
             boolean current = id.equals(roster.selected.get(owner.getUUID()));
-            owner.sendSystemMessage(Component.literal((current ? "✓ " : "") + row.getValue().name + " · " + id.toString().substring(0, 8))
+            owner.sendSystemMessage(Component.literal((current ? "âœ“ " : "") + row.getValue().name + " Â· " + id.toString().substring(0, 8))
                     .withStyle(style -> style.withColor(current ? ChatFormatting.GREEN : ChatFormatting.AQUA)
                             .withUnderlined(true).withClickEvent(new ClickEvent.RunCommand("/frenchie select " + id))));
         }
@@ -380,7 +380,7 @@ public final class CompanionRoster extends SavedData {
         var live = CourierTrips.findLoaded(server.overworld(), id);
         if (live instanceof FrenchieEntity dog && ownedBy(dog, e.owner)) {
             if (e.state == State.APPROACHING) {
-                if (dog.isOrderedToSit() || dog.hasCompanionJob() || dog.level() == owner.level() && dog.distanceToSqr(owner) <= 6.25) {
+                if (dog.isOrderedToSit() || dog.hasCompanionJob() || dog.level() == owner.level() && dog.distanceToSqr(owner) <= 4 * 4 && dog.hasLineOfSight(owner)) {
                     e.state = State.ACTIVE;
                     setDirty();
                     return;
@@ -393,7 +393,7 @@ public final class CompanionRoster extends SavedData {
                 FrenchieAwareness.bark(dog, 1.24f);
                 dog.getLookControl().setLookAt(owner);
                 if (dog.delivery().hasParcel()) tell(owner, "collect", e.name);
-                dog.getNavigation().moveTo(owner, 1.25);
+                dog.getNavigation().stop();
                 e.state = State.APPROACHING;
                 e.due = now + 50;
                 setDirty();
@@ -511,6 +511,10 @@ public final class CompanionRoster extends SavedData {
 
     public static @Nullable Vec3 safeLanding(ServerPlayer owner) {
         var level = owner.level();
+        Vec3 front = WhistleApproachGoal.front(owner);
+        Vec3 preferred = safeAt(level, BlockPos.containing(front));
+        if (preferred != null && level.clip(new ClipContext(preferred.add(0, 0.4, 0), owner.getEyePosition(),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getType() == HitResult.Type.MISS) return preferred;
         for (var pos : BlockPos.withinManhattan(owner.blockPosition(), 4, 3, 4)) {
             var landing = safeAt(level, pos);
             if (landing != null && level.clip(new ClipContext(landing.add(0, 0.4, 0), owner.getEyePosition(),
@@ -520,6 +524,11 @@ public final class CompanionRoster extends SavedData {
     }
 
     public static @Nullable Vec3 safeAt(ServerLevel level, BlockPos pos) {
+        return safeAt(level, pos, null);
+    }
+
+    /** A walking dog may already overlap its own destination. Other occupants still block the spot. */
+    public static @Nullable Vec3 safeAt(ServerLevel level, BlockPos pos, @Nullable FrenchieEntity walker) {
         var type = FrenchieRegistry.FRENCHIE.get();
         if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos)) return null;
         var floor = pos.below();
@@ -533,8 +542,8 @@ public final class CompanionRoster extends SavedData {
         Vec3 safe = DismountHelper.findSafeDismountLocation(type, level, pos, true);
         if (safe == null) return null;
         var bounds = type.getDimensions().makeBoundingBox(safe);
-        if (!level.getWorldBorder().isWithinBounds(bounds) || !level.noCollision(null, bounds) || level.containsAnyLiquid(bounds)
-                || !level.getEntities((Entity) null, bounds, other -> !other.isSpectator() && (other instanceof LivingEntity || other.isPickable())).isEmpty()) return null;
+        if (!level.getWorldBorder().isWithinBounds(bounds) || !level.noCollision(walker, bounds) || level.containsAnyLiquid(bounds)
+                || !level.getEntities(walker, bounds, other -> !other.isSpectator() && (other instanceof LivingEntity || other.isPickable())).isEmpty()) return null;
         return safe;
     }
 }

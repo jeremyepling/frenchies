@@ -52,23 +52,38 @@ final class ToyChargePlaytest {
         t.awaitClient("Wait for the lane and the named toy", mc -> mc.player.blockPosition().equals(START)
                 && mc.level.getBlockState(START.below()).is(Blocks.SMOOTH_STONE)
                 && namedToy(mc.player.getMainHandItem()));
-        t.client("Show the first-person HUD and hold crouch", mc -> {
+        t.client("Show the first-person HUD", mc -> {
             //? if <26.3 {
             mc.options.hideGui = false;
             //?} else {
             /*if (mc.gui.hud.isHidden()) mc.gui.hud.toggle();
             *///?}
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            mc.options.keyShift.setDown(true);
         });
-        t.awaitServer("Wait for the server to see the player's crouch", player -> player.isShiftKeyDown());
+        t.client("Press use for a standing quick tap", mc -> {
+            mc.options.keyUse.setDown(true);
+            KeyMapping.click(mc.options.keyUse.getKey());
+        });
+        t.client("Release the quick tap", mc -> mc.options.keyUse.setDown(false));
+        t.awaitServer("Confirm the squeak cooldown and the original toy in hand", player -> {
+            var toy = player.getMainHandItem();
+            return !player.isShiftKeyDown() && namedToy(toy) && player.getCooldowns().isOnCooldown(toy);
+        });
+        t.awaitClient("See the squeak cooldown on the client", mc -> {
+            var toy = mc.player.getMainHandItem();
+            return namedToy(toy) && mc.player.getCooldowns().isOnCooldown(toy);
+        });
+        t.awaitClient("Wait for the toy to be ready again", mc -> {
+            var toy = mc.player.getMainHandItem();
+            return namedToy(toy) && !mc.player.isUsingItem() && !mc.player.getCooldowns().isOnCooldown(toy);
+        });
 
         var partial = new Capture("toycharge-partial", mc -> charging(mc) && mc.player.getTicksUsingItem() >= 5
                 && mc.player.getTicksUsingItem() < SqueakyToyItem.MAX_CHARGE_TICKS);
         var full = new Capture("toycharge-full", mc -> charging(mc)
                 && mc.player.getTicksUsingItem() >= SqueakyToyItem.MAX_CHARGE_TICKS);
         var released = new Capture("toycharge-released", mc -> !mc.player.isUsingItem() && mc.player.getMainHandItem().isEmpty());
-        t.client("Press and hold use while crouching", mc -> {
+        t.client("Press and hold use while standing", mc -> {
             pending = partial;
             mc.options.keyUse.setDown(true);
             KeyMapping.click(mc.options.keyUse.getKey());
@@ -76,14 +91,13 @@ final class ToyChargePlaytest {
         t.awaitClient("Capture the partially charged frame", mc -> partial.scale > 0);
         t.client("Watch for the meter to reach full charge", mc -> pending = full);
         t.awaitClient("Capture the fully charged frame", mc -> full.scale > 0);
-        t.client("Release use while still crouching", mc -> {
+        t.client("Release the full throw", mc -> {
             pending = released;
             mc.options.keyUse.setDown(false);
         });
         t.awaitServer("Confirm the thrown toy left the player's hand", player -> !player.isUsingItem()
                 && player.getMainHandItem().isEmpty());
         t.awaitClient("Capture the HUD after release", mc -> released.scale > 0);
-        t.client("Release crouch", mc -> mc.options.keyShift.setDown(false));
         t.awaitClient("Check the amber fill is partial", mc -> {
             BufferedImage image = partial.read(mc);
             if (image == null) return false;

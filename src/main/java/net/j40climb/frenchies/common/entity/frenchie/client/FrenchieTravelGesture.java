@@ -17,21 +17,16 @@ public final class FrenchieTravelGesture {
         head.addOrReplaceChild("tongue", CubeListBuilder.create().texOffs(52, 55)
                         .addBox(-0.75F, -0.05F, -1.52F, 1.5F, 0.1F, 1.52F),
                 PartPose.offsetAndRotation(0.017F, 2.32F, -4.62F, 0.62F, 0F, 0F));
-        // Use the dark muzzle colors already present in both coat textures.
-        head.addOrReplaceChild("open_mouth", CubeListBuilder.create().texOffs(48, 3)
-                        .addBox(-1.65F, -0.2F, -1.3F, 3.3F, 0.85F, 1.3F),
-                PartPose.offset(0.017F, 2.55F, -4.04F));
     }
 
     public static void applyPant(ModelPart head, float ageInTicks) {
         float breath = 0.5F + 0.5F * Mth.sin(ageInTicks * 0.9F);
-        var mouth = head.getChild("open_mouth");
-        mouth.visible = true;
-        mouth.xRot = 0.10F + 0.17F * breath;
         var tongue = head.getChild("tongue");
         tongue.visible = true;
-        tongue.y += 0.27F + 0.17F * breath;
-        tongue.xRot += 0.12F * breath;
+        // Slide the tilted tongue back into the fixed muzzle between breaths.
+        float retract = 1F - breath;
+        tongue.z += 1.35F * retract;
+        tongue.y -= 0.85F * retract;
     }
 
     public static void applyInBoat(ModelPart head, float ageInTicks, int ownerId) {

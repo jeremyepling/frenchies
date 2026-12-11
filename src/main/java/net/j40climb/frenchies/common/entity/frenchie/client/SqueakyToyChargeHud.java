@@ -25,9 +25,11 @@ public final class SqueakyToyChargeHud {
         if (hidden || player == null || !player.isUsingItem()
                 || !player.getUseItem().is(FrenchieRegistry.SQUEAKY_TOY.get())) return;
 
-        int ticks = Math.clamp(player.getTicksUsingItem(), 0, SqueakyToyItem.MAX_CHARGE_TICKS);
-        boolean full = ticks == SqueakyToyItem.MAX_CHARGE_TICKS;
-        int filled = ticks * WIDTH / SqueakyToyItem.MAX_CHARGE_TICKS;
+        int ticks = player.getTicksUsingItem();
+        if (ticks < SqueakyToyItem.MIN_THROW_TICKS) return;
+        float charge = SqueakyToyItem.throwCharge(ticks);
+        boolean full = charge == 1;
+        int filled = (int) (charge * WIDTH);
         int left = (gui.guiWidth() - WIDTH) / 2;
         int top = gui.guiHeight() / 2 + 22;
         gui.fill(left - 1, top - 1, left + WIDTH + 1, top + 4, full ? 0xFFF4FFF1 : 0xE0020304);

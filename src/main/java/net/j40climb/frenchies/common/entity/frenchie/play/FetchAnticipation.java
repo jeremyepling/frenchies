@@ -2,7 +2,10 @@ package net.j40climb.frenchies.common.entity.frenchie.play;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 //? if >=26.1 {
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
@@ -15,10 +18,10 @@ import org.jetbrains.annotations.Nullable;
 /** Runs inside the toy goal, so a throw can take over immediately. */
 final class FetchAnticipation {
     private static final double RADIUS = 2.5;
-    private static final double STEP = 0.58;
+    private static final double STEP = 0.75;
     private static final double TURN = Math.PI * 2;
     private static final int ORBIT_LIMIT = 100;
-    private static final int LINE_UP_LIMIT = 70;
+    private static final int DIRECT_LINE_UP_TICKS = 30;
 
     private enum Phase { ORBIT, REAR, PAUSE, LINE_UP, READY }
 
@@ -26,6 +29,7 @@ final class FetchAnticipation {
     private Phase phase;
     private long phaseStart;
     private long nextPant;
+    private long nextPath;
     private double orbitProgress;
     private double lastAngle;
     private int direction;
@@ -86,8 +90,7 @@ final class FetchAnticipation {
             case LINE_UP -> lineUp(owner, now, elapsed);
             case READY -> {
                 Vec3 front = front(owner);
-                if (dog.tickCount % 4 == 0 && dog.distanceToSqr(front) > 0.9 * 0.9
-                        && moveTowardFront(owner, front, 1.05)) {
+                if (dog.tickCount % 4 == 0 && dog.distanceToSqr(front) > 0.9 * 0.9) {
                     stage(Phase.LINE_UP, now);
                 } else {
                     face(owner);
@@ -105,9 +108,9 @@ final class FetchAnticipation {
         if (orbitProgress >= TURN || elapsed >= ORBIT_LIMIT) {
             rear(owner, now);
         } else if (distance >= 3.3 * 3.3) {
-            if (!runTo(ringSpot(owner, angle), 1.3)) rear(owner, now);
-        } else if (!runTo(ringSpot(owner, angle + direction * STEP), 1.45)) {
-            if (orbitProgress > STEP || !runTo(ringSpot(owner, angle - direction * STEP), 1.45)) rear(owner, now);
+            if (!runTo(ringSpot(owner, angle), 1.6)) rear(owner, now);
+        } else if (!runTo(ringSpot(owner, angle + direction * STEP), 1.8)) {
+            if (orbitProgress > STEP || !runTo(ringSpot(owner, angle - direction * STEP), 1.8)) rear(owner, now);
             else direction = -direction;
         }
     }
@@ -128,12 +131,25 @@ final class FetchAnticipation {
     private void lineUp(Player owner, long now, long elapsed) {
         if (!dog.onGround()) return;
         Vec3 front = front(owner);
-        if (dog.distanceToSqr(front) <= 0.45 * 0.45 || elapsed >= LINE_UP_LIMIT
-                || !moveTowardFront(owner, front, 1.2)) {
+        if (dog.distanceToSqr(front) <= 0.75 * 0.75) {
             stopMoving();
             face(owner);
             stage(Phase.READY, now);
+            return;
         }
+        if (!dog.getNavigation().isDone()) return;
+        if (elapsed < DIRECT_LINE_UP_TICKS && moveTowardFront(owner, front, 1.5)) return;
+        if (now < nextPath) return;
+        nextPath = now + 10;
+        BlockPos center = BlockPos.containing(front);
+        for (int dy : new int[]{0, 1, -1}) {
+            BlockPos pos = center.offset(0, dy, 0);
+            if (CompanionRoster.safeAt((ServerLevel) dog.level(), pos) == null) continue;
+            var route = dog.getNavigation().createPath(pos, 0);
+            if (route != null && route.canReach() && dog.getNavigation().moveTo(route, 1.5)) return;
+        }
+        // An occupied or unreachable destination may open again while the owner holds the toy.
+        face(owner);
     }
 
     private boolean moveTowardFront(Player owner, Vec3 front, double speed) {
@@ -147,7 +163,7 @@ final class FetchAnticipation {
 
     private Vec3 front(Player owner) {
         Vec3 facing = Vec3.directionFromRotation(0, owner.getYRot());
-        return new Vec3(owner.getX() + facing.x * RADIUS, dog.getY(), owner.getZ() + facing.z * RADIUS);
+        return owner.position().add(facing.scale(RADIUS));
     }
 
     private double bearing(Player owner) {
@@ -185,6 +201,7 @@ final class FetchAnticipation {
     }
 
     private void stopMoving() {
+        dog.getNavigation().stop();
         dog.getMoveControl().setWantedPosition(dog.getX(), dog.getY(), dog.getZ(), 0);
         dog.setDeltaMovement(0, dog.getDeltaMovement().y, 0);
     }
@@ -192,6 +209,7 @@ final class FetchAnticipation {
     void clear() {
         if (phase == null) return;
         phase = null;
+        dog.getNavigation().stop();
         if (dog.playPose().isFetchAnticipation()) dog.setPlayPose(PlayPose.NONE);
     }
 }

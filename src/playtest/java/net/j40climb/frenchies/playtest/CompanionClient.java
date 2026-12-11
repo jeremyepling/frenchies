@@ -13,15 +13,11 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.EntityHitResult;
-//? if >=26.1 {
-import net.minecraft.world.entity.player.Input;
-//?}
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientChatReceivedEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 
 import java.nio.file.Files;
 
@@ -55,17 +51,6 @@ public final class CompanionClient {
         }
         frames = 0;
         event.setCanceled(true);
-    }
-
-    @SubscribeEvent
-    public static void input(MovementInputUpdateEvent event) {
-        if (step == Step.AIM || step == Step.CHARGE || step == Step.RELEASE) {
-            //? if >=26.1 {
-            event.getInput().keyPresses = new Input(false, false, false, false, false, true, false);
-            //?} else {
-            /*event.getInput().shiftKeyDown = true;
-            *///?}
-        }
     }
 
     @SubscribeEvent
@@ -124,7 +109,7 @@ public final class CompanionClient {
             //?} else {
             /*if (mc.gui.hud.isHidden()) mc.gui.hud.toggle();
             *///?}
-            if (++frames < 6 || !mc.player.isShiftKeyDown()) return;
+            if (++frames < 6) return;
             KeyMapping.click(mc.options.keyUse.getKey());
             mc.options.keyUse.setDown(true);
             step = Step.CHARGE;

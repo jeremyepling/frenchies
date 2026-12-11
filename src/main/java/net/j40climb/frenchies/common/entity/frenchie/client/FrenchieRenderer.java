@@ -155,6 +155,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.isBaby = entity.isBaby();
         reusedState.isInvisible = entity.isInvisible();
     *///?}
+        reusedState.extraRunPhase = entity.runningOnWheel() ? 0F : entity.extraRunStride.position(partialTick);
         if (entity.runningOnWheel()) {
             reusedState.walkAnimationPos = (entity.tickCount + partialTick) * 0.58F * entity.exerciseRpm() / 8F;
             reusedState.walkAnimationSpeed = 0.65F;

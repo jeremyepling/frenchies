@@ -35,6 +35,7 @@ public class FrenchieRenderState extends LivingEntityRenderState {
         return conductorHatCheck.test(this);
     }
 
+    public float extraRunPhase;
     public boolean captain;
     public boolean logisticsAssigned;
     public int travelOwnerId;

@@ -24,6 +24,7 @@ final class CompanionPlayTests {
         var start = dog.position();
         var toy = CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()), "Offhand squeaker");
         var offhand = InteractionHand.OFF_HAND;
+        long[] secondRear = new long[1];
         owner.setItemInHand(offhand, new ItemStack(Items.GLOW_BERRIES));
         var anticipation = h.startSequence()
                 .thenExecuteAfter(12, () -> owner.setItemInHand(HAND, toy.copy()))
@@ -33,9 +34,12 @@ final class CompanionPlayTests {
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_REAR, "First rear pose was missing"))
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() != PlayPose.FETCH_REAR, "First rear pose never ended"))
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_REAR, "Second rear pose was missing"))
+                .thenExecute(() -> secondRear[0] = h.getLevel().getGameTime())
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_READY, "Dog did not settle after rearing"))
                 .thenWaitUntil(() -> h.assertTrue(readyInFront(owner.position(), dog, owner.getLookAngle()),
                         "Ready dog did not settle in front, facing the owner; " + playState(h, dog)))
+                .thenExecute(() -> h.assertTrue(h.getLevel().getGameTime() - secondRear[0] <= 65,
+                        "After the second bounce the dog took over three seconds to settle in front in a clear yard"))
                 .thenExecuteFor(35, () -> h.assertTrue(dog.playPose() == PlayPose.FETCH_READY
                                 && readyInFront(owner.position(), dog, owner.getLookAngle())
                                 && dog.getOffhandItem().isEmpty(),
@@ -47,7 +51,7 @@ final class CompanionPlayTests {
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_RUN,
                         "Equipping the offhand toy did not start the run; " + playState(h, dog)))
                 .thenExecute(() -> owner.setXRot(35));
-        ToyThrowTests.charge(anticipation, h, owner, offhand, toy, 2)
+        ToyThrowTests.charge(anticipation, h, owner, offhand, toy, 4)
                 .thenExecute(() -> h.assertTrue(!dog.toyPlay().hasJob(), "Dog began fetching an airborne toy"))
                 .thenWaitUntil(() -> {
                     ToyThrowTests.landedToy(h, owner.getBoundingBox().inflate(6), toy);
@@ -95,8 +99,12 @@ final class CompanionPlayTests {
         puppy.setAge(-24000);
         var seated = listeners.getLast();
         seated.sitDown();
-        owner.setItemInHand(HAND, new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()));
-        owner.getMainHandItem().use(owner.level(), owner, HAND);
+        var toy = CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()), "Audience squeaker");
+        owner.setItemInHand(HAND, toy.copy());
+        ToyThrowTests.beginCharge(h, owner, HAND, toy);
+        owner.releaseUsingItem();
+        h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy) && owner.getCooldowns().isOnCooldown(toy),
+                "Tapping should squeak, retain the named toy and start its cooldown");
         h.assertTrue(puppy.toyEarLift(0) > 0 && seated.toyEarLift(0) == 0
                         && listeners.stream().noneMatch(dog -> dog.toyPlay().watching(owner)),
                 "First squeak should perk the puppy's ears and respect the sitting order");
@@ -104,7 +112,11 @@ final class CompanionPlayTests {
         // connection ServerGamePacketListenerImpl calls player.doTick(), advancing item cooldowns.
         h.startSequence().thenExecuteFor(20, owner.getCooldowns()::tick).thenExecute(() -> {
             h.assertTrue(!owner.getCooldowns().isOnCooldown(owner.getMainHandItem()), "Second squeak is still on cooldown");
-            owner.getMainHandItem().use(owner.level(), owner, HAND);
+            ToyThrowTests.beginCharge(h, owner, HAND, toy);
+            for (int i = 0; i < 3; i++) owner.doTick();
+            owner.releaseUsingItem();
+            h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy) && owner.getInventory().countItem(toy.getItem()) == 1,
+                    "Releasing at three ticks should still keep the only named toy in hand");
             long count = listeners.stream().filter(dog -> dog.toyPlay().watching(owner)).count();
             h.assertTrue(count == 3 && !seated.toyPlay().watching(owner),
                     "Expected three available audience members, found " + count);

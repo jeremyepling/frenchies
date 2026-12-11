@@ -72,6 +72,30 @@ final class CompanionWhistleTests {
         return (FrenchieEntity) entity;
     }
 
+    static void front(GameTestHelper h, boolean blocked) {
+        var owner = player(h, 5.5, 4.5);
+        var dog = dog(h, owner, 5, 3);
+        owner.setYRot(0);
+        dog.snapTo(owner.position().add(0, 0, -1.6), 0, 0);
+        equip(owner);
+        Vec3 destination = owner.position().add(0, 0, 3);
+        if (blocked) {
+            for (var pos : BlockPos.betweenClosed(5, 1, 7, 5, 3, 7)) h.setBlock(pos, Blocks.STONE);
+        }
+        h.startSequence().thenExecuteAfter(5, () -> whistle(owner, false))
+                .thenWaitUntil(() -> {
+                    Vec3 toOwner = owner.position().subtract(dog.position()).multiply(1, 0, 1).normalize();
+                    Vec3 facing = Vec3.directionFromRotation(0, dog.getYHeadRot());
+                    double sideOffset = Math.abs(dog.getX() - destination.x);
+                    boolean atGreetingSpot = blocked
+                            ? dog.position().distanceToSqr(destination) <= 2.25 && sideOffset >= 0.65
+                            : dog.position().distanceToSqr(destination) <= 1;
+                    h.assertTrue(!dog.isOrderedToSit() && atGreetingSpot && dog.onGround() && toOwner.dot(facing) >= 0.6,
+                            "Dog did not run around to face its caller three blocks in front; "
+                                    + CompanionPlayTests.playState(h, dog));
+                }).thenExecute(() -> disconnect(owner)).thenSucceed();
+    }
+
     static void selection(GameTestHelper h) {
         var owner = player(h, 2.5, 5.5);
         var visitor = player(h, 1.5, 2.5);

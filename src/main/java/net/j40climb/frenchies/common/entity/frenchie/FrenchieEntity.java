@@ -79,6 +79,7 @@ import java.util.Optional;
 
 public class FrenchieEntity extends TamableAnimal {
 
+    public final WalkAnimationState extraRunStride = new WalkAnimationState();
     public final AnimationState idleAnimationState = new AnimationState();
     public final AnimationState swimAnimationState = new AnimationState();
     public final AnimationState sleepAnimationState = new AnimationState();
@@ -1219,6 +1220,19 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     /* Animation */
+
+    @Override
+    protected void updateWalkAnimation(float distance) {
+        super.updateWalkAnimation(distance);
+        // Vanilla caps the gait at one phase unit per tick. Integrate the excess travel
+        // separately so normal walking and the special-pose animations keep their timing.
+        float excess = Math.clamp(distance * 4F - 1F, 0F, 2F);
+        //? if >=26.1 {
+        extraRunStride.update(excess, 0.4F, isBaby() ? 3F : 1F);
+        //?} else {
+        /*extraRunStride.update(excess * (isBaby() ? 3F : 1F), 0.4F);
+        *///?}
+    }
 
     @Override
     public void tick() {

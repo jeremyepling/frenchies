@@ -108,7 +108,7 @@ final class FurnitureGameTests {
                     owner.setItemInHand(hand, toy.copy());
                     owner.setXRot(45);
                 });
-        ToyThrowTests.charge(napping, h, owner, hand, toy, 3)
+        ToyThrowTests.charge(napping, h, owner, hand, toy, 4)
                 .thenExecute(() -> h.assertTrue(dog.isFrenchieSleeping() && !dog.toyPlay().hasJob(),
                         "The dog woke to fetch before the toy landed"))
                 .thenWaitUntil(() -> {

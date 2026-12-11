@@ -22,17 +22,17 @@ final class ToyThrowTests {
 
     static void trajectory(GameTestHelper h) {
         var owner = CompanionTravelTests.player(h, 1.5, 2.5);
-        var taps = new Flight();
+        var shortThrow = new Flight();
         var full = new Flight();
         var overheld = new Flight();
-        var sequence = shot(h.startSequence(), h, owner, 2.5, 1, taps, "Tap squeaker");
+        var sequence = shot(h.startSequence(), h, owner, 2.5, 4, shortThrow, "Short throw squeaker");
         sequence = shot(sequence.thenExecuteFor(16, owner::doTick), h, owner, 4.5,
                 SqueakyToyItem.MAX_CHARGE_TICKS, full, "Full squeaker");
         shot(sequence.thenExecuteFor(16, owner::doTick), h, owner, 6.5,
                 SqueakyToyItem.MAX_CHARGE_TICKS + 18, overheld, "Overheld squeaker")
                 .thenExecute(() -> {
-                    h.assertTrue(taps.range >= 2 && taps.range <= 8 && full.range > taps.range + 8,
-                            "Holding use should increase throw distance; tap=" + taps.range + ", full=" + full.range);
+                    h.assertTrue(shortThrow.range >= 2 && shortThrow.range <= 10 && full.range > shortThrow.range + 8,
+                            "Holding use should increase throw distance; short=" + shortThrow.range + ", full=" + full.range);
                     h.assertTrue(full.range >= 19 && full.range <= 20.05 && Math.abs(full.range - overheld.range) < 0.05,
                             "A full or overheld charge should land at the same 20-block limit; full="
                                     + full.range + ", overheld=" + overheld.range);
@@ -155,11 +155,11 @@ final class ToyThrowTests {
     }
 
     static void beginCharge(GameTestHelper h, ServerPlayer owner, InteractionHand hand, ItemStack toy) {
-        owner.setShiftKeyDown(true);
+        owner.setShiftKeyDown(false);
         owner.gameMode.useItem(owner, owner.level(), owner.getItemInHand(hand), hand);
         h.assertTrue(owner.isUsingItem() && owner.getUsedItemHand() == hand
                         && ItemStack.matches(owner.getItemInHand(hand), toy),
-                "Crouching and pressing use should begin charging without throwing the toy");
+                "Pressing use while standing should begin charging without throwing the toy");
     }
 
     static ItemEntity landedToy(GameTestHelper h, AABB bounds, ItemStack toy) {

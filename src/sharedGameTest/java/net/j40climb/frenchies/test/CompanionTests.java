@@ -80,6 +80,8 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_whistle_suffocation", 250, h -> CompanionSafetyTests.contact(h, Blocks.STONE));
         registerPlayTest(yard, "companion_whistle_drowning", 350, h -> CompanionSafetyTests.contact(h, Blocks.WATER));
         registerPlayTest(yard, "companion_whistle_freezing", 250, h -> CompanionSafetyTests.contact(h, Blocks.POWDER_SNOW));
+        registerPlayTest(yard, "companion_whistle_front", 75, h -> CompanionWhistleTests.front(h, false));
+        registerPlayTest(yard, "companion_whistle_front_blocked", 85, h -> CompanionWhistleTests.front(h, true));
         registerPlayTest(yard, "companion_whistle_selection", 650, CompanionWhistleTests::selection);
         registerPlayTest(yard, "companion_whistle_dimension", 4000, CompanionWhistleTests::dimension);
         registerPlayTest(yard, "companion_whistle_damage", 650, CompanionSafetyTests::damage);
@@ -122,6 +124,7 @@ public record CompanionTests(
         registerPlayTest(yard, "play_affection_orders", 150, TrickBellyTests::orders);
         registerPlayTest(yard, "play_whistle_interruptions", 400, PlayInterruptionGameTests::whistleDuringPlay);
         registerPlayTest(yard, "companion_fetch", 550, CompanionTravelTests::fetch);
+        registerPlayTest(yard, "companion_fetch_partial_block", 220, CompanionTravelTests::fetchPartialBlock);
         registerPlayTest(yard, "companion_fetch_water_surface", 450, h -> CompanionTravelTests.fetchWater(h, false));
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
         registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);

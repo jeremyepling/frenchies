@@ -21,14 +21,18 @@ import net.minecraft.world.entity.EntityType;
 *///?}
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.state.properties.Half;
 //? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
 //?}
 //? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueOutput;
 //?}
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
@@ -140,6 +144,70 @@ final class CompanionTravelTests {
                 .thenExecute(() -> {
                     disconnect(visitor, owner);
                 }).thenSucceed();
+    }
+
+    static void fetchPartialBlock(GameTestHelper h) {
+        var owner = player(h, 2.5, 2.5);
+        owner.setXRot(65);
+        var dog = dog(h, owner);
+        var toy = CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()), "Recess squeaker");
+        owner.setItemInHand(HAND, toy.copy());
+        var loose = new ItemEntity[1];
+        var yard = owner.getBoundingBox().inflate(10);
+        var opening = new BlockPos(6, 1, 5);
+        Vec3 mouth = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(5, 1, 5)));
+        Vec3 approach = h.absoluteVec(new Vec3(4.65, 1, 5.27));
+        var ceiling = Blocks.OAK_TRAPDOOR.defaultBlockState().setValue(TrapDoorBlock.HALF, Half.TOP);
+        // The ball fits under the 13/16-block lip. An adult Frenchie must reach in from the floor outside.
+        for (var pos : BlockPos.betweenClosed(6, 1, 4, 8, 2, 6)) h.setBlock(pos, Blocks.STONE);
+        h.setBlock(new BlockPos(7, 1, 5), ceiling);
+        ToyThrowTests.charge(h.startSequence(), h, owner, HAND, toy, 4)
+                .thenWaitUntil(() -> loose[0] = ToyThrowTests.landedToy(h, yard, toy))
+                .thenExecute(() -> {
+                    loose[0].setPos(h.absoluteVec(new Vec3(7.2, 1.01, 5.5)));
+                    loose[0].setDeltaMovement(Vec3.ZERO);
+                    dog.snapTo(mouth, 0, 0);
+                    dog.setDeltaMovement(Vec3.ZERO);
+                    dog.getNavigation().stop();
+                    h.assertTrue(dog.toyPlay().hasJob() && dog.distanceToSqr(loose[0]) > 1.5 * 1.5
+                                    && dog.distanceToSqr(loose[0]) <= 4,
+                            "Dog should be fetching within reach of the sealed recess");
+                    h.assertTrue(!recessVisible(h, dog, loose[0], mouth), "Sealed entrance should block the dog's view");
+                })
+                .thenExecuteFor(18, () -> h.assertTrue(loose[0].isAlive() && dog.getOffhandItem().isEmpty(),
+                        "Dog took the ball through the sealed stone entrance"))
+                .thenExecute(() -> {
+                    h.setBlock(opening, ceiling);
+                    h.assertTrue(recessVisible(h, dog, loose[0], mouth), "The ball must be visible from the open entrance");
+                    // From here the dog overlaps the near edge of the reachable floor square at the mouth.
+                    dog.snapTo(approach, 0, 0);
+                    dog.setDeltaMovement(Vec3.ZERO);
+                    dog.getNavigation().stop();
+                    h.assertTrue(dog.distanceToSqr(loose[0]) > 4, "The dog should have to walk forward to reach the toy");
+                })
+                .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getOffhandItem(), toy),
+                        "Dog could not pick up the visible ball under the low trapdoor; dog=" + h.relativeVec(dog.position())
+                                + ", toy=" + h.relativeVec(loose[0].position()) + ", mouth=" + h.relativeVec(mouth)
+                                + ", distance=" + dog.distanceTo(loose[0]) + ", navDone=" + dog.getNavigation().isDone()))
+                .thenExecute(() -> h.assertTrue(loose[0].isRemoved() && owner.getInventory().isEmpty(),
+                        "Picking up the ball left a copy on the ground or with the owner"))
+                .thenWaitUntil(() -> h.assertTrue(dog.distanceToSqr(owner) <= 1.8 * 1.8,
+                        "Dog did not bring the ball back to its owner"))
+                .thenExecute(() -> {
+                    GameTestPlayers.interact(owner, dog, HAND);
+                    h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy)
+                                    && owner.getInventory().countItem(toy.getItem()) == 1 && dog.getOffhandItem().isEmpty()
+                                    && h.getLevel().getEntitiesOfClass(ItemEntity.class, yard,
+                                    item -> item.getItem().is(toy.getItem())).isEmpty(),
+                            "Handoff did not return exactly one unchanged named toy");
+                    disconnect(owner);
+                }).thenSucceed();
+    }
+
+    private static boolean recessVisible(GameTestHelper h, FrenchieEntity dog, ItemEntity toy, Vec3 feet) {
+        var sight = new ClipContext(feet.add(0, dog.getEyeHeight(), 0), toy.getBoundingBox().getCenter(),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, dog);
+        return h.getLevel().clip(sight).getType() == HitResult.Type.MISS;
     }
 
     static void fetchWater(GameTestHelper h, boolean submerged) {

@@ -42,7 +42,6 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     private final ModelPart head;
     private final ModelPart tail;
     private final ModelPart tongue;
-    private final ModelPart openMouth;
     private final ModelPart[] feet;
 
     public FrenchieModel(ModelPart root) {
@@ -52,7 +51,6 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         this.head = this.body.getChild("head");
         this.tail = this.body.getChild("chest").getChild("tail");
         this.tongue = head.getChild("tongue");
-        this.openMouth = head.getChild("open_mouth");
         this.feet = new ModelPart[]{body.getChild("leg_front_left"), body.getChild("leg_front_right"),
                 body.getChild("leg_back_left"), body.getChild("leg_back_right")};
 
@@ -125,7 +123,6 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         root().getAllParts().forEach(ModelPart::resetPose);
     *///?}
         tongue.visible = renderState.captain;
-        openMouth.visible = false;
         if (renderState.inNether) FrenchieTravelGesture.applyPant(head, renderState.ageInTicks);
         if (renderState.outfit == AdventureOutfit.CAPTAIN) head.zScale = 1.4F;
 
@@ -235,7 +232,9 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
 
         // Apply walk animation (swimming uses its own animation state below)
         if (!renderState.isSwimming) {
-            this.walkingAnimation.applyWalk(renderState.walkAnimationPos, renderState.walkAnimationSpeed, 2.5F, 2.5F);
+            float phase = renderState.walkAnimationPos;
+            if (!renderState.isSitting && !renderState.isSleeping) phase += renderState.extraRunPhase;
+            this.walkingAnimation.applyWalk(phase, renderState.walkAnimationSpeed, 2.5F, 2.5F);
         }
 
         // Apply swim animation when in water

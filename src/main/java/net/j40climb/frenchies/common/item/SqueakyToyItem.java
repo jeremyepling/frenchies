@@ -25,6 +25,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public class SqueakyToyItem extends Item {
+    public static final int MIN_THROW_TICKS = 4;
     public static final int MAX_CHARGE_TICKS = 20;
 
     private static final int USE_DURATION = 72000;
@@ -49,15 +50,8 @@ public class SqueakyToyItem extends Item {
     *///?}
         ItemStack held = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(held)) return InteractionResult.CONSUME;
-        if (player.isShiftKeyDown()) {
-            player.startUsingItem(hand);
-            return InteractionResult.CONSUME;
-        }
-        if (level instanceof ServerLevel server) {
-            player.getCooldowns().addCooldown(held, COOLDOWN_TICKS);
-            squeak(server, player);
-        }
-        return InteractionResult.SUCCESS;
+        player.startUsingItem(hand);
+        return InteractionResult.CONSUME;
     }
 
     @Override
@@ -84,19 +78,26 @@ public class SqueakyToyItem extends Item {
     @Override
     //? if >=26.1 {
     public boolean releaseUsing(ItemStack held, Level level, LivingEntity user, int remainingTicks) {
-        return throwChargedToy(held, level, user, remainingTicks);
+        return releaseToy(held, level, user, remainingTicks);
     }
     //?} else {
     /*public void releaseUsing(ItemStack held, Level level, LivingEntity user, int remainingTicks) {
-        throwChargedToy(held, level, user, remainingTicks);
+        releaseToy(held, level, user, remainingTicks);
     }
     *///?}
 
-    private boolean throwChargedToy(ItemStack held, Level level, LivingEntity user, int remainingTicks) {
+    private boolean releaseToy(ItemStack held, Level level, LivingEntity user, int remainingTicks) {
         if (!(user instanceof Player player) || held.isEmpty()) return false;
         if (!(level instanceof ServerLevel server)) return true;
 
-        float charge = Mth.clamp((USE_DURATION - remainingTicks) / (float) MAX_CHARGE_TICKS, 0, 1);
+        int ticks = USE_DURATION - remainingTicks;
+        if (ticks < MIN_THROW_TICKS) {
+            player.getCooldowns().addCooldown(held, COOLDOWN_TICKS);
+            squeak(server, player);
+            return true;
+        }
+
+        float charge = throwCharge(ticks);
         double speed = Mth.lerp(charge, 0.32, 1.0);
         double lift = Mth.lerp(charge, 0.17, 0.32);
         Vec3 velocity = player.getLookAngle().scale(speed).add(0, lift, 0);
@@ -107,6 +108,10 @@ public class SqueakyToyItem extends Item {
         // A throw transfers the held toy to the projectile, even in Creative.
         held.shrink(1);
         return true;
+    }
+
+    public static float throwCharge(int ticks) {
+        return Mth.clamp((ticks - MIN_THROW_TICKS) / (float) (MAX_CHARGE_TICKS - MIN_THROW_TICKS), 0, 1);
     }
 
     public static void offerFetch(ServerLevel level, Player player, ItemEntity toy) {

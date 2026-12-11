@@ -72,7 +72,7 @@ public final class FrenchieRegistry extends FrenchieRegistries {
             properties -> new SqueakyToyItem(properties.component(DataComponents.LORE, new ItemLore(List.of(
                     Component.translatable("item.frenchies.squeaky_toy.squeak", Component.keybind("key.use")),
                     Component.translatable("item.frenchies.squeaky_toy.charge",
-                            Component.keybind("key.sneak"), Component.keybind("key.use"), Component.keybind("key.use")))))));
+                            Component.keybind("key.use"), Component.keybind("key.use")))))));
     public static final Supplier<BubbleToyItem> BUBBLE_TOY = item("bubble_toy", BubbleToyItem::new);
     public static final List<Supplier<DogTreatItem>> DOG_TREATS = dogTreats();
 

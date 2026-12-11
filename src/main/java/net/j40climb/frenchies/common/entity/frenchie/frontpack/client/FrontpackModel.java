@@ -191,7 +191,6 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
         head.y += 0.85F * airborne;
         head.z -= 0.32F * airborne;
         var tongue = head.getChild("tongue");
-        head.getChild("open_mouth").visible = false;
         var lids = head.getChild("eyelids");
         float doze = renderState.isFallFlying || pack.alertYaw() != null ? 0F : pack.doze();
         lids.visible = doze > 0F;
