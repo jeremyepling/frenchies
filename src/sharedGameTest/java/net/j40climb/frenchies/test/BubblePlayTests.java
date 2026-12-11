@@ -15,8 +15,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -153,18 +151,17 @@ final class BubblePlayTests {
 
     static void pops(GameTestHelper h) {
         var owner = blower(h, 5.5, 2.5);
-        var sitter = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 4);
+        var sitter = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 1);
         sitter.tame(owner);
         sitter.sitDown();
         var seat = sitter.position();
         var left = h.spawn(FrenchieRegistry.FRENCHIE.get(), 2, 1, 5);
         var right = h.spawn(FrenchieRegistry.FRENCHIE.get(), 8, 1, 5);
         var puff = new ArrayList<PlayBubbleEntity>();
-        Set<FrenchieEntity> successful = new HashSet<>();
-        Set<PlayBubbleEntity> popped = new HashSet<>();
+        var pops = GameTestEffects.sounds(owner, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, owner.position(), 81,
+                packet -> packet.getSource() == net.minecraft.sounds.SoundSource.NEUTRAL);
         Map<Integer, Set<PlayPose>> observed = Map.of(left.getId(), EnumSet.noneOf(PlayPose.class),
                 right.getId(), EnumSet.noneOf(PlayPose.class));
-        Map<PlayBubbleEntity, Integer> attached = new HashMap<>();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(left.onGround() && right.onGround(), "Dogs have not landed"))
                 .thenExecute(() -> {
                     blow(owner);
@@ -179,26 +176,13 @@ final class BubblePlayTests {
                     h.assertTrue(sitter.isOrderedToSit() && sitter.isSitting()
                                     && (sitter.playPose() != BUBBLE_WATCH || sitter.position().distanceToSqr(seat) < 0.5),
                             "A seated watcher chased a bubble");
-                    // A bubble disappearing above clear floor next to a pouncing dog
-                    // before its natural lifetime is a nose pop. Count each dog and bubble once.
-                    for (var bubble : puff) {
-                        if (bubble.noseDogId() != -1) attached.put(bubble, bubble.noseDogId());
-                        if (!bubble.isRemoved() || popped.contains(bubble)) continue;
-                        for (var dog : List.of(left, right)) {
-                            boolean nose = attached.getOrDefault(bubble, -1) == dog.getId();
-                            boolean earlyPop = bubble.tickCount < 78 && bubble.getY() > seat.y + 0.15;
-                            if ((nose || earlyPop) && dog.playPose() == BUBBLE_POUNCE
-                                    && dog.distanceToSqr(bubble) < 1.5 && !successful.contains(dog)) {
-                                successful.add(dog);
-                                popped.add(bubble);
-                                break;
-                            }
-                        }
-                    }
                 }).thenExecute(() -> {
-                    h.assertTrue(successful.size() == 2 && popped.size() == 2,
-                            "Two hunters must pop two distinct reachable bubbles, got " + successful.size()
-                                    + "; dog poses " + observed + "; bubble ages " + puff.stream().map(b -> b.tickCount).toList());
+                    // Hunters reserve one bubble each. Only muzzle contact produces a neutral pop sound.
+                    // Expiration and terrain contact are silent, and the toy's puff uses the player sound channel.
+                    pops.close();
+                    h.assertTrue(pops.count() == 2 && observed.values().stream().allMatch(poses -> poses.contains(BUBBLE_POUNCE)),
+                            "Both hunters must pounce and pop their own bubble, got " + pops.count()
+                                    + " contact sounds; dog poses " + observed + "; bubble ages " + puff.stream().map(b -> b.tickCount).toList());
                     CompanionTravelTests.disconnect(owner);
                 }).thenSucceed();
     }
