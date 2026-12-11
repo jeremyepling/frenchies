@@ -31,6 +31,7 @@ public final class FrenchieCommands {
         }
         dispatcher.register(Commands.literal("frenchie")
                 .then(Commands.literal("owner").then(dogArgument))
+                .then(Commands.literal("packed").executes(ctx -> OwnerMenu.openPacked(ctx.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("whistle").executes(ctx -> CompanionRoster.replaceWhistle(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("select").executes(ctx -> CompanionRoster.list(ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("dog", UuidArgument.uuid()).executes(ctx ->

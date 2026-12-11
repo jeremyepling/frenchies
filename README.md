@@ -43,8 +43,8 @@ Taming your first dog gives you a **Frenchie Whistle**. Right-click to call your
 - **Blow bubbles.** Craft a bubble toy with a glass bottle, a slimeball and a stick in any arrangement. Right-click to blow a close group of bubbles that bob and drift. Up to three Frenchies within 18 blocks can spot them and join in. A sitting dog watches from its spot, and a lucky hunter might catch one on its nose. You can blow another group after two seconds.
 - **Watch a Frenchie tease a slime.** Give an idle dog and a tiny slime a little room on level ground. The dog cocks its head, barks, bows and hops from side to side, then circles for another invitation. The slime can go about its business the whole time.
 - **Share a little celebration.** A completed fetch or delivery, a reunion, or reaching a destination can earn a brief bow. The dog is still free to follow you.
-- **Open your dog's menu.** Empty both hands, crouch and right-click your Frenchie. Choose Follow, Sit, or Stay Near Bed. With a bed assigned, the last order lets your dog wander and nap within eight blocks of it. The menu shows the current coat and lets you switch between Fawn and Brindle. You can also manage equipped packs and the dog's current job here.
-- **Ask for a backflip, pets or a belly rub.** Choose the action in the owner menu. For the backflip, leave a little clear ground for the flop, wiggle and victory lap. For a spontaneous pet, stand still near your idle dog and right-click when it leans in. An ordinary empty-hand click outside an invitation still toggles sit and follow.
+- **Open your dog's menu.** With your main hand empty, crouch and right-click your Frenchie. Your offhand can hold a torch, shield, or tool. To use an item's shortcut while crouching, hold it in your main hand. Choose Follow, Sit, or Stay Near Bed. With a bed assigned, the last order lets your dog wander and nap within eight blocks of it. The menu shows the current coat and lets you switch between Fawn and Brindle. You can also manage equipped packs and the dog's current job here.
+- **Let your Frenchie ask for affection.** Pause near your idle dog and look at it. When it leans toward you or rolls onto its back, right-click with your main hand empty to pet it or rub its belly. If you pass on a belly rub, it rolls upright on its own. After a good play session it can celebrate with a backflip attempt and a little victory lap on clear ground.
 - **Watch the drying routine.** After a real swim, a Frenchie shakes off and may roll on nearby grass or moss before dragging its belly forward.
 - **Play in snow.** On safe, shallow snow, a Frenchie may briefly dive and plow. A nearby snowball landing can also catch its attention.
 - **Bring a digging assistant.** Dig nearby dirt or sand with a shovel and an available Frenchie may dig beside you, then proudly carry its reusable toy stick. Its digging leaves the ground untouched.
@@ -93,7 +93,7 @@ Use `/frenchie recall` anywhere to call back traveling or waiting dogs, includin
 
 ## Carry your copilot
 
-Craft a Frenchie Front Pack with string in the left and right squares of one row and three leather in the row below. Right-click the air with the pack to equip it on your chest. Open your adult dog's owner menu and choose the carry action. With empty hands, crouch and right-click the air to set it down. The pack looks for safe ground if the space ahead is blocked. Pickup and release each have their own sound. You can also call your selected dog out of the pack with the whistle.
+Craft a Frenchie Front Pack with string in the left and right squares of one row and three leather in the row below. Right-click the air with the pack to equip it on your chest. Open your adult dog's owner menu and choose the carry action. While carrying your dog, empty your main hand, crouch and right-click the air. Choose **Put down** to set your Frenchie on safe ground, or close the menu to keep carrying it. The pack looks for safe ground if the space ahead is blocked. Pickup and release each have their own sound. You can also call your selected dog out of the pack with the whistle.
 
 On a quiet nighttime walk, your passenger can close its eyes, lower its head, and let out an occasional soft snore. It perks up if you sprint, take flight, or it spots a creeper.
 
@@ -107,7 +107,7 @@ On a quiet nighttime walk, your passenger can close its eyes, lower its head, an
 
 With [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) and [Sophisticated Core](https://modrinth.com/mod/sophisticated-core) installed on NeoForge, use a backpack on your tamed Frenchie. It wears a miniature of that exact tier and color. The contents and installed upgrades travel with the backpack.
 
-- Crouch and right-click your dog with both hands empty. Choose **Open Backpack** to access the Sophisticated Backpacks screen, even while wearing your own front pack.
+- Crouch and right-click your dog with your main hand empty. Choose **Open Backpack** to access the Sophisticated Backpacks screen, even while wearing your own front pack.
 - Choose **Remove Backpack** in the same menu to return the equipped pack and its contents to your inventory.
 - You can use the pack's inventory, settings and upgrade tabs. Upgrades that run automatically when a player wears or carries a backpack resume when that player takes it back.
 
@@ -140,7 +140,7 @@ Look for a small kennel off a village road in plains, taiga, savanna, snowy, and
 Getting a Frenchie Whistle unlocks the furniture and agility recipes in your recipe book.
 
 - **Dog bed.** Use a Frenchie Whistle on a dog bed while your selected Frenchie is within 12 blocks. Use it on the same bed again to clear the assignment. Your dog can nap there while you're nearby. To leave your Frenchie at home, crouch and use the whistle on the bed. Your dog can wander within eight blocks and sleep there while you're away. Blow the whistle in the air to call it back and keep the bed assigned.
-- **Feeding station and toy basket.** Place the feeding station to set out food and water together. Right-click the basket with a squeaky ball or bubble toy to put it away. With an empty hand, aim at the toy you see and right-click to take it out. Choose Play with a toy in the owner menu near a stocked basket. With both toys inside, your Frenchie picks one. A dog staying near its bed can also play on its own.
+- **Feeding station and toy basket.** Place the feeding station to set out food and water together. Right-click the basket with a squeaky ball or bubble toy to put it away. With an empty hand, aim at the toy you see and right-click to take it out. Leave a stocked basket near the assigned bed and choose Stay near bed. Your Frenchie can pick a toy on its own between naps. To play together, take out the ball and throw it, or use the bubble toy to blow bubbles.
 - **Agility.** Use an Agility Baton on a hurdle, hoop, weave poles, ramp, or tunnel to add it to the course. Crouch and use the baton on an obstacle to start a new course there. Space the obstacles up to 12 blocks apart, with level ground and clear approaches on both sides. The course runs in the direction you faced when placing each obstacle. Use the baton on your standing Frenchie near the first obstacle and run alongside. Use it on your dog again to stop.
 - **Leads.** Right-click your Frenchie with a lead, then use a fence to tie it there.
 

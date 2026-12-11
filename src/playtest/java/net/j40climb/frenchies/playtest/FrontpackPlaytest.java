@@ -14,6 +14,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.Items;
+import net.minecraft.network.chat.CommonComponents;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -215,19 +218,32 @@ final class FrontpackPlaytest {
                 mc -> compareDyes(mc.gameDirectory.toPath().resolve("screenshots")));
         swapHotbar(t, InventoryMenu.ARMOR_SLOT_START + 1, 1);
         firstPersonViews(t, true);
-        t.client("Crouch and aim at empty air", mc -> {
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
-            mc.options.keyShift.setDown(true);
-            mc.player.setXRot(-15);
-            mc.player.setYRot(90);
-        });
-        t.awaitClient("Raycast empty air with an empty hand", FrontpackPlaytest::aimingAtAir);
-        t.client("Right-click the air to set the dog down", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.server("Give the owner offhand torches", p ->
+                p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH, 13)));
+        openPackedMenu(t);
+        t.screenshot("frontpack-packed-owner-menu");
+        t.awaitClient("Close the packed dog menu with Done", mc ->
+                DeliveryPlaytest.pressLabel(mc, CommonComponents.GUI_DONE.getString()));
+        t.awaitServer("Closing the menu leaves one packed dog and all torches", p ->
+                p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie() && PlaytestLevel.of(p).getEntity(DOG_ID) == null
+                        && p.getOffhandItem().is(Items.TORCH) && p.getOffhandItem().getCount() == 13);
+        openPackedMenu(t);
+        t.awaitClient("Choose Put Down in the packed dog menu", mc -> DeliveryPlaytest.pressOwnerAction(mc, "put_down"));
         t.awaitServer("Verify the only dog has the same UUID, owner and coat after restart", FrontpackPlaytest::isRestored);
         t.awaitClient("Check the pack disappeared and the restored dog synchronized", mc ->
                 !mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie()
                         && mc.level.getEntity(DOG_ID) instanceof FrenchieEntity dog && dog.isOwnedBy(mc.player) && dog.getVariant() == COAT);
-        t.client("Turn away from the released dog", mc -> mc.player.setYRot(0));
+        t.server("Stow the unchanged torches for the empty-hand comparison", p -> {
+            Playtest.require(p.getOffhandItem().is(Items.TORCH) && p.getOffhandItem().getCount() == 13,
+                    "Selecting Put Down changed the offhand torches");
+            Playtest.require(p.getInventory().getItem(8).isEmpty(), "Expected an empty slot to stow the fixture torches");
+            p.getInventory().setItem(8, p.getOffhandItem());
+            p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        });
+        t.client("Turn away from the released dog", mc -> {
+            mc.options.keyShift.setDown(true);
+            mc.player.setYRot(0);
+        });
         t.awaitClient("Verify the second click will also hit empty air", FrontpackPlaytest::aimingAtAir);
         t.client("Right-click empty air a second time", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
         firstPersonViews(t, false);
@@ -259,6 +275,20 @@ final class FrontpackPlaytest {
         });
         t.awaitServer("Synchronize the carrier's crouch input before equipping", p -> p.isShiftKeyDown() == crouching);
         t.client("Right-click the " + hand + " front pack into the chest slot", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+    }
+
+    static void openPackedMenu(Playtest t) {
+        t.client("Crouch and aim at empty air", mc -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            mc.options.keyShift.setDown(true);
+            mc.player.setXRot(-70);
+            mc.player.setYRot(90);
+        });
+        t.awaitClient("Raycast empty air with a free main hand and offhand torches", mc ->
+                aimingAtAir(mc) && mc.player.getOffhandItem().is(Items.TORCH));
+        t.awaitServer("The carrier sees the owner crouching", p -> p.isShiftKeyDown());
+        t.client("Open the packed dog menu", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.awaitClient("See the packed dog menu", mc -> mc.screen instanceof OwnerScreen);
     }
 
     private static boolean aimingAtAir(Minecraft mc) {

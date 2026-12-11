@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
  * Event handler for Frenchie frontpack pickup/putdown interactions.
  *
  * Pickup: Carry from the owner menu.
- * Put down: Shift-right-click air, or remove the last equipped front pack.
+ * Put down: Choose Put down in the packed dog menu, or remove the last equipped front pack.
  */
 public class FrontpackEvents {
 
@@ -82,10 +82,10 @@ public class FrontpackEvents {
         return position != null && releaseAt(player, player.level(), data, position);
     }
 
-    public static void putDown(Player player) {
-        if (!(player instanceof ServerPlayer owner)) return;
+    public static boolean putDown(Player player) {
+        if (!(player instanceof ServerPlayer owner)) return false;
         FrontpackData data = FrontpackAttachments.packOrNull(owner);
-        if (data == null || !data.hasCarriedFrenchie()) return;
+        if (data == null || !data.hasCarriedFrenchie()) return false;
 
         ServerLevel level = owner.level();
         var type = FrenchieRegistry.FRENCHIE.get();
@@ -94,11 +94,11 @@ public class FrontpackEvents {
         BlockPos target = BlockPos.containing(owner.position().add(forward.scale(2)));
         if (level.isInWorldBounds(target) && level.hasChunkAt(target) && level.getFluidState(target).isEmpty()) {
             Vec3 position = DismountHelper.findSafeDismountLocation(type, level, target, true);
-            if (position != null && releaseAt(owner, level, data, position)) return;
+            if (position != null && releaseAt(owner, level, data, position)) return true;
         }
-        if (!releaseNearby(owner, data)) {
-            CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.frontpack.no_safe_ground"));
-        }
+        if (releaseNearby(owner, data)) return true;
+        CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.frontpack.no_safe_ground"));
+        return false;
     }
 
     private static boolean releaseAt(Player player, ServerLevel level, FrontpackData data, Vec3 position) {

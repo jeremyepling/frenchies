@@ -1,10 +1,12 @@
 package net.j40climb.frenchies.playtest;
 
 import java.util.Set;
+import java.util.UUID;
 import net.j40climb.frenchies.common.block.ToyBasketBlock;
 import net.j40climb.frenchies.common.block.ToyBasketBlockEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -18,7 +20,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
@@ -48,6 +52,9 @@ final class OwnerMenuPlaytest {
             dog.setCustomName(Component.literal("Pip"));
             dog.sitDown();
             Playtest.require(level.addFreshEntity(dog), "Could not add Pip");
+            var bed = BASKET.west(2);
+            level.setBlockAndUpdate(bed, FrenchieRegistry.DOG_BED.get().defaultBlockState());
+            Playtest.require(dog.assignPetBed(owner, bed), "Could not assign the play-area bed");
             dogId[0] = dog.getId();
         });
         basketState(t, false, false);
@@ -74,8 +81,8 @@ final class OwnerMenuPlaytest {
         t.awaitServer("Following clears Pip's sit order", p -> !dog(p, dogId).isOrderedToSit());
         open(t, dogId);
         t.screenshot("owner-menu-stocked-basket");
-        choose(t, "play_with_toy");
-        t.awaitClient("Pip visibly plays with a stocked toy", mc -> {
+        choose(t, "stay");
+        t.awaitClient("Pip chooses a stocked toy on his own while staying by his bed", mc -> {
             if (!(mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog)) return false;
             return dog.playPose() == PlayPose.BASKET_CARRY || dog.playPose() == PlayPose.BUBBLE_NOSE;
         });
@@ -86,6 +93,36 @@ final class OwnerMenuPlaytest {
                     && basket.getToy(0).getCount() == 1 && basket.getToy(1).getCount() == 1
                     && owner.getInventory().isEmpty(), "Toy custody changed during play");
         });
+        UUID[] identity = new UUID[1];
+        t.server("Wear a carrier with thirteen torches in the offhand", owner -> {
+            var dog = dog(owner, dogId);
+            dog.sitDown();
+            owner.snapTo(dog.position().add(0, 0, 1.5), 180, 0);
+            identity[0] = dog.getUUID();
+            owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
+            owner.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH, 13));
+        });
+        t.awaitClient("See the torches before opening Pip's menu", mc ->
+                mc.player.getOffhandItem().is(Items.TORCH) && mc.player.getOffhandItem().getCount() == 13);
+        open(t, dogId);
+        choose(t, "carry");
+        t.awaitServer("Carry Pip exactly once", owner -> FrontpackAttachments.pack(owner).hasCarriedFrenchie()
+                && PlaytestLevel.of(owner).getEntity(identity[0]) == null);
+        FrontpackPlaytest.openPackedMenu(t);
+        t.screenshot("owner-menu-packed-release");
+        t.awaitClient("Dismiss the menu and keep Pip in the carrier", mc ->
+                DeliveryPlaytest.pressLabel(mc, net.minecraft.network.chat.CommonComponents.GUI_DONE.getString()));
+        t.awaitServer("Closing the menu kept Pip in the pack", owner ->
+                FrontpackAttachments.pack(owner).hasCarriedFrenchie() && PlaytestLevel.of(owner).getEntity(identity[0]) == null);
+        FrontpackPlaytest.openPackedMenu(t);
+        choose(t, "put_down");
+        t.awaitServer("Put Pip down on safe ground and retain all offhand torches", owner ->
+                !FrontpackAttachments.pack(owner).hasCarriedFrenchie()
+                        && PlaytestLevel.of(owner).getEntity(identity[0]) instanceof FrenchieEntity restored
+                        && restored.isOwnedBy(owner) && restored.getName().getString().equals("Pip")
+                        && restored.getVariant() == FrenchieVariant.FAWN
+                        && owner.getOffhandItem().is(Items.TORCH) && owner.getOffhandItem().getCount() == 13);
+
     }
 
     private static void changeCoat(Playtest t, int[] id, FrenchieVariant coat) {
@@ -143,12 +180,12 @@ final class OwnerMenuPlaytest {
     }
 
     private static void open(Playtest t, int[] id) {
-        t.awaitClient("Crouch and aim at Pip with empty hands", mc -> {
+        t.awaitClient("Crouch and aim at Pip with an empty main hand", mc -> {
             mc.options.keyShift.setDown(true);
             if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)) return false;
             mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
             return mc.screen == null && mc.player.isShiftKeyDown() && mc.player.getMainHandItem().isEmpty()
-                    && mc.player.getOffhandItem().isEmpty() && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
+                    && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
         });
         t.awaitServer("Pip's owner is crouching", ServerPlayer::isShiftKeyDown);
         click(t);

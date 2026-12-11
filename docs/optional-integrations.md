@@ -26,7 +26,7 @@ Eight headless phases passed on Fabric and NeoForge for 26.1.2 and 26.3: default
 
 ## Sophisticated Backpacks
 
-Use a real backpack on your own tamed dog to equip it. Crouch and right-click with empty hands to open the owner menu. Open Backpack opens its native inventory and settings. Remove Backpack returns it to a free inventory slot with its contents. You can choose either while wearing a Frenchie Front Pack.
+Use a real backpack on your own tamed dog to equip it. Crouch and right-click with your main hand empty to open the owner menu. Open Backpack opens its native inventory and settings. Remove Backpack returns it to a free inventory slot with its contents. You can choose either while wearing a Frenchie Front Pack.
 
 The actual item retains its tier, dyes, name, storage UUID, contents and upgrades. Inventory access is restricted to the nearby owner, including custom provider menu packets. Creative equip also transfers the original item. A full inventory prevents removal. Dog death follows the equipment drop path and drops the original backpack once.
 

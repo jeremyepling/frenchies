@@ -1,7 +1,6 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
-import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
@@ -68,7 +67,7 @@ final class CompanionSafetyTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
         .thenExecute(() -> {
             owner.getInventory().clearContent();
-            OwnerMenu.perform(owner, dog, OwnerMenu.Action.BACKFLIP);
+            GameTestPlayers.returnBallForTrick(h, owner, dog);
         }).thenWaitUntil(() -> h.assertTrue(dog.trickStage() == PlayStages.Trick.CROUCH, "Owner-requested trick never began"))
         .thenExecute(() -> {
             dog.hurtServer(level, dog.damageSources().playerAttack(owner), 10);

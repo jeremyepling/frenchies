@@ -1,10 +1,10 @@
 package net.j40climb.frenchies.common.entity.frenchie.play;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
-import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -50,7 +50,7 @@ public final class PlayInterruptionGameTests {
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
                 .thenExecute(() -> {
                     owner.getInventory().clearContent();
-                    OwnerMenu.perform(owner, dog, OwnerMenu.Action.BACKFLIP);
+                    GameTestPlayers.returnBallForTrick(h, owner, dog);
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.trickStage() == PlayStages.Trick.FLOP,
                         "Owner trick did not reach the back landing"))
@@ -68,20 +68,18 @@ public final class PlayInterruptionGameTests {
                 })
                 .thenExecuteAfter(65, () -> {
                     owner.setItemInHand(HAND, ItemStack.EMPTY);
-                    owner.setShiftKeyDown(true);
+                    owner.setShiftKeyDown(false);
+                    owner.snapTo(current[0].position().add(1.5, 0, 0), 90, 0);
                 })
-                .thenExecuteFor(32, () -> {
+                .thenWaitUntil(() -> {
                     var active = current[0];
+                    owner.lookAt(Anchor.EYES, active.getBoundingBox().getCenter());
                     active.getNavigation().stop();
-                    active.setDeltaMovement(0, active.getDeltaMovement().y, 0);
-                    owner.snapTo(active.position().add(1.5, 0, 0), 0, 0);
+                    h.assertTrue(active.bellyStage() == PlayStages.BellyRub.LEAN_IN, "Recalled dog did not offer a pet");
                 })
-                .thenExecute(() -> OwnerMenu.perform(owner, current[0], OwnerMenu.Action.BELLY_RUB))
-                .thenWaitUntil(() -> h.assertTrue(current[0].bellyStage() == PlayStages.BellyRub.RUBBING,
-                        "Menu belly rub did not reach the upside-down leg kick"))
                 .thenExecute(() -> {
-                    h.assertTrue(current[0].bellyStage() == PlayStages.BellyRub.RUBBING,
-                            "Owner interaction did not start the leg kick");
+                    GameTestPlayers.interact(owner, current[0], HAND);
+                    h.assertTrue(current[0].bellyStage() == PlayStages.BellyRub.PETTING, "Owner failed to accept the offered pet");
                     whistle(owner, true);
                 })
                 .thenWaitUntil(() -> h.assertTrue(h.getLevel().getEntity(id) == null,

@@ -127,9 +127,8 @@ public record CompanionTests(
         registerPlayTest(yard, "owner_menu_coat", 100, TrickBellyTests::menuCoat);
         registerPlayTest(yard, "owner_menu_orders", 100, TrickBellyTests::menuOrders);
         registerPlayTest(yard, "play_trick_backflop", 200, TrickBellyTests::trick);
-        registerPlayTest(yard, "play_belly_rub", 200, TrickBellyTests::belly);
-        registerPlayTest(yard, "play_belly_click_standing", 120, h -> TrickBellyTests.clickBelly(h, false));
-        registerPlayTest(yard, "play_belly_click_crouched", 120, h -> TrickBellyTests.clickBelly(h, true));
+        registerPlayTest(yard, "play_belly_rub", 500, h -> TrickBellyTests.belly(h, true));
+        registerPlayTest(yard, "play_belly_offer_ignored", 500, h -> TrickBellyTests.belly(h, false));
         registerPlayTest(yard, "play_petting", 240, TrickBellyTests::pet);
         registerPlayTest(yard, "play_affection_orders", 150, TrickBellyTests::orders);
         registerPlayTest(yard, "play_whistle_interruptions", 400, PlayInterruptionGameTests::whistleDuringPlay);
@@ -202,7 +201,7 @@ public record CompanionTests(
         registerPlayTest(yard, "frenchie_furniture_food_bowl", 900, FurnitureGameTests::foodBowlMoment);
         registerPlayTest(yard, "frenchie_furniture_water_bowl", 900, FurnitureGameTests::waterBowlMoment);
         registerPlayTest(yard, "frenchie_furniture_basket_custody", 100, FurnitureGameTests::basketCustody);
-        registerPlayTest(yard, "frenchie_furniture_basket_bed_play", 320, FurnitureGameTests::basketBedPlay);
+        registerPlayTest(yard, "frenchie_furniture_basket_bed_play", 1600, FurnitureGameTests::basketBedPlay);
         registerPlayTest(yard, "frenchie_furniture_basket", 900, FurnitureGameTests::basketMoment);
         registerPlayTest(yard, "frenchie_home_yard_stay_recall", 650, FurnitureGameTests::stayAtBedAndRecall);
         registerPlayTest(yard, "frenchie_home_yard_broken_bed", 180, FurnitureGameTests::brokenStayBed);

@@ -29,10 +29,6 @@ public final class PetBedStayGoal extends Goal {
         return dog.isStayingAtPetBed();
     }
 
-    public boolean requestBasket() {
-        return !playing && toys.requestBasket();
-    }
-
     @Override
     public void tick() {
         if (playing) {
@@ -44,7 +40,7 @@ public final class PetBedStayGoal extends Goal {
             playing = false;
         }
         if (napping) {
-            if (!toys.hasRequest() && nap.canContinueToUse()) {
+            if (nap.canContinueToUse()) {
                 nap.tick();
                 return;
             }
@@ -93,7 +89,7 @@ public final class PetBedStayGoal extends Goal {
 
     @Override
     public void stop() {
-        if (playing || toys.hasRequest()) toys.stop();
+        if (playing) toys.stop();
         playing = false;
         if (napping) nap.stop();
         napping = false;

@@ -8,7 +8,6 @@ import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.block.ToyBasketBlock;
 import net.j40climb.frenchies.common.block.ToyBasketBlockEntity;
-import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.minecraft.world.level.GameType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -326,10 +325,8 @@ final class FurnitureGameTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
                 .thenExecute(() -> {
                     h.assertTrue(dog.stayAtPetBed(owner, h.absolutePos(bed)), "Fixture dog could not stay near its bed");
-                    h.assertTrue(!OwnerMenu.perform(owner, dog, OwnerMenu.Action.PLAY_WITH_TOY), "Empty basket offered play");
                     owner.setItemInHand(InteractionHand.MAIN_HAND, toy.copy());
                     useBasket(h, owner, pos, ToyBasketBlockEntity.BUBBLES);
-                    h.assertTrue(OwnerMenu.perform(owner, dog, OwnerMenu.Action.PLAY_WITH_TOY), "Stocked basket refused play");
                 }).thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BUBBLE_NOSE, "Dog did not play with its only toy"))
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.NONE, "Basket play failed to finish"))
                 .thenExecute(() -> {

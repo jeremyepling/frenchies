@@ -42,7 +42,7 @@ public final class FrenchiePlay {
 
     public void registerGoals(GoalSelector selector) {
         selector.addGoal(4, toy);
-        selector.addGoal(4, trick);
+        selector.addGoal(3, trick);
         selector.addGoal(4, bellyRub);
         selector.addGoal(5, digging);
         selector.addGoal(5, new HerdLivestockGoal(dog));
@@ -56,10 +56,7 @@ public final class FrenchiePlay {
     public boolean requestDigging(BlockPos broken) { return digging.request(broken); }
     public void inviteSnowball(Vec3 impact) { weather.inviteSnowball(impact); }
 
-    public boolean canRequestAffection(ServerPlayer owner) { return bellyRub.canRequest(owner); }
-    public boolean canRequestTrick() { return trick.canRequest(); }
-    public boolean requestTrick() { return trick.request(); }
-    public boolean requestAffection(ServerPlayer owner, boolean belly) { return bellyRub.request(owner, belly); }
+    public void finishedToyPlay() { trick.afterToyPlay(); }
     public boolean affectionClick(ServerPlayer owner) { return bellyRub.ownerClick(owner); }
     public void cancelAffection() { bellyRub.command(); }
     public boolean bellyInvitationPending() { return bellyRub.invitationPending(); }

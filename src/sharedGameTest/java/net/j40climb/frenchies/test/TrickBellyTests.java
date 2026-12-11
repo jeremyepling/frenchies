@@ -14,6 +14,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 
 import java.util.UUID;
@@ -27,12 +28,12 @@ final class TrickBellyTests {
         dog.tame(owner);
         dog.standUp();
         owner.snapTo(dog.position().add(2.5, 0, 0), 0, 0);
-        owner.setShiftKeyDown(true);
+        owner.setShiftKeyDown(false);
         owner.getInventory().clearContent();
         float health = dog.getHealth();
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
-                .thenExecute(() -> h.assertTrue(OwnerMenu.perform(owner, dog, OwnerMenu.Action.BACKFLIP), "Backflip was unavailable"))
+                .thenExecute(() -> GameTestPlayers.returnBallForTrick(h, owner, dog))
                 .thenWaitUntil(() -> h.assertTrue(dog.trickStage() == 1, "Trick did not crouch"))
                 .thenWaitUntil(() -> h.assertTrue(dog.trickStage() == 2, "Trick did not spring"))
                 .thenWaitUntil(() -> h.assertTrue(dog.trickStage() == 3, "Trick did not flop"))
@@ -45,62 +46,34 @@ final class TrickBellyTests {
                 .thenSucceed();
     }
 
-    static void belly(GameTestHelper h) {
+    static void belly(GameTestHelper h, boolean accept) {
         var owner = player(h);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
         dog.tame(owner);
         dog.standUp();
-        owner.snapTo(dog.position().add(1.5, 0, 0), 0, 0);
-        owner.setShiftKeyDown(true);
         var id = dog.getUUID();
-        h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
-                .thenExecuteFor(10, () -> h.assertTrue(dog.bellyStage() == BellyRub.NONE,
-                        "A brief crouch was treated as a belly invitation"))
-                .thenExecute(() -> h.assertTrue(OwnerMenu.perform(owner, dog, OwnerMenu.Action.BELLY_RUB),
-                        "Owner could not request a belly rub"))
-                .thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.RUBBING, "Menu belly rub did not start"))
-                .thenExecute(() -> owner.snapTo(dog.position().add(6, 0, 0), 0, 0))
-                .thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.NONE,
-                        "Walking away left the dog upside down"))
-                .thenExecute(() -> assertFollowingDog(h, dog, owner, id))
-                .thenSucceed();
+        owner.snapTo(dog.position().add(1.5, 0, 0), 90, 0);
+        owner.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH, 13));
+        var sequence = h.startSequence()
+                .thenWaitUntil(() -> awaitOffer(h, owner, dog, BellyRub.LEAN_IN))
+                .thenWaitUntil(() -> awaitOffer(h, owner, dog, BellyRub.NONE))
+                .thenWaitUntil(() -> awaitOffer(h, owner, dog, BellyRub.WAITING));
+        if (accept) {
+            sequence.thenExecute(() -> affectionClick(h, dog, owner, BellyRub.RUBBING));
+        }
+        sequence.thenWaitUntil(() -> awaitOffer(h, owner, dog, BellyRub.NONE))
+                .thenExecute(() -> {
+                    assertFollowingDog(h, dog, owner, id);
+                    h.assertTrue(owner.getOffhandItem().is(Items.TORCH) && owner.getOffhandItem().getCount() == 13,
+                            "A natural affection offer changed the offhand torches");
+                    CompanionTravelTests.disconnect(owner);
+                }).thenSucceed();
     }
 
-    static void clickBelly(GameTestHelper h, boolean stayCrouched) {
-        var owner = player(h);
-        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
-        dog.tame(owner);
-        dog.standUp();
-        var id = dog.getUUID();
-        long[] clicked = {0};
-        var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
-                .thenExecute(() -> {
-                    owner.snapTo(dog.position().add(1.5, 0, 0), 90, 0);
-                    owner.setOnGround(true);
-                    owner.setShiftKeyDown(true);
-                    h.assertTrue(dog.bellyStage() == BellyRub.NONE, "Fixture began with an open invitation");
-                    clicked[0] = h.getLevel().getGameTime();
-                    GameTestPlayers.interact(owner, dog, HAND);
-                    h.assertTrue(dog.bellyStage() == BellyRub.NONE, "Opening the menu forced a roll");
-                    h.assertTrue(OwnerMenu.perform(owner, dog, OwnerMenu.Action.BELLY_RUB), "Menu refused belly rub");
-                    assertFollowingDog(h, dog, owner, id);
-                    owner.setShiftKeyDown(stayCrouched);
-                })
-                .thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.ROLL_OVER,
-                        "An immediate crouch-click failed to request a roll"))
-                .thenExecute(() -> h.assertTrue(h.getLevel().getGameTime() - clicked[0] <= 8,
-                        "Click waited for the passive crouch invitation"));
-        sequence.thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.RUBBING,
-                "Menu did not continue from roll into a rub"));
-        sequence.thenExecute(() -> {
-            assertFollowingDog(h, dog, owner, id);
-            owner.snapTo(dog.position().add(6, 0, 0), 0, 0);
-        }).thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.NONE, "Walking away left the dog in a rub"))
-        .thenExecute(() -> {
-            assertFollowingDog(h, dog, owner, id);
-            CompanionTravelTests.disconnect(owner);
-        }).thenSucceed();
+    private static void awaitOffer(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog, int stage) {
+        owner.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
+        dog.getNavigation().stop();
+        h.assertTrue(dog.bellyStage() == stage, "Expected natural affection stage " + stage + ", got " + dog.bellyStage());
     }
 
     static void pet(GameTestHelper h) {
@@ -113,6 +86,8 @@ final class TrickBellyTests {
         h.assertTrue(!owner.getUUID().equals(visitor.getUUID()), "Owner and visitor need distinct identities");
         owner.snapTo(dog.position().add(1.5, 0, 0), -90, 0);
         visitor.snapTo(dog.position().add(0, 0, -2), 0, 0);
+        owner.setItemInHand(HAND, ItemStack.EMPTY);
+        owner.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
                 .thenExecuteFor(35, () -> h.assertTrue(dog.bellyStage() == BellyRub.NONE,

@@ -11,14 +11,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-public record OwnerMenuPayload(UUID dog, Component name, Component mode, Component job, Component coat, int actions)
+public record OwnerMenuPayload(UUID dog, Component name, Component status, int actions)
         implements CustomPacketPayload {
     public static final Type<OwnerMenuPayload> TYPE =
             new Type<>(Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "owner_menu"));
     public static final StreamCodec<RegistryFriendlyByteBuf, OwnerMenuPayload> STREAM_CODEC = StreamCodec.composite(
             UUIDUtil.STREAM_CODEC, OwnerMenuPayload::dog, ComponentSerialization.STREAM_CODEC, OwnerMenuPayload::name,
-            ComponentSerialization.STREAM_CODEC, OwnerMenuPayload::mode, ComponentSerialization.STREAM_CODEC, OwnerMenuPayload::job,
-            ComponentSerialization.STREAM_CODEC, OwnerMenuPayload::coat, ByteBufCodecs.VAR_INT, OwnerMenuPayload::actions,
+            ComponentSerialization.STREAM_CODEC, OwnerMenuPayload::status, ByteBufCodecs.VAR_INT, OwnerMenuPayload::actions,
             OwnerMenuPayload::new);
 
     @Override public Type<OwnerMenuPayload> type() { return TYPE; }

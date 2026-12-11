@@ -1,6 +1,10 @@
 package net.j40climb.frenchies.test;
 
 import io.netty.channel.embedded.EmbeddedChannel;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
@@ -66,7 +70,19 @@ public final class GameTestPlayers {
         *///?}
     }
 
-    static InteractionResult interact(ServerPlayer player, Entity entity, InteractionHand hand) {
+    /** Seed only the celebration lottery; exercise the real fetch handoff and verify exact toy custody. */
+    public static void returnBallForTrick(GameTestHelper h, ServerPlayer owner,
+                                          FrenchieEntity dog) {
+        var ball = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        dog.setItemSlot(EquipmentSlot.OFFHAND, ball.copy());
+        dog.getRandom().setSeed(4096L);
+        interact(owner, dog, InteractionHand.MAIN_HAND);
+        h.assertTrue(ItemStack.matches(owner.getMainHandItem(), ball) && dog.getOffhandItem().isEmpty(),
+                "Returning the fetched ball failed to transfer it exactly once");
+    }
+
+    public static InteractionResult interact(ServerPlayer player, Entity entity, InteractionHand hand) {
         // Fabric invokes this event in the server packet listener, before Player.interactOn.
         //? if fabric {
         /*var result = UseEntityCallback.EVENT.invoker().interact(player, player.level(), hand, entity, new EntityHitResult(entity));

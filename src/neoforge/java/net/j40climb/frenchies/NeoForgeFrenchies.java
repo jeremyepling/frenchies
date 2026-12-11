@@ -9,14 +9,12 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryDialog;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryPopupPayload;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.networking.PutDownFrenchiePayload;
 import net.j40climb.frenchies.common.entity.frenchie.recall.FrenchieCommands;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 //? if >=26.1 {
 import net.j40climb.frenchies.setup.WaystonesCompat;
 //?}
 import net.j40climb.frenchies.test.CompanionTests;
-import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
@@ -80,15 +78,13 @@ public final class NeoForgeFrenchies {
 
     private static void networking(RegisterPayloadHandlersEvent event) {
         var registrar = event.registrar("1");
-        registrar.playToServer(PutDownFrenchiePayload.TYPE, PutDownFrenchiePayload.STREAM_CODEC,
-                (payload, context) -> PutDownFrenchiePayload.handle((ServerPlayer) context.player()));
         //? if >=26.1 {
         registrar.versioned("2").playToClient(DeliveryPopupPayload.TYPE, DeliveryPopupPayload.STREAM_CODEC);
-        registrar.playToClient(OwnerMenuPayload.TYPE, OwnerMenuPayload.STREAM_CODEC);
+        registrar.versioned("2").playToClient(OwnerMenuPayload.TYPE, OwnerMenuPayload.STREAM_CODEC);
         //?} else {
         /*registrar.versioned("2").playToClient(DeliveryPopupPayload.TYPE, DeliveryPopupPayload.STREAM_CODEC,
                 (packet, context) -> net.j40climb.frenchies.setup.FrenchieClient.openDelivery(packet));
-        registrar.playToClient(OwnerMenuPayload.TYPE, OwnerMenuPayload.STREAM_CODEC,
+        registrar.versioned("2").playToClient(OwnerMenuPayload.TYPE, OwnerMenuPayload.STREAM_CODEC,
                 (packet, context) -> net.j40climb.frenchies.setup.FrenchieClient.openOwnerMenu(packet));
         *///?}
     }

@@ -1,7 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.rest;
 
 import java.util.EnumSet;
-import net.j40climb.frenchies.common.block.ToyBasketBlock;
 import net.j40climb.frenchies.common.block.ToyBasketBlockEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayBubbleEntity;
 import net.j40climb.frenchies.common.entity.frenchie.reaction.CompanionPaths;
@@ -20,8 +19,6 @@ import net.minecraft.world.phys.Vec3;
 /** A short local visit. The basket prop lives only in the synchronized pose. */
 public final class FurnitureVisitGoal extends Goal {
     private final FrenchieEntity dog;
-    private final boolean requestedOnly;
-    private long requestUntil;
     private int toySlot = -1;
     private BlockPos target;
     private Block furniture;
@@ -33,12 +30,7 @@ public final class FurnitureVisitGoal extends Goal {
     private PlayPose pose = PlayPose.NONE;
 
     public FurnitureVisitGoal(FrenchieEntity dog) {
-        this(dog, false);
-    }
-
-    public FurnitureVisitGoal(FrenchieEntity dog, boolean requestedOnly) {
         this.dog = dog;
-        this.requestedOnly = requestedOnly;
         setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
     }
 
@@ -52,36 +44,9 @@ public final class FurnitureVisitGoal extends Goal {
         return owner != null && !owner.isSprinting() && dog.distanceToSqr(owner) <= 100;
     }
 
-    public boolean hasNearbyToy() {
-        if (!CompanionSettings.toyBasketInteractions()) return false;
-        for (BlockPos pos : BlockPos.withinManhattan(dog.blockPosition(), 5, 1, 5)) {
-            if (!dog.level().hasChunkAt(pos) || !dog.isWithinHome(pos)) continue;
-            var state = dog.level().getBlockState(pos);
-            if (state.is(FrenchieRegistry.TOY_BASKET.get())
-                    && (state.getValue(ToyBasketBlock.HAS_BALL) || state.getValue(ToyBasketBlock.HAS_BUBBLES))) return true;
-        }
-        return false;
-    }
-
-    public boolean requestBasket() {
-        if (target != null || !available() || !choose(true)) return false;
-        requestUntil = dog.level().getGameTime() + 30;
-        return true;
-    }
-
-    public boolean hasRequest() {
-        return requestUntil > dog.level().getGameTime();
-    }
-
     @Override
     public boolean canUse() {
         long now = dog.level().getGameTime();
-        if (hasRequest()) return available() && target != null;
-        if (requestUntil != 0) {
-            requestUntil = 0;
-            target = null;
-        }
-        if (requestedOnly) return false;
         // Client spawn packets assign the entity ID after construction. Goals run on the server.
         if (nextVisit == Long.MIN_VALUE) {
             nextVisit = now + 80 + Math.floorMod(dog.getId(), 100);
@@ -131,7 +96,6 @@ public final class FurnitureVisitGoal extends Goal {
 
     @Override
     public void start() {
-        requestUntil = 0;
         nextVisit = dog.level().getGameTime() + 800 + dog.getRandom().nextInt(1000);
         deadline = dog.level().getGameTime() + 100;
         if (path != null) dog.getNavigation().moveTo(path, 1.05);
@@ -172,7 +136,8 @@ public final class FurnitureVisitGoal extends Goal {
                     toySlot = ToyBasketBlockEntity.BUBBLES;
                     if (PlayBubbleEntity.basketBubble(dog)) {
                         show(PlayPose.BUBBLE_NOSE);
-                        deadline = now + 18;
+                        phaseEnd = now + 18;
+                        deadline = phaseEnd + 10;
                     } else {
                         deadline = now;
                     }
@@ -202,9 +167,14 @@ public final class FurnitureVisitGoal extends Goal {
                 || now >= phaseEnd - 35 && owner != null && dog.distanceToSqr(owner) < 3.1)) {
             dog.getNavigation().stop();
             show(PlayPose.BASKET_WAIT);
-            deadline = now + 24;
-        } else if (pose == PlayPose.BASKET_WAIT && owner != null) {
-            dog.getLookControl().setLookAt(owner);
+            phaseEnd = now + 24;
+            deadline = phaseEnd + 10;
+        } else if (pose == PlayPose.BASKET_WAIT || pose == PlayPose.BUBBLE_NOSE) {
+            if (pose == PlayPose.BASKET_WAIT && owner != null) dog.getLookControl().setLookAt(owner);
+            if (now >= phaseEnd) {
+                dog.play().finishedToyPlay();
+                deadline = now;
+            }
         }
     }
 
@@ -219,7 +189,6 @@ public final class FurnitureVisitGoal extends Goal {
         dog.getNavigation().stop();
         if (pose != PlayPose.NONE && dog.playPose() == pose) dog.setPlayPose(PlayPose.NONE);
         pose = PlayPose.NONE;
-        requestUntil = 0;
         toySlot = -1;
         target = null;
         path = null;

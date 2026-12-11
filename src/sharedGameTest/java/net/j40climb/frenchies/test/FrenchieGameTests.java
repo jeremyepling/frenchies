@@ -7,7 +7,6 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipment;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.networking.PutDownFrenchiePayload;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.minecraft.core.BlockPos;
@@ -152,6 +151,7 @@ final class FrenchieGameTests {
 
         BlockPos feet = helper.absolutePos(new BlockPos(0, 1, 0));
         respawned.snapTo(feet, 0, 80);
+        respawned.setShiftKeyDown(true);
         BlockPos target = feet.south(2);
         level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
@@ -162,17 +162,17 @@ final class FrenchieGameTests {
         conflicting.setUUID(id);
         conflicting.snapTo(feet, 0, 0);
         helper.assertTrue(level.addFreshEntity(conflicting), "Could not set up duplicate UUID fixture");
-        FrontpackEvents.putDown(respawned);
+        OwnerMenu.respond(respawned, id, OwnerMenu.Action.PUT_DOWN);
         helper.assertTrue(FrontpackAttachments.pack(respawned).hasCarriedFrenchie(), "A rejected entity spawn consumed the dog");
         conflicting.discard();
 
-        FrontpackEvents.putDown(respawned);
+        OwnerMenu.respond(respawned, id, OwnerMenu.Action.PUT_DOWN);
         helper.assertTrue(!FrontpackAttachments.pack(respawned).hasCarriedFrenchie(), "Successful release left a second copy in the pack");
         var restored = level.getEntity(id);
         helper.assertTrue(restored instanceof FrenchieEntity pet && pet.getOwnerReference() != null
                 && pet.getOwnerReference().getUUID().equals(owner.getUUID()) && pet.getName().getString().equals("Pip")
                 && pet.blockPosition().equals(target), "Released dog lost its identity or landed inside the floor");
-        FrontpackEvents.putDown(respawned);
+        OwnerMenu.respond(respawned, id, OwnerMenu.Action.PUT_DOWN);
         helper.assertTrue(level.getEntity(id) == restored, "Repeat release replaced the dog");
         level.getServer().getPlayerList().remove(respawned);
         helper.succeed();
@@ -206,6 +206,10 @@ final class FrenchieGameTests {
         try (var pickupSounds = GameTestEffects.sounds(owner, SoundEvents.BUNDLE_INSERT, owner.position(), 16);
              var releaseSounds = GameTestEffects.sounds(owner, SoundEvents.BUNDLE_REMOVE_ONE, owner.position(), 16);
              var releaseHints = GameTestEffects.actionBar(owner, releaseHint)) {
+            var torch = new ItemStack(Items.TORCH, 13);
+            owner.setItemInHand(InteractionHand.OFF_HAND, torch.copy());
+            GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
+            h.assertTrue(!dog.isRemoved() && !dog.isOrderedToSit(), "Opening the menu with an offhand torch changed the dog");
             OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
             var carried = FrontpackAttachments.pack(owner);
             h.assertTrue(carried.hasCarriedFrenchie() && dog.isRemoved() && level.getEntity(id) == null,
@@ -214,11 +218,15 @@ final class FrenchieGameTests {
                     "Successful pickup should send the pack insert sound once");
             h.assertTrue(releaseHints.count() == 1, "Successful pickup should send the release hint to the carrier");
 
+            h.assertTrue(OwnerMenu.openPacked(owner), "Crouch-use in the air with an offhand torch did not open the packed dog's menu");
+            h.assertTrue(OwnerMenu.respond(owner, UUID.randomUUID(), OwnerMenu.Action.PUT_DOWN) == 0
+                            && FrontpackAttachments.pack(owner).equals(carried) && level.getEntity(id) == null
+                            && ItemStack.matches(owner.getOffhandItem(), torch), "A stale menu released a different dog or consumed the torch");
             owner.setXRot(-45);
             for (BlockPos pos : BlockPos.betweenClosed(from, to)) {
                 level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
             }
-            PutDownFrenchiePayload.handle(owner);
+            OwnerMenu.respond(owner, id, OwnerMenu.Action.PUT_DOWN);
             h.assertTrue(FrontpackAttachments.pack(owner).equals(carried) && level.getEntity(id) == null,
                     "The blocked area should leave the dog in the pack");
             h.assertTrue(releaseSounds.count() == 0, "A blocked release played the release sound");
@@ -228,20 +236,20 @@ final class FrenchieGameTests {
                     level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
                 }
             }
-            PutDownFrenchiePayload.handle(owner);
+            OwnerMenu.respond(owner, id, OwnerMenu.Action.PUT_DOWN);
             h.assertTrue(level.getEntity(id) instanceof FrenchieEntity restored && restored.isOwnedBy(owner)
                             && restored.getName().getString().equals("Scout") && !restored.blockPosition().equals(target)
                             && restored.distanceToSqr(Vec3.atBottomCenterOf(feet)) <= 9
                             && level.noCollision(restored, restored.getBoundingBox()),
                     "The blocked forward tile should release Scout onto nearby open ground");
             h.assertTrue(!FrontpackAttachments.pack(owner).hasCarriedFrenchie()
-                            && ItemStack.matches(owner.getItemBySlot(EquipmentSlot.CHEST), pack),
+                            && ItemStack.matches(owner.getItemBySlot(EquipmentSlot.CHEST), pack) && ItemStack.matches(owner.getOffhandItem(), torch),
                     "Release should clear the carried dog and preserve the worn pack");
             h.assertTrue(pickupSounds.count() == 1 && releaseSounds.count() == 1,
                     "Successful release should send the pack removal sound once");
 
             var restored = level.getEntity(id);
-            PutDownFrenchiePayload.handle(owner);
+            OwnerMenu.respond(owner, id, OwnerMenu.Action.PUT_DOWN);
             h.assertTrue(level.getEntity(id) == restored
                             && level.getEntitiesOfClass(FrenchieEntity.class, owner.getBoundingBox().inflate(4),
                                     pet -> pet.isOwnedBy(owner)).size() == 1,

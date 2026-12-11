@@ -2,7 +2,6 @@ package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.j40climb.frenchies.Frenchies;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.networking.PutDownFrenchiePayload;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -17,8 +16,6 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class FrontpackClientEvents {
@@ -49,10 +46,4 @@ public final class FrontpackClientEvents {
         }, FrenchieRegistry.FRONT_PACK.get(), FrenchieRegistry.WINGED_FRONT_PACK.get());
     }
 
-    @EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
-    static final class Input {
-        @SubscribeEvent public static void emptyHand(PlayerInteractEvent.RightClickEmpty event) {
-            if (FrontpackClient.shouldPutDown(event.getEntity())) PacketDistributor.sendToServer(PutDownFrenchiePayload.INSTANCE);
-        }
-    }
 }

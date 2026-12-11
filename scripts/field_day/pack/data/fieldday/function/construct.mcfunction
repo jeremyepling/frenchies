@@ -33,7 +33,7 @@ place template frenchies:village/plains/doghouse -21 63 -13
 setblock -18 64 -13 minecraft:air
 setblock -14 64 -10 frenchies:toy_basket
 setblock -18 64 -15 minecraft:spruce_sign[rotation=8]{front_text:{messages:["Bone to adopt","Crouch + whistle","on bed to stay","Blow to follow"],has_glowing_text:1b,color:"white"}}
-setblock -15 64 -5 minecraft:spruce_sign[rotation=0]{front_text:{messages:["Feeding station","and toy basket","Put toys inside","Ask dog to play"],has_glowing_text:1b,color:"white"}}
+setblock -15 64 -5 minecraft:spruce_sign[rotation=0]{front_text:{messages:["Feeding station","and toy basket","Put toys inside","Play near bed"],has_glowing_text:1b,color:"white"}}
 setblock -15 64 -6 minecraft:barrel[facing=up]{CustomName:"Furniture and leads"}
 item replace block -15 64 -6 container.0 with minecraft:bone 32
 item replace block -15 64 -6 container.1 with minecraft:lead 6
@@ -46,7 +46,7 @@ item replace block -13 64 -7 container.1 with frenchies:squeaky_toy 1
 item replace block -13 64 -7 container.2 with minecraft:slime_spawn_egg 3
 item replace block -13 64 -7 container.3 with minecraft:snowball 16
 item replace block -13 64 -7 container.4 with minecraft:brush 1
-setblock -13 64 -5 minecraft:spruce_sign[rotation=0]{front_text:{messages:["PET MEADOW","Stand, look, use","when dog leans","Menu: belly rub"],has_glowing_text:1b,color:"white"},back_text:{messages:["PET MEADOW","Stand, look, use","when dog leans","Menu: belly rub"],has_glowing_text:1b,color:"white"}}
+setblock -13 64 -5 minecraft:spruce_sign[rotation=0]{front_text:{messages:["PET MEADOW","Stand, look, use","when dog leans","Use on belly"],has_glowing_text:1b,color:"white"},back_text:{messages:["PET MEADOW","Stand, look, use","when dog leans","Use on belly"],has_glowing_text:1b,color:"white"}}
 execute positioned -18 64 -9 as @e[type=frenchies:frenchie,distance=..35,limit=1,sort=nearest] run data merge entity @s {FrenchiePetBed:{dimension:"minecraft:overworld",pos:[I;-18,64,-9]},CustomName:"Biscuit",PersistenceRequired:1b}
 execute positioned -18 64 -9 run tp @e[type=frenchies:frenchie,distance=..35,limit=1,sort=nearest] -17.5 64.5 -8.5
 
@@ -115,7 +115,7 @@ item replace block 18 64 12 container.6 with minecraft:cyan_dye 4
 item replace block 18 64 12 container.7 with minecraft:red_dye 4
 item replace block 18 64 12 container.8 with frenchies:frenchie_whistle 1
 item replace block 18 64 12 container.9 with minecraft:firework_rocket 16
-setblock 18 64 14 minecraft:spruce_sign[rotation=0]{front_text:{messages:["FRONT PACK","Equip on chest","Menu: carry dog","Use air to exit"],has_glowing_text:1b,color:"white"}}
+setblock 18 64 14 minecraft:spruce_sign[rotation=0]{front_text:{messages:["FRONT PACK","Menu: carry dog","Crouch-use air","Menu: put down"],has_glowing_text:1b,color:"white"}}
 setblock 24 64 11 minecraft:red_bed[part=foot,facing=east]
 setblock 25 64 11 minecraft:red_bed[part=head,facing=east]
 setblock 27 64 11 minecraft:barrel[facing=up]{CustomName:"Bed and post office"}
@@ -296,7 +296,7 @@ item replace block 36 64 20 container.0 with sophisticatedbackpacks:backpack 1
 item replace block 36 64 20 container.1 with sophisticatedbackpacks:iron_backpack 1
 item replace block 36 64 20 container.2 with minecraft:shears 1
 item replace block 36 64 20 container.3 with minecraft:amethyst_shard 4
-setblock 36 64 22 minecraft:spruce_sign[rotation=0]{front_text:{messages:["BACKPACK","Equip on dog","Empty hands","Menu: open/remove"],has_glowing_text:1b,color:"white"}}
+setblock 36 64 22 minecraft:spruce_sign[rotation=0]{front_text:{messages:["BACKPACK","Equip on dog","Main hand empty","Menu: open/remove"],has_glowing_text:1b,color:"white"}}
 setblock 41 64 20 minecraft:barrel[facing=up]{CustomName:"Travel supplies"}
 item replace block 41 64 20 container.0 with waystones:waystone 2
 item replace block 41 64 20 container.1 with waystones:warp_stone 1

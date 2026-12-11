@@ -18,6 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.clock.ClockTimeMarkers;
 //?}
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
 //?} else {
@@ -130,11 +131,19 @@ public final class PlayfulInteractionServer {
                     require(level.addFreshEntity(dog), "Could not add Frenchie");
                     owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                     owner.teleportTo(level, 0.5, 200, 2.5, Set.of(), 180, 0, true);
+                    dog.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()));
                     cue(owner, TRICK);
                     advance(Step.TRICK, now);
                 }
                 case TRICK -> {
                     require(dog != null, "Trick dog disappeared");
+                    // Select the rare successful-fetch celebration while waiting for the real client handoff.
+                    if (dog.getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get())) dog.getRandom().setSeed(4096L);
+                    if (now % 100 == 0 && dog.trickStage() == 0 && !frame("trick-crouch")
+                            && owner.getMainHandItem().is(FrenchieRegistry.SQUEAKY_TOY.get()) && dog.getOffhandItem().isEmpty()) {
+                        dog.setItemSlot(EquipmentSlot.OFFHAND, owner.getMainHandItem().split(1));
+                        cue(owner, TRICK);
+                    }
                     if (dog.trickStage() != 0 || !frames(TRICK_FRAMES)) break;
                     require(dog.onGround() && !dog.isOrderedToSit(), "Trick left dog stranded or sitting");
                     dog.getNavigation().stop();

@@ -205,6 +205,7 @@ public final class BubblePlayGoal extends Goal {
     }
 
     private void recover() {
+        dog.play().finishedToyPlay();
         recovering = true;
         stage(PlayPose.BUBBLE_POUNCE);
     }

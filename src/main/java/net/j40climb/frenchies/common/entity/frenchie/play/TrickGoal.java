@@ -9,10 +9,10 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
-/** Owner-requested cartoon flop. Only the small upright lap moves the entity. */
+/** Occasional cartoon flop after a successful toy interaction. Only the small upright lap moves the entity. */
 final class TrickGoal extends Goal {
     private final FrenchieEntity dog;
-    private long requestUntil = -1;
+    private long celebrationUntil = -1;
     private long nextTrick;
     private int ticks;
     private int lapPoint;
@@ -27,39 +27,34 @@ final class TrickGoal extends Goal {
     long cooldown() { return nextTrick; }
     void loadCooldown(long tick) { nextTrick = tick; }
 
-    boolean canRequest() {
-        return dog.level().getGameTime() >= nextTrick && dog.trickStage() == NONE && available()
-                && dog.play().canWatch(false) && PlaySafety.clearGroundSegment(dog, dog.position(), dog.position());
-    }
-
-    boolean request() {
-        if (!canRequest()) return false;
-        requestUntil = dog.level().getGameTime() + 10;
-        return true;
+    void afterToyPlay() {
+        long now = dog.level().getGameTime();
+        if (now >= nextTrick && dog.getRandom().nextInt(4) == 0) celebrationUntil = now + 20;
     }
 
     private boolean available() {
         return dog.isTame() && dog.isAlive() && dog.onGround() && !dog.isOrderedToSit()
                 && !dog.isFrenchieSleeping() && !dog.isPassenger() && !dog.isLeashed()
-                && !dog.hasCompanionJob() && !dog.hasToyJob() && !dog.play().interruptedByOtherActivity()
+                && !dog.isStayingAtPetBed() && !dog.agility().isActive() && !dog.hasCompanionJob()
+                && !dog.hasToyJob() && !dog.play().interruptedByOtherActivity()
                 && dog.bellyStage() == PlayStages.BellyRub.NONE
                 && !dog.isInWater() && !dog.isOnFire() && !dog.isInLava()
                 && dog.getTarget() == null && dog.hurtTime == 0 && !dog.isInLove();
     }
 
     @Override public boolean canUse() {
-        return dog.level().getGameTime() <= requestUntil && available() && dog.play().canWatch(false)
+        return dog.level().getGameTime() <= celebrationUntil && available() && dog.play().canWatch(false)
                 && PlaySafety.clearGroundSegment(dog, dog.position(), dog.position());
     }
 
     @Override public boolean canContinueToUse() {
-        return dog.trickStage() != NONE && available();
+        return dog.trickStage() != NONE && available() && !dog.play().dangerNearby();
     }
 
     @Override public boolean requiresUpdateEveryTick() { return true; }
 
     @Override public void start() {
-        requestUntil = -1;
+        celebrationUntil = -1;
         nextTrick = dog.level().getGameTime() + 160;
         center = dog.position();
         lapPoint = 0;
@@ -111,7 +106,7 @@ final class TrickGoal extends Goal {
     }
 
     @Override public void stop() {
-        requestUntil = -1;
+        celebrationUntil = -1;
         stage(NONE);
         dog.getNavigation().stop();
         dog.setDeltaMovement(Vec3.ZERO);

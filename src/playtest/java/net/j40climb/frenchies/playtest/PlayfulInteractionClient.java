@@ -70,13 +70,7 @@ public final class PlayfulInteractionClient {
             return;
         }
         if (mc.level == null || mc.player == null || mc.gameMode == null) return;
-        if (mc.screen != null) {
-            if (ownerStep == OwnerStep.TRICK || ownerStep == OwnerStep.BELLY) {
-                String action = ownerStep == OwnerStep.TRICK ? "backflip" : "belly_rub";
-                if (DeliveryPlaytest.pressOwnerAction(mc, action)) ownerStep = OwnerStep.IDLE;
-            }
-            return;
-        }
+        if (mc.screen != null) return;
         if (!(mc.level.getEntity(PlayfulInteractionServer.DOG) instanceof FrenchieEntity dog)) return;
         if ("Owner".equals(ROLE)) owner(mc, dog);
         else if ("Visitor".equals(ROLE)) observer(mc, dog);
@@ -86,11 +80,15 @@ public final class PlayfulInteractionClient {
         switch (ownerStep) {
             case TRICK, BELLY -> {
                 if (!mc.player.getMainHandItem().isEmpty()) return;
-                mc.options.keyShift.setDown(true);
+                mc.options.keyShift.setDown(false);
                 mc.player.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
-                if (++ownerTicks != 8) return;
+                boolean offered = ownerStep == OwnerStep.TRICK
+                        ? dog.getOffhandItem().is(net.j40climb.frenchies.setup.FrenchieRegistry.SQUEAKY_TOY.get())
+                        : dog.bellyStage() == BellyRub.WAITING;
+                if (!offered || ++ownerTicks < 4) return;
                 mc.gameMode.interact(mc.player, dog,
                         new EntityHitResult(dog, dog.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND);
+                ownerStep = OwnerStep.IDLE;
             }
             case PET_LOOK, PET -> {
                 mc.options.keyShift.setDown(false);

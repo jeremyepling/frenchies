@@ -17,10 +17,13 @@ public final class OwnerScreen extends Screen {
     public OwnerScreen(OwnerMenuPayload data) {
         super(data.name());
         this.data = data;
-        actions = Arrays.stream(OwnerMenu.Action.values()).filter(action ->
-                (data.actions() & action.bit()) != 0 || action.ordinal() <= OwnerMenu.Action.BACKFLIP.ordinal()
-                || action == OwnerMenu.Action.CARRY).toList();
-        status = Component.translatable("frenchie.frenchies.owner.status", data.mode(), data.job(), data.coat());
+        actions = (data.actions() & OwnerMenu.Action.PUT_DOWN.bit()) != 0 ? List.of(OwnerMenu.Action.PUT_DOWN)
+                : Arrays.stream(OwnerMenu.Action.values()).filter(action ->
+                        (data.actions() & action.bit()) != 0 || switch (action) {
+                            case FOLLOW, SIT, STAY, CARRY -> true;
+                            default -> false;
+                        }).toList();
+        status = data.status();
     }
 
     @Override
@@ -31,7 +34,7 @@ public final class OwnerScreen extends Screen {
         panelHeight = 52 + statusHeight + rows * 21;
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
-        int buttonWidth = (panelWidth - 18) / 2;
+        int buttonWidth = actions.size() == 1 ? panelWidth - 16 : (panelWidth - 18) / 2;
         int y = top + 23 + statusHeight;
         for (int i = 0; i < actions.size(); i++) {
             var action = actions.get(i);

@@ -15,8 +15,9 @@ import java.util.EnumSet;
 
 /** Stationary petting and belly rubs share the same invitation and goal slot. */
 final class BellyRubGoal extends Goal {
-    private static final int PET_INVITATION_TICKS = 30;
+    private static final int INVITATION_TICKS = 30;
     private static final int INVITATION_COOLDOWN_TICKS = 60;
+    private static final int TOUCH_GRACE_TICKS = 6;
     private static final double INVITATION_RANGE_SQUARED = 2.5 * 2.5;
     private static final double STILLNESS_SQUARED = 0.08 * 0.08;
     private static final double PET_ANCHOR_TOLERANCE_SQUARED = 0.15 * 0.15;
@@ -29,10 +30,9 @@ final class BellyRubGoal extends Goal {
     private long lastRub;
     private long nextTouchSound;
     private int ticks;
-    private long requestedUntil = -1;
+    private boolean offerBellyNext;
     private long touchGraceUntil = -1;
     private boolean rubQueued;
-    private boolean menuPet;
     private ServerPlayer partner;
     private Vec3 petAnchor;
 
@@ -48,16 +48,13 @@ final class BellyRubGoal extends Goal {
     /** Observe the owner's posture and attention before starting a goal that reserves movement. */
     void observeInvitation() {
         if (dog.bellyStage() != NONE) return;
-        if (requestedUntil >= dog.level().getGameTime()) return;
-        if (requestedUntil >= 0) clearInvitation();
         if (dog.level().getGameTime() < nextInvitation || !(dog.getOwner() instanceof ServerPlayer owner)
                 || !closeAndStill(owner) || !available()) {
             clearInvitation();
             return;
         }
-        if (invitationStage != LEAN_IN) {
-            clearInvitation();
-            invitationStage = LEAN_IN;
+        if (invitationStage == NONE) {
+            invitationStage = offerBellyNext ? ROLL_OVER : LEAN_IN;
             petAnchor = owner.position();
         }
         if (!canPet(owner) || !dog.play().canWatch(false)) {
@@ -67,7 +64,7 @@ final class BellyRubGoal extends Goal {
 
         dog.getNavigation().stop();
         dog.setDeltaMovement(0, dog.getDeltaMovement().y, 0);
-        if (++invitationTicks >= PET_INVITATION_TICKS) {
+        if (++invitationTicks >= INVITATION_TICKS) {
             partner = owner;
         }
     }
@@ -84,54 +81,16 @@ final class BellyRubGoal extends Goal {
             }
             return true;
         }
-        if (requestedUntil >= now && partner == player) {
-            rubQueued = true;
-            return true;
-        }
-        return now <= touchGraceUntil;
-    }
-
-    boolean canRequest(ServerPlayer owner) {
-        return emptyHands(owner) && canRequestRoll(owner)
-                && (dog.bellyStage() == NONE ? dog.play().canWatch(false) : partner == owner);
-    }
-
-    boolean request(ServerPlayer owner, boolean belly) {
-        if (!canRequest(owner)) return false;
-        int current = dog.bellyStage();
-        if (current != NONE) {
-            if (belly && (current == LEAN_IN || current == PETTING)) {
-                invitationStage = ROLL_OVER;
-                rubQueued = true;
-                start();
-            } else {
-                ownerClick(owner);
-            }
-            return true;
-        }
-        clearInvitation();
-        partner = owner;
-        invitationStage = belly ? ROLL_OVER : PETTING;
-        rubQueued = belly;
-        menuPet = !belly;
-        petAnchor = owner.position();
-        requestedUntil = dog.level().getGameTime() + 10;
-        dog.getNavigation().stop();
+        if (now > touchGraceUntil) return false;
+        // A held Use repeats every few ticks. Wait for the owner to release it before accepting a sit order.
+        touchGraceUntil = now + TOUCH_GRACE_TICKS;
         return true;
-    }
-
-    private boolean canRequestRoll(ServerPlayer player) {
-        return canStay() && dog.playPose() == PlayPose.NONE && !dog.play().dangerNearby()
-                && !player.isPassenger() && !player.isSleeping() && !player.isInWater()
-                && !player.isSpectator() && player.isAlive() && dog.isOwnedBy(player)
-                && player.distanceToSqr(dog) <= 9
-                && PlaySafety.clearGroundSegment(dog, dog.position(), dog.position());
     }
 
     private void touch(ServerPlayer player) {
         int current = dog.bellyStage();
         long now = dog.level().getGameTime();
-        if (!acceptsTouch(current) || partner != player || !emptyHands(player)
+        if (!acceptsTouch(current) || partner != player || !player.getMainHandItem().isEmpty()
                 || player.distanceToSqr(dog) > 9 || now >= sessionEnd || !canContinueToUse()) return;
         if (current == LEAN_IN || current == PETTING) {
             sessionEnd = Math.min(sessionLimit, now + 24);
@@ -157,17 +116,13 @@ final class BellyRubGoal extends Goal {
         }
     }
 
-    private static boolean emptyHands(ServerPlayer owner) {
-        return owner.getMainHandItem().isEmpty() && owner.getOffhandItem().isEmpty();
-    }
-
     private static boolean standing(ServerPlayer owner) {
         return !owner.isShiftKeyDown() && !owner.isPassenger() && !owner.isSleeping() && !owner.isInWater();
     }
 
     private boolean closeAndStill(ServerPlayer owner) {
         return owner.isAlive() && !owner.isSpectator() && owner.level() == dog.level()
-                && emptyHands(owner) && owner.distanceToSqr(dog) <= INVITATION_RANGE_SQUARED
+                && owner.getMainHandItem().isEmpty() && owner.distanceToSqr(dog) <= INVITATION_RANGE_SQUARED
                 && owner.getDeltaMovement().horizontalDistanceSqr() <= STILLNESS_SQUARED;
     }
 
@@ -196,9 +151,6 @@ final class BellyRubGoal extends Goal {
     }
 
     @Override public boolean canUse() {
-        if (requestedUntil >= dog.level().getGameTime()) {
-            return partnerValid() && emptyHands(partner) && canRequestRoll(partner) && dog.play().canWatch(false);
-        }
         return partner != null && partnerValid() && available() && dog.play().canWatch(false)
                 && canPet(partner);
     }
@@ -206,7 +158,7 @@ final class BellyRubGoal extends Goal {
     @Override public boolean canContinueToUse() {
         int current = dog.bellyStage();
         return current != NONE && canStay() && partnerValid() && !dog.play().dangerNearby()
-                && (current == LEAN_IN || current == PETTING ? (menuPet ? closeAndStill(partner) : canPet(partner)) : partner.distanceToSqr(dog) <= 16);
+                && (current == LEAN_IN || current == PETTING ? canPet(partner) : partner.distanceToSqr(dog) <= 16);
     }
 
     private boolean partnerValid() {
@@ -220,8 +172,8 @@ final class BellyRubGoal extends Goal {
         dog.getNavigation().stop();
         dog.setDeltaMovement(0, dog.getDeltaMovement().y, 0);
         long now = dog.level().getGameTime();
-        requestedUntil = -1;
-        boolean pet = invitationStage == LEAN_IN || invitationStage == PETTING;
+        boolean pet = invitationStage == LEAN_IN;
+        offerBellyNext = pet;
         sessionEnd = now + (pet ? 50 : 100);
         sessionLimit = now + (pet ? 100 : 160);
         nextTouchSound = now;
@@ -251,7 +203,7 @@ final class BellyRubGoal extends Goal {
 
     private void stage(int value) {
         // A final click can arrive just after the last pose update reaches the client.
-        if (value == NONE && dog.bellyStage() != NONE) touchGraceUntil = dog.level().getGameTime() + 6;
+        if (value == NONE && dog.bellyStage() != NONE) touchGraceUntil = dog.level().getGameTime() + TOUCH_GRACE_TICKS;
         ticks = 0;
         dog.setBellyStage(value);
     }
@@ -266,10 +218,8 @@ final class BellyRubGoal extends Goal {
     private void clearInvitation() {
         invitationStage = NONE;
         invitationTicks = 0;
-        requestedUntil = -1;
         rubQueued = false;
         partner = null;
         petAnchor = null;
-        menuPet = false;
     }
 }

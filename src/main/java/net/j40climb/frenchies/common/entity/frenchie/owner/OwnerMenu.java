@@ -1,6 +1,11 @@
 package net.j40climb.frenchies.common.entity.frenchie.owner;
 
 import java.util.Locale;
+import java.util.UUID;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
+import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
@@ -13,16 +18,15 @@ import net.minecraft.world.InteractionHand;
 
 public final class OwnerMenu {
     public enum Action {
-        FOLLOW, SIT, STAY, PET, BELLY_RUB, BACKFLIP, PLAY_WITH_TOY, CARRY, OPEN_BACKPACK, REMOVE_BACKPACK,
-        PAUSE_JOB, RESUME_JOB, CANCEL_JOB, BRINDLE, FAWN;
+        FOLLOW, SIT, STAY, CARRY, OPEN_BACKPACK, REMOVE_BACKPACK,
+        PAUSE_JOB, RESUME_JOB, CANCEL_JOB, BRINDLE, FAWN, PUT_DOWN;
 
         String key() { return name().toLowerCase(Locale.ROOT); }
         int bit() { return 1 << ordinal(); }
     }
 
     private static boolean canAccess(ServerPlayer owner, FrenchieEntity dog) {
-        return dog.canOwnerInteract(owner)
-                && owner.getMainHandItem().isEmpty() && owner.getOffhandItem().isEmpty();
+        return dog.canOwnerInteract(owner) && owner.getMainHandItem().isEmpty();
     }
 
     public static void open(ServerPlayer owner, FrenchieEntity dog) {
@@ -32,9 +36,32 @@ public final class OwnerMenu {
             if (available(owner, dog, action)) actions |= action.bit();
         }
         String mode = dog.isStayingAtPetBed() ? "stay" : dog.isOrderedToSit() ? "sit" : "follow";
-        FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(dog.getUUID(), dog.getDisplayName(),
-                label("mode." + mode), label("job." + job(dog)),
-                label("coat." + dog.getVariant().name().toLowerCase(Locale.ROOT)), actions));
+        var status = Component.translatable("frenchie.frenchies.owner.status", label("mode." + mode),
+                label("job." + job(dog)), coatLabel(dog.getVariant()));
+        FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(dog.getUUID(), dog.getDisplayName(), status, actions));
+    }
+
+    private static Component coatLabel(FrenchieVariant coat) {
+        return label("coat." + coat.name().toLowerCase(Locale.ROOT));
+    }
+
+    // Use the saved identity on the server. The attachment sent to clients only contains appearance.
+    private static boolean canManagePacked(ServerPlayer owner, FrontpackData pack) {
+        return owner.isAlive() && !owner.isSpectator() && owner.getMainHandItem().isEmpty()
+                && pack != null && pack.hasCarriedFrenchie()
+                && CompanionNbt.uuid(pack.frenchieNBT(), "Owner").filter(owner.getUUID()::equals).isPresent();
+    }
+
+    public static boolean openPacked(ServerPlayer owner) {
+        var pack = FrontpackAttachments.packOrNull(owner);
+        if (!owner.isShiftKeyDown() || !canManagePacked(owner, pack)) return false;
+        var id = CompanionNbt.uuid(pack.frenchieNBT(), "UUID");
+        if (id.isEmpty()) return false;
+        var name = CompanionNbt.customName(pack.frenchieNBT(), owner.registryAccess())
+                .orElseGet(() -> FrenchieRegistry.FRENCHIE.get().getDescription());
+        var status = Component.translatable("frenchie.frenchies.owner.packed", coatLabel(pack.carriedCoat()));
+        FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(id.get(), name, status, Action.PUT_DOWN.bit()));
+        return true;
     }
 
     private static String job(FrenchieEntity dog) {
@@ -54,14 +81,12 @@ public final class OwnerMenu {
         boolean free = !dog.hasCompanionJob() && !dog.hasToyJob() && !dog.agility().isActive()
                 && !dog.delivery().hasParcel() && !dog.isPassenger();
         return switch (action) {
+            case PUT_DOWN -> false;
             case BRINDLE -> dog.getVariant() != FrenchieVariant.BRINDLE;
             case FAWN -> dog.getVariant() != FrenchieVariant.FAWN;
             case FOLLOW, SIT -> free;
             case STAY -> dog.petBed() != null && dog.petBed().dimension().equals(dog.level().dimension())
                     && dog.canStayAtPetBed(owner, dog.petBed().pos());
-            case PET, BELLY_RUB -> free && !dog.isStayingAtPetBed() && dog.play().canRequestAffection(owner);
-            case BACKFLIP -> free && !dog.isStayingAtPetBed() && dog.play().canRequestTrick();
-            case PLAY_WITH_TOY -> free && !dog.isOrderedToSit() && dog.hasNearbyBasketToy();
             case CARRY -> FrontpackEvents.canCarry(owner, dog);
             case OPEN_BACKPACK, REMOVE_BACKPACK -> dog.backpack().available();
             case PAUSE_JOB -> dog.logistics().active();
@@ -74,6 +99,7 @@ public final class OwnerMenu {
     public static boolean perform(ServerPlayer owner, FrenchieEntity dog, Action action) {
         if (!canAccess(owner, dog) || !available(owner, dog, action)) return false;
         switch (action) {
+            case PUT_DOWN -> { return false; }
             case BRINDLE -> dog.setVariant(FrenchieVariant.BRINDLE);
             case FAWN -> dog.setVariant(FrenchieVariant.FAWN);
             case FOLLOW, SIT -> {
@@ -83,9 +109,6 @@ public final class OwnerMenu {
                 else dog.standUp();
             }
             case STAY -> { return dog.stayAtPetBed(owner, dog.petBed().pos()); }
-            case PET, BELLY_RUB -> { return dog.play().requestAffection(owner, action == Action.BELLY_RUB); }
-            case BACKFLIP -> { return dog.play().requestTrick(); }
-            case PLAY_WITH_TOY -> { return dog.requestBasketPlay(); }
             case CARRY -> { return FrontpackEvents.carry(owner, dog); }
             case OPEN_BACKPACK -> dog.backpack().open(owner);
             case REMOVE_BACKPACK -> dog.backpack().remove(owner);
@@ -106,7 +129,13 @@ public final class OwnerMenu {
         return true;
     }
 
-    public static int respond(ServerPlayer owner, java.util.UUID id, Action action) {
+    public static int respond(ServerPlayer owner, UUID id, Action action) {
+        if (action == Action.PUT_DOWN) {
+            var pack = FrontpackAttachments.packOrNull(owner);
+            if (canManagePacked(owner, pack) && CompanionNbt.uuid(pack.frenchieNBT(), "UUID").filter(id::equals).isPresent()) {
+                return FrontpackEvents.putDown(owner) ? 1 : 0;
+            }
+        }
         if (owner.level().getEntity(id) instanceof FrenchieEntity dog && perform(owner, dog, action)) return 1;
         CompanionMessages.overlay(owner, label("unavailable"));
         return 0;
