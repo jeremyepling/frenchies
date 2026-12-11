@@ -112,8 +112,20 @@ final class FrenchieGameTests {
     }
 
     static void frontpackRespawnRelease(GameTestHelper helper) {
-        var level = helper.getLevel();
         var owner = GameTestPlayers.connect(helper);
+        var players = helper.getLevel().getServer().getPlayerList();
+        try {
+            verifyRespawnRelease(helper, owner);
+        } finally {
+            // A death respawn replaces the connected ServerPlayer with a new instance.
+            var connected = players.getPlayer(owner.getUUID());
+            if (connected != null) players.remove(connected);
+        }
+        helper.succeed();
+    }
+
+    private static void verifyRespawnRelease(GameTestHelper helper, ServerPlayer owner) {
+        var level = helper.getLevel();
         owner.setGameMode(GameType.SURVIVAL);
         var dog = helper.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 1, 1, 1);
         dog.tame(owner);
@@ -151,12 +163,15 @@ final class FrenchieGameTests {
         respawned.setItemSlot(EquipmentSlot.CHEST, item);
         helper.assertTrue(FrontpackAttachments.pack(respawned).hasCarriedFrenchie(), "Death dropped the packed dog");
 
-        BlockPos feet = helper.absolutePos(new BlockPos(0, 1, 0));
-        respawned.snapTo(feet, 0, 80);
-        respawned.setShiftKeyDown(true);
+        BlockPos feet = helper.absolutePos(new BlockPos(1, 1, 0));
         BlockPos target = feet.south(2);
-        level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
-        level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
+        for (BlockPos pos : BlockPos.betweenClosed(feet, target)) {
+            level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+        }
+        respawned.snapTo(Vec3.atBottomCenterOf(feet), 0, 80);
+        respawned.setShiftKeyDown(true);
 
         // A UUID collision also makes ServerLevel.addFreshEntity return false.
         var conflicting = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.COMMAND);
@@ -172,12 +187,11 @@ final class FrenchieGameTests {
         helper.assertTrue(!FrontpackAttachments.pack(respawned).hasCarriedFrenchie(), "Successful release left a second copy in the pack");
         var restored = level.getEntity(id);
         helper.assertTrue(restored instanceof FrenchieEntity pet && pet.getOwnerReference() != null
-                && pet.getOwnerReference().getUUID().equals(owner.getUUID()) && pet.getName().getString().equals("Pip")
-                && pet.blockPosition().equals(target), "Released dog lost its identity or landed inside the floor");
+                && pet.getOwnerReference().getUUID().equals(owner.getUUID()) && pet.getName().getString().equals("Pip"), "Released dog lost its name or owner");
+        helper.assertTrue(restored.blockPosition().equals(target) && level.noCollision(restored, restored.getBoundingBox()),
+                "Expected the released dog on clear ground at " + target + ", got " + restored.position());
         OwnerMenu.respond(respawned, id, OwnerMenu.Action.PUT_DOWN);
         helper.assertTrue(level.getEntity(id) == restored, "Repeat release replaced the dog");
-        level.getServer().getPlayerList().remove(respawned);
-        helper.succeed();
     }
 
     static void frontpackBlockedRelease(GameTestHelper h) {
