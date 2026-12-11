@@ -32,17 +32,14 @@ summon minecraft:text_display 1 67.1 3.5 {Tags:["fieldday_label"],billboard:"cen
 place template frenchies:village/plains/doghouse -21 63 -13
 setblock -18 64 -13 minecraft:air
 setblock -14 64 -10 frenchies:toy_basket
-setblock -13 64 -7 frenchies:tether_post
-setblock -18 64 -15 minecraft:spruce_sign[rotation=8]{front_text:{messages:["KENNEL","Bone to adopt","Whistle on bed","to set home"],has_glowing_text:1b,color:"white"}}
-setblock -15 64 -5 minecraft:spruce_sign[rotation=0]{front_text:{messages:["Bowls + basket","Idle nearby","Lead dog, then","use tether post"],has_glowing_text:1b,color:"white"}}
+setblock -18 64 -15 minecraft:spruce_sign[rotation=8]{front_text:{messages:["Bone to adopt","Crouch + whistle","on bed to stay","Blow to follow"],has_glowing_text:1b,color:"white"}}
+setblock -15 64 -5 minecraft:spruce_sign[rotation=0]{front_text:{messages:["Feeding station","and toy basket","Stay nearby to","watch Biscuit"],has_glowing_text:1b,color:"white"}}
 setblock -15 64 -6 minecraft:barrel[facing=up]{CustomName:"Furniture and leads"}
 item replace block -15 64 -6 container.0 with minecraft:bone 32
 item replace block -15 64 -6 container.1 with minecraft:lead 6
 item replace block -15 64 -6 container.2 with frenchies:dog_bed 1
-item replace block -15 64 -6 container.3 with frenchies:food_bowl 1
-item replace block -15 64 -6 container.4 with frenchies:water_bowl 1
-item replace block -15 64 -6 container.5 with frenchies:toy_basket 1
-item replace block -15 64 -6 container.6 with frenchies:tether_post 1
+item replace block -15 64 -6 container.3 with frenchies:feeding_station 1
+item replace block -15 64 -6 container.4 with frenchies:toy_basket 1
 setblock -13 64 -7 minecraft:barrel[facing=up]{CustomName:"Play kit"}
 item replace block -13 64 -7 container.0 with frenchies:bubble_toy 1
 item replace block -13 64 -7 container.1 with minecraft:bone 1

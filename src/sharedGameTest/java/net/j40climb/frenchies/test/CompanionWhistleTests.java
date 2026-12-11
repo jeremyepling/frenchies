@@ -96,6 +96,45 @@ final class CompanionWhistleTests {
                 }).thenExecute(() -> disconnect(owner)).thenSucceed();
     }
 
+    static void namedSelection(GameTestHelper h) {
+        var owner = player(h, 4.5, 5.5);
+        var first = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 1, 5);
+        first.setCustomName(Component.literal("Biscuit"));
+        owner.setItemInHand(HAND, new ItemStack(Items.BONE));
+        GameTestPlayers.interact(owner, first, HAND);
+        var inventory = owner.getInventory();
+        h.assertTrue(inventory.countItem(FrenchieRegistry.FRENCHIE_WHISTLE.get()) == 1, "Adoption did not grant one whistle");
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            if (inventory.getItem(slot).is(FrenchieRegistry.FRENCHIE_WHISTLE.get())) {
+                owner.setItemInHand(InteractionHand.OFF_HAND, inventory.removeItemNoUpdate(slot));
+                break;
+            }
+        }
+        var second = dog(h, owner, 5, 5);
+        second.setCustomName(Component.literal("Croissant"));
+        h.startSequence().thenWaitUntil(() -> assertWhistleName(h, owner, "Biscuit"))
+                .thenExecuteAfter(25, () -> command(owner, "frenchie select " + second.getUUID()))
+                .thenWaitUntil(() -> assertWhistleName(h, owner, "Croissant"))
+                .thenExecute(() -> {
+                    owner.setItemInHand(HAND, named(new ItemStack(Items.NAME_TAG), "Waffles"));
+                    GameTestPlayers.interact(owner, second, HAND);
+                    h.assertTrue("Waffles".equals(second.getName().getString()), "Name tag did not rename the selected dog");
+                })
+                .thenWaitUntil(() -> assertWhistleName(h, owner, "Waffles"))
+                .thenExecute(() -> {
+                    h.assertTrue(owner.getInventory().countItem(FrenchieRegistry.FRENCHIE_WHISTLE.get()) == 1,
+                            "Selecting or renaming a dog duplicated the whistle");
+                    disconnect(owner);
+                }).thenSucceed();
+    }
+
+    private static void assertWhistleName(GameTestHelper h, ServerPlayer owner, String dogName) {
+        var whistle = owner.getOffhandItem();
+        var expected = Component.translatable("item.frenchies.frenchie_whistle.named", dogName);
+        h.assertTrue(whistle.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) && expected.equals(whistle.getHoverName()),
+                "Held whistle should display the selected dog's name: " + dogName + ", saw " + whistle.getHoverName());
+    }
+
     static void selection(GameTestHelper h) {
         var owner = player(h, 2.5, 5.5);
         var visitor = player(h, 1.5, 2.5);

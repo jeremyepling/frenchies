@@ -91,7 +91,7 @@ public final class LegacyCompanionIndex {
             if (owner.isPresent() && dog.isPresent()) {
                 // Only owner and location are imported. The original dog keeps every possession until recalled.
                 var name = CompanionNbt.customName(tag, level.registryAccess()).map(c -> c.getString()).orElse("Frenchie");
-                boolean follow = !tag.getBooleanOr("Sitting", false) && !tag.contains("leash")
+                boolean follow = !tag.getBooleanOr("Sitting", false) && !tag.contains("leash") && !tag.contains("FrenchieStayAtPetBed")
                         && !tag.contains("FrenchieParcel") && !tag.contains("FrenchieDeathTrail")
                         && !tag.getBooleanOr("FrenchieGoingHome", false) && !tag.contains("FrenchieHandoffReaction");
                 level.getServer().execute(() -> CompanionRoster.get(level).indexLegacy(dog.get(), owner.get(), name, chunk, follow));

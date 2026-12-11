@@ -82,7 +82,7 @@ Native server tests passed on NeoForge 26.1.2 and 26.3 for real shaft output, 64
 
 ## Farmer's Delight treats
 
-The three treats register only when `farmersdelight` is installed. They are rewards for your own tamed Frenchie and work at full health. Right-click with a treat in either hand. Feeding leaves sit orders and activities intact, plays an eating sound, and shows hearts and the existing celebration reaction. Treats do not breed dogs or attract them like glow berries.
+The three treats register only when `farmersdelight` is installed. They are rewards for your own tamed Frenchie and work at full health. Right-click with a treat in either hand. Feeding leaves sit orders and activities intact, plays an eating sound, and shows hearts and the existing celebration reaction. Treats do not breed dogs or attract them like vanilla wolf food.
 
 | Treat | Preparation | Result |
 | --- | --- | --- |

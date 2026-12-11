@@ -138,10 +138,10 @@ final class FrenchieDeliveryGameTests {
             h.assertTrue(dog.isOwnedBy(owner) && dog.isOrderedToSit() && owner.getInventory().countItem(Items.BONE) == 0
                             && owner.getInventory().countItem(FrenchieRegistry.FRENCHIE_WHISTLE.get()) == 1,
                     "Using a bone should consume it, tame and sit the dog, and grant its first whistle");
-            owner.setItemInHand(HAND, new ItemStack(Items.GLOW_BERRIES));
+            owner.setItemInHand(HAND, new ItemStack(Items.COOKED_BEEF));
             click(owner, dog);
             h.assertTrue(dog.isInLove() && owner.getMainHandItem().isEmpty() && dog.isOrderedToSit(),
-                    "Glow berries should feed the dog and preserve the sit order");
+                    "Steak should feed the dog and preserve the sit order");
             var compass = new ItemStack(Items.COMPASS);
             owner.setItemInHand(HAND, compass);
             owner.setLastDeathLocation(Optional.empty());

@@ -19,6 +19,7 @@ import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
@@ -66,19 +67,22 @@ public final class CompanionRoster extends SavedData {
                 Codec.BOOL.fieldOf("following").forGetter(e -> e.following),
                 Codec.STRING.xmap(State::valueOf, State::name).fieldOf("state").forGetter(e -> e.state),
                 Codec.LONG.fieldOf("due").forGetter(e -> e.due),
-                CompoundTag.CODEC.optionalFieldOf("dog").forGetter(e -> Optional.ofNullable(e.saved))
+                CompoundTag.CODEC.optionalFieldOf("dog").forGetter(e -> Optional.ofNullable(e.saved)),
+                Codec.BOOL.optionalFieldOf("bed_stay", false).forGetter(e -> e.bedStay)
         ).apply(i, Entry::new));
 
         final UUID owner;
         String name;
         GlobalPos location;
         boolean following;
+        boolean bedStay;
         State state;
         long due;
         @Nullable CompoundTag saved;
         boolean warned;
 
-        Entry(UUID owner, String name, GlobalPos location, boolean following, State state, long due, Optional<CompoundTag> saved) {
+        Entry(UUID owner, String name, GlobalPos location, boolean following, State state, long due, Optional<CompoundTag> saved, boolean bedStay) {
+            this.bedStay = bedStay;
             this.owner = owner;
             this.name = name;
             this.location = location;
@@ -137,7 +141,7 @@ public final class CompanionRoster extends SavedData {
         var e = dogs.get(id);
         if (e == null || !owner.equals(e.owner)) {
             if (e != null) selected.remove(e.owner, id);
-            e = new Entry(owner, name, pos, following, State.ACTIVE, 0, Optional.empty());
+            e = new Entry(owner, name, pos, following, State.ACTIVE, 0, Optional.empty(), false);
             dogs.put(id, e);
             selected.putIfAbsent(owner, id);
             setDirty();
@@ -150,11 +154,18 @@ public final class CompanionRoster extends SavedData {
         var roster = get(level);
         UUID owner = dog.getOwnerReference().getUUID();
         var e = roster.dogs.get(dog.getUUID());
-        boolean following = !dog.isOrderedToSit() && !dog.mayBeLeashed()
+        boolean following = !dog.isStayingAtPetBed() && !dog.isOrderedToSit() && !dog.mayBeLeashed()
                 && (!dog.hasCompanionJob() || dog.explorerOutfit() != ExplorerOutfit.NONE);
         if (e == null || !e.owner.equals(owner)) {
-            roster.register(dog.getUUID(), owner, dog.getName().getString(), GlobalPos.of(level.dimension(), dog.blockPosition()), following);
-            return;
+            e = roster.register(dog.getUUID(), owner, dog.getName().getString(), GlobalPos.of(level.dimension(), dog.blockPosition()), following);
+        }
+        if (dog.isStayingAtPetBed() && (e.state == State.APPROACHING || e.state == State.CATCHING_UP)) {
+            e.state = State.ACTIVE;
+            roster.setDirty();
+        }
+        if (e.bedStay != dog.isStayingAtPetBed()) {
+            e.bedStay = dog.isStayingAtPetBed();
+            roster.setDirty();
         }
         if (e.following != following || !e.location.dimension().equals(level.dimension())
                 || !ChunkPos.containing(e.location.pos()).equals(dog.chunkPosition())) {
@@ -162,12 +173,20 @@ public final class CompanionRoster extends SavedData {
             e.following = following;
             roster.setDirty();
         }
-        if (dog.tickCount % 20 == 0) {
-            String name = dog.getName().getString();
-            if (!e.name.equals(name)) {
-                e.name = name;
-                roster.setDirty();
-            }
+    }
+
+    public static void renamed(FrenchieEntity dog) {
+        if (!(dog.level() instanceof ServerLevel level) || dog.getOwnerReference() == null) return;
+        var roster = get(level);
+        var entry = roster.dogs.get(dog.getUUID());
+        if (entry == null) return;
+        String name = dog.getName().getString();
+        if (entry.name.equals(name)) return;
+        entry.name = name;
+        roster.setDirty();
+        var owner = level.getServer().getPlayerList().getPlayer(entry.owner);
+        if (owner != null && dog.getUUID().equals(roster.selected.get(entry.owner))) {
+            roster.refreshWhistles(owner);
         }
     }
 
@@ -231,7 +250,7 @@ public final class CompanionRoster extends SavedData {
     public static void tamed(ServerPlayer owner, FrenchieEntity dog) {
         var roster = discover(owner);
         track(dog);
-        if (dog.getUUID().equals(roster.selected.get(owner.getUUID()))) giveWhistle(owner);
+        if (dog.getUUID().equals(roster.selected.get(owner.getUUID()))) roster.giveWhistle(owner);
     }
 
     public static int replaceWhistle(ServerPlayer owner) {
@@ -240,21 +259,48 @@ public final class CompanionRoster extends SavedData {
             tell(owner, roster.scansInProgress > 0 ? "indexing" : "none");
             return 0;
         }
-        return giveWhistle(owner);
+        return roster.giveWhistle(owner);
     }
 
-    private static int giveWhistle(ServerPlayer owner) {
+    private int giveWhistle(ServerPlayer owner) {
         var item = FrenchieRegistry.FRENCHIE_WHISTLE.get();
-        if (owner.getInventory().contains(stack -> stack.is(item))) {
+        if (refreshWhistles(owner)) {
             tell(owner, "have");
             return 1;
         }
-        if (!owner.getInventory().add(new ItemStack(item))) {
+        var whistle = new ItemStack(item);
+        nameWhistle(owner, whistle);
+        if (!owner.getInventory().add(whistle)) {
             tell(owner, "make_room");
             return 0;
         }
         tell(owner, "received");
         return 1;
+    }
+
+    private boolean refreshWhistles(ServerPlayer owner) {
+        var inventory = owner.getInventory();
+        boolean found = false;
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            var stack = inventory.getItem(slot);
+            if (stack.is(FrenchieRegistry.FRENCHIE_WHISTLE.get())) {
+                nameWhistle(owner, stack);
+                found = true;
+            }
+        }
+        return found;
+    }
+
+    public static void refreshWhistle(ServerPlayer owner, ItemStack whistle) {
+        get(owner.level()).nameWhistle(owner, whistle);
+    }
+
+    private void nameWhistle(ServerPlayer owner, ItemStack whistle) {
+        var dog = dogs.get(selected.get(owner.getUUID()));
+        Component name = dog == null
+                ? Component.translatable("item.frenchies.frenchie_whistle")
+                : Component.translatable("item.frenchies.frenchie_whistle.named", dog.name);
+        if (!name.equals(whistle.get(DataComponents.ITEM_NAME))) whistle.set(DataComponents.ITEM_NAME, name);
     }
 
     public static boolean select(ServerPlayer owner, UUID id) {
@@ -265,6 +311,7 @@ public final class CompanionRoster extends SavedData {
             return false;
         }
         roster.selected.put(owner.getUUID(), id);
+        roster.refreshWhistles(owner);
         roster.setDirty();
         tell(owner, "selected", e.name);
         return true;
@@ -338,7 +385,7 @@ public final class CompanionRoster extends SavedData {
             // A packed companion has already rejoined the respawned owner, including its paused job.
             if (row.getKey().equals(packedId)) continue;
             var e = row.getValue();
-            if (e.owner.equals(owner.getUUID()) && e.state != State.DISMISSED && e.state != State.DISMISSING) {
+            if (!e.bedStay && e.owner.equals(owner.getUUID()) && e.state != State.DISMISSED && e.state != State.DISMISSING) {
                 e.state = State.CALLING;
                 DeathTrackingGoal.clearSavedMap(e.saved);
                 e.due = 0;

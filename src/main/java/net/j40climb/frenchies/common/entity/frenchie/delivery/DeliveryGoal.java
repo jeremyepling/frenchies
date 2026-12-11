@@ -15,6 +15,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -63,9 +64,13 @@ public final class DeliveryGoal extends Goal {
         dog.syncCompanionJob();
     }
 
+    public static boolean isTip(ItemStack stack) {
+        return stack.is(Items.GLOW_BERRIES);
+    }
+
     public boolean tip(ServerPlayer player, InteractionHand hand) {
         var treat = player.getItemInHand(hand);
-        if (reaction != EXPECTING || !player.getUUID().equals(recipient) || !dog.isFood(treat)) return false;
+        if (reaction != EXPECTING || !player.getUUID().equals(recipient) || !isTip(treat)) return false;
         treat.consume(1, player);
         reaction(TIPPED, 10);
         if (dog.onGround()) dog.getJumpControl().jump();

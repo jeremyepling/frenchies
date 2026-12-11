@@ -19,7 +19,7 @@ The runner starts a loopback server, generates the terrain, builds the stations 
 | Station | World position | Setup |
 | --- | --- | --- |
 | Trailhead | `0 64 6` | Spawn and destination of `/function fieldday:home`. |
-| Home meadow | `-18 64 -9` | Biscuit’s bed, bowls, basket and tether post in one practice area. |
+| Home meadow | `-18 64 -9` | Biscuit’s bed, feeding station and toy basket in one practice area. |
 | Agility | `-2 64 -32` | Barrel with a linked baton and a blank one. Five east-facing stops extend from x4 to x32 at z−36. |
 | Fetch lawn | `15 64 -14` | Start stripe with 10- and 20-block markers to its east. The west bank of the pond is at x41. |
 | Stockpile | `-42 63 36` | The gold block marks pickup. The receiving barrel at `-30 64 36` has an open west face. The dropper button at `-45 65 36` releases one **Yard copper** ingot. A second route can use the Create depot at `-30 64 44`. |

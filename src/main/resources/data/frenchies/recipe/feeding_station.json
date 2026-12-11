@@ -2,15 +2,16 @@
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
-    "F",
-    "B"
+    "FW",
+    "BB"
   ],
   "key": {
     "F": "minecraft:glow_berries",
-    "B": "minecraft:bowl"
+    "B": "minecraft:bowl",
+    "W": "minecraft:water_bucket"
   },
   "result": {
-    "id": "frenchies:food_bowl",
+    "id": "frenchies:feeding_station",
     "count": 1
   }
 }

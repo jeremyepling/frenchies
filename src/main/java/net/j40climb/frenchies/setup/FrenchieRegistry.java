@@ -95,6 +95,7 @@ public final class FrenchieRegistry extends FrenchieRegistries {
                 Component.translatable("item.frenchies.dog_treat.use"))));
     }
     public static final Supplier<Block> DOG_BED = furniture("dog_bed", SoundType.WOOL, CompanionFurnitureBlock.BED);
+    public static final Supplier<Block> FEEDING_STATION = furniture("feeding_station", SoundType.WOOD, CompanionFurnitureBlock.FEEDING_STATION);
     public static final Supplier<Block> FOOD_BOWL = furniture("food_bowl", SoundType.WOOD, CompanionFurnitureBlock.BOWL);
     public static final Supplier<Block> WATER_BOWL = furniture("water_bowl", SoundType.WOOD, CompanionFurnitureBlock.BOWL);
     public static final Supplier<Block> TOY_BASKET = furniture("toy_basket", SoundType.WOOD, CompanionFurnitureBlock.BASKET);
@@ -106,7 +107,7 @@ public final class FrenchieRegistry extends FrenchieRegistries {
     public static final Supplier<Block> AGILITY_TUNNEL = obstacle("agility_tunnel", AgilityObstacleBlock.Kind.TUNNEL);
     public static final Supplier<AgilityBatonItem> AGILITY_BATON = item("agility_baton", AgilityBatonItem::new);
     private static final List<Supplier<Block>> FURNITURE = List.of(
-            DOG_BED, FOOD_BOWL, WATER_BOWL, TOY_BASKET, TETHER_POST,
+            DOG_BED, FEEDING_STATION, TOY_BASKET,
             AGILITY_HURDLE, AGILITY_HOOP, AGILITY_WEAVE, AGILITY_RAMP, AGILITY_TUNNEL);
 
     public static final Supplier<EntityType<PlayBubbleEntity>> PLAY_BUBBLE = ENTITY_TYPES.register("play_bubble",

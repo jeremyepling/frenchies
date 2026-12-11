@@ -25,7 +25,7 @@ final class CompanionPlayTests {
         var toy = CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()), "Offhand squeaker");
         var offhand = InteractionHand.OFF_HAND;
         long[] secondRear = new long[1];
-        owner.setItemInHand(offhand, new ItemStack(Items.GLOW_BERRIES));
+        owner.setItemInHand(offhand, new ItemStack(Items.COOKED_BEEF));
         var anticipation = h.startSequence()
                 .thenExecuteAfter(12, () -> owner.setItemInHand(HAND, toy.copy()))
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.FETCH_RUN

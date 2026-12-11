@@ -69,7 +69,7 @@ final class VillageDoghouseGenerationTests {
         var origin = h.absolutePos(new BlockPos(1, 1, 1));
         var bed = origin.offset(3, 1, 4);
         // Worldgen realizes a piece once per intersecting chunk. Model two disjoint clipping
-        // boxes, with the pet in the first and the water bowl in the second.
+        // boxes, with the pet in the first and the feeding station in the second.
         for (var clip : List.of(BoundingBox.fromCorners(origin, origin.offset(3, 4, 6)),
                 BoundingBox.fromCorners(origin.offset(4, 0, 0), origin.offset(6, 4, 6)))) {
             h.assertTrue(house.place(templates(level), level, level.structureManager(),
@@ -77,9 +77,9 @@ final class VillageDoghouseGenerationTests {
                     LiquidSettings.IGNORE_WATERLOGGING, false), "Could not realize the village doghouse");
         }
         h.assertTrue(level.getBlockState(bed).is(FrenchieRegistry.DOG_BED.get())
-                        && level.getBlockState(origin.offset(1, 1, 1)).is(FrenchieRegistry.FOOD_BOWL.get())
-                        && level.getBlockState(origin.offset(5, 1, 1)).is(FrenchieRegistry.WATER_BOWL.get()),
-                "Generated doghouse is missing its bed or bowls");
+                        && level.getBlockState(origin.offset(1, 1, 1)).isAir()
+                        && level.getBlockState(origin.offset(5, 1, 1)).is(FrenchieRegistry.FEEDING_STATION.get()),
+                "Generated doghouse should have its bed, one feeding station and an open yard");
         var dogs = level.getEntitiesOfClass(FrenchieEntity.class, new AABB(bed).inflate(2));
         h.assertTrue(dogs.size() == 1 && !dogs.getFirst().isTame() && dogs.getFirst().isPersistenceRequired(),
                 "Doghouse must generate exactly one persistent, adoptable Frenchie");

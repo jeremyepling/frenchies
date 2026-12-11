@@ -22,6 +22,7 @@ public final class FurnitureVisitGoal extends Goal {
     private long nextVisit = Long.MIN_VALUE;
     private long deadline;
     private long phaseEnd;
+    private Vec3 bowlCenter;
     private PlayPose pose = PlayPose.NONE;
 
     public FurnitureVisitGoal(FrenchieEntity dog) {
@@ -55,7 +56,8 @@ public final class FurnitureVisitGoal extends Goal {
         for (BlockPos pos : BlockPos.withinManhattan(dog.blockPosition(), 5, 1, 5)) {
             if (!dog.level().hasChunkAt(pos) || !dog.isWithinHome(pos)) continue;
             Block found = dog.level().getBlockState(pos).getBlock();
-            if (found != FrenchieRegistry.FOOD_BOWL.get() && found != FrenchieRegistry.WATER_BOWL.get()
+            if (found != FrenchieRegistry.FEEDING_STATION.get() && found != FrenchieRegistry.FOOD_BOWL.get()
+                    && found != FrenchieRegistry.WATER_BOWL.get()
                     && !(found == FrenchieRegistry.TOY_BASKET.get() && CompanionSettings.toyBasketInteractions())) continue;
             if (dog.getRandom().nextInt(++seen) == 0) {
                 chosen = pos.immutable();
@@ -108,13 +110,17 @@ public final class FurnitureVisitGoal extends Goal {
             } else {
                 show(PlayPose.BOWL_DIP);
                 phaseEnd = now + 28;
-                dog.playSound(furniture == FrenchieRegistry.WATER_BOWL.get()
+                boolean paired = furniture == FrenchieRegistry.FEEDING_STATION.get();
+                boolean drink = paired ? dog.getRandom().nextBoolean() : furniture == FrenchieRegistry.WATER_BOWL.get();
+                double bowlX = paired ? (drink ? 12.5 : 3.5) / 16.0 : 0.5;
+                bowlCenter = Vec3.atLowerCornerOf(target).add(bowlX, 0.17, 0.5);
+                dog.playSound(drink
                         ? SoundEvents.GENERIC_DRINK.value() : SoundEvents.GENERIC_EAT.value(), 0.42F, 1.25F);
             }
             deadline = phaseEnd + 25;
         }
         if (pose == PlayPose.BOWL_DIP) {
-            dog.getLookControl().setLookAt(Vec3.atCenterOf(target));
+            dog.getLookControl().setLookAt(bowlCenter);
             if (now >= phaseEnd) deadline = now;
         } else if (pose == PlayPose.BASKET_CARRY && (now >= phaseEnd
                 || now >= phaseEnd - 35 && owner != null && dog.distanceToSqr(owner) < 3.1)) {

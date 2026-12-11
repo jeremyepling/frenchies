@@ -37,7 +37,6 @@ public final class CompanionSettings {
                         agilityEquipment=true
                         exerciseWheelRpm=8
                         exerciseWheelCapacity=64
-                        tetherPost=true
                         """, StandardOpenOption.CREATE_NEW);
             }
             var loaded = new Properties();
@@ -81,5 +80,4 @@ public final class CompanionSettings {
     public static boolean villageDoghouses() { return enabled("villageDoghouses"); }
     public static boolean toyBasketInteractions() { return enabled("toyBasketInteractions"); }
     public static boolean agilityEquipment() { return enabled("agilityEquipment"); }
-    public static boolean tetherPost() { return enabled("tetherPost"); }
 }

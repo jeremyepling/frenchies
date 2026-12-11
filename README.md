@@ -31,13 +31,13 @@
 
 ## Meet your Frenchie
 
-Frenchies come in fawn and brindle. To meet one in Creative, use the Frenchie Spawn Egg. Offer a bone to tame it, then right-click with an empty hand to switch between sitting and following. Feed two adult Frenchies glow berries to breed a pup.
+Frenchies come in fawn and brindle. To meet one in Creative, use the Frenchie Spawn Egg. Offer a bone to tame it, then right-click with an empty hand to switch between sitting and following. Feed two standing adult Frenchies vanilla wolf food, such as raw beef or cooked chicken, to breed a pup.
 
 Use `/summon frenchies:frenchie` or `/give @s frenchies:frenchie_spawn_egg` to meet one by command. Worlds saved with the earlier `florafauna` IDs need a separate migration to retain their existing dogs, equipment and courier data.
 
 Tamed Frenchies stay healthy through ordinary hazards and never need healing. They react to danger, try to get clear, and can return to you for safety. A following dog catches up after ordinary separation. A dog you ask to sit waits there until called or until it needs rescuing.
 
-Taming your first dog gives you a **Frenchie Whistle**. Right-click to call your selected Frenchie, or crouch and right-click to dismiss it until next time. Type `/frenchie select` and click a name to choose among your dogs, even while they are away. Use `/frenchie whistle` for a free replacement. A nearby Frenchie runs to a spot about three blocks in front of you and turns to face you. Leave the space ahead clear to try it. Calls also work across dimensions and interrupt jobs. A recalled courier keeps its parcel for you to collect with an empty hand. Move to open, dry ground if your dog can't land. Active dogs rejoin you after respawn. Dismissed dogs wait for your whistle.
+Taming your first dog gives you a **Frenchie Whistle**. Right-click to call your selected Frenchie, or crouch and right-click to dismiss it until next time. Type `/frenchie select` and click a name to choose among your dogs, even while they are away. The whistle shows the selected dog’s name and updates when you rename it with a name tag. Use `/frenchie whistle` for a free replacement. A nearby Frenchie runs to a spot about three blocks in front of you and turns to face you. Leave the space ahead clear to try it. Calls also work across dimensions and interrupt jobs. A recalled courier keeps its parcel for you to collect with an empty hand. Move to open, dry ground if your dog can't land. Active dogs rejoin you after respawn. Dismissed dogs wait for your whistle.
 
 - **Play fetch.** Craft a squeaky toy with orange wool and a slimeball. Hold it in either hand near your Frenchie. With room to play, your dog runs a quick circle, bounces on its hind legs twice, then waits in front of you with its tongue out. Tap right-click for a squeak. Hold right-click for at least four ticks (about 0.2 seconds) and release to throw. The ball arcs farther the longer you hold, up to 20 blocks. The bar below the crosshair turns green at full charge. A Frenchie can reach a visible ball from about two blocks away when it lands beside a slab or under a low opening. A nearby throw can wake your Frenchie from its pet-bed nap. Throw it into a pond and your Frenchie swims out in its life jacket, switching to scuba gear for a deeper dive. When your dog brings the toy back, right-click with an empty hand to take it.
 - **Blow bubbles.** Craft a bubble toy with a glass bottle, a slimeball and a stick in any arrangement. Right-click to blow a close group of bubbles that bob and drift. Up to three Frenchies within 18 blocks can spot them and join in. A sitting dog watches from its spot, and a lucky hunter might catch one on its nose. You can blow another group after two seconds.
@@ -139,10 +139,10 @@ Look for a small kennel off a village road in plains, taiga, savanna, snowy, and
 
 Getting a Frenchie Whistle unlocks the furniture and agility recipes in your recipe book.
 
-- **Dog bed.** Use a Frenchie Whistle on a dog bed while your selected Frenchie is within 12 blocks. Use it on the same bed again to clear the assignment. Your dog can nap there while you're nearby and still joins you for your usual bedtime.
-- **Bowls and toy baskets.** A Frenchie may stop for a sip or a bite, or carry a toy from the basket over to you. The blocks stay stocked after each visit.
+- **Dog bed.** Use a Frenchie Whistle on a dog bed while your selected Frenchie is within 12 blocks. Use it on the same bed again to clear the assignment. Your dog can nap there while you're nearby. To leave your Frenchie at home, crouch and use the whistle on the bed. Your dog can wander within eight blocks and sleep there while you're away. Blow the whistle in the air to call it back and keep the bed assigned.
+- **Feeding station and toy basket.** Place the feeding station to set out food and water together. A Frenchie may stop for a sip or a bite, or carry a toy from the basket over to you. The blocks stay stocked after each visit.
 - **Agility.** Use an Agility Baton on a hurdle, hoop, weave poles, ramp, or tunnel to add it to the course. Crouch and use the baton on an obstacle to start a new course there. Space the obstacles up to 12 blocks apart, with level ground and clear approaches on both sides. The course runs in the direction you faced when placing each obstacle. Use the baton on your standing Frenchie near the first obstacle and run alongside. Use it on your dog again to stop.
-- **Tether post.** Lead your Frenchie to the post and use the post to tie the lead. Your dog can move around the post and still takes sit orders. Use the knot to take the lead back, or call your Frenchie with its whistle to release it.
+- **Leads.** Right-click your Frenchie with a lead, then use a fence to tie it there.
 
 ## Companion settings
 
@@ -165,7 +165,6 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 | `villageDoghouses` | Add Frenchie doghouses to newly generated villages |
 | `toyBasketInteractions` | Occasional play with toy baskets |
 | `agilityEquipment` | Record and run agility courses |
-| `tetherPost` | Tethering at the craftable post |
 
 ## Manual playtest
 

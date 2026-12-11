@@ -13,6 +13,6 @@ public final class WaystonesCompat {
     private static void keepBusyFrenchiesInPlace(WaystoneTeleportEvent.Before event) {
         if (event.isCanceled()) return;
         event.getContext().getAdditionalEntities().removeIf(entity ->
-                entity instanceof FrenchieEntity dog && (dog.isPassenger() || dog.hasCompanionJob()));
+                entity instanceof FrenchieEntity dog && (dog.isPassenger() || dog.isStayingAtPetBed() || dog.hasCompanionJob()));
     }
 }

@@ -82,6 +82,8 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_whistle_freezing", 250, h -> CompanionSafetyTests.contact(h, Blocks.POWDER_SNOW));
         registerPlayTest(yard, "companion_whistle_front", 75, h -> CompanionWhistleTests.front(h, false));
         registerPlayTest(yard, "companion_whistle_front_blocked", 85, h -> CompanionWhistleTests.front(h, true));
+        registerPlayTest(yard, "frenchie_wolf_food_breeding", 250, FrenchieGameTests::wolfFoodBreeding);
+        registerPlayTest(yard, "companion_whistle_named_selection", 180, CompanionWhistleTests::namedSelection);
         registerPlayTest(yard, "companion_whistle_selection", 650, CompanionWhistleTests::selection);
         registerPlayTest(yard, "companion_whistle_dimension", 4000, CompanionWhistleTests::dimension);
         registerPlayTest(yard, "companion_whistle_damage", 650, CompanionSafetyTests::damage);
@@ -197,7 +199,10 @@ public record CompanionTests(
         registerPlayTest(yard, "frenchie_furniture_food_bowl", 900, FurnitureGameTests::foodBowlMoment);
         registerPlayTest(yard, "frenchie_furniture_water_bowl", 900, FurnitureGameTests::waterBowlMoment);
         registerPlayTest(yard, "frenchie_furniture_basket", 900, FurnitureGameTests::basketMoment);
-        registerPlayTest(yard, "frenchie_tether_owner_release", 180, FurnitureGameTests::tetherOwnerRelease);
+        registerPlayTest(yard, "frenchie_home_yard_stay_recall", 650, FurnitureGameTests::stayAtBedAndRecall);
+        registerPlayTest(yard, "frenchie_home_yard_broken_bed", 180, FurnitureGameTests::brokenStayBed);
+        registerPlayTest(yard, "frenchie_home_yard_vanilla_lead", 240, FurnitureGameTests::leadOnFence);
+        registerPlayTest(yard, "frenchie_home_yard_feeding_station", 900, FurnitureGameTests::feedingStationMoment);
         registerPlayTest(yard, "frenchie_agility_course_success", 320, FurnitureGameTests::jumpCourse);
         registerPlayTest(yard, "frenchie_agility_weave_ramp", 320, FurnitureGameTests::weaveAndRampCourse);
         registerPlayTest(yard, "frenchie_agility_tunnel", 200, FurnitureGameTests::tunnelCourse);

@@ -37,6 +37,28 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 final class FrenchieGameTests {
+    static void wolfFoodBreeding(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 5.5);
+        var first = CompanionTravelTests.dog(h, owner);
+        var second = h.spawn(FrenchieRegistry.FRENCHIE.get(), 6, 1, 5);
+        second.tame(owner);
+        second.standUp();
+        h.assertTrue(!first.isFood(new ItemStack(Items.GLOW_BERRIES)), "Glow berries still count as breeding food");
+        var hand = InteractionHand.MAIN_HAND;
+        owner.setItemInHand(hand, new ItemStack(Items.BEEF));
+        GameTestPlayers.interact(owner, first, hand);
+        h.assertTrue(first.isInLove() && owner.getMainHandItem().isEmpty(), "Raw beef did not feed the first adult");
+        owner.setItemInHand(hand, new ItemStack(Items.COOKED_CHICKEN));
+        GameTestPlayers.interact(owner, second, hand);
+        h.assertTrue(second.isInLove() && owner.getMainHandItem().isEmpty(), "Cooked chicken did not feed the second adult");
+        var pen = first.getBoundingBox().inflate(5);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(h.getLevel().getEntitiesOfClass(FrenchieEntity.class, pen,
+                                FrenchieEntity::isBaby).size() == 1,
+                        "The two adults did not breed a puppy after eating vanilla wolf food"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner))
+                .thenSucceed();
+    }
+
     static void sleepPoseSave(GameTestHelper helper) {
         var dog = helper.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 1, 1, 1);
         // Seed the world with an existing side sleeper so this persistence check is deterministic.
