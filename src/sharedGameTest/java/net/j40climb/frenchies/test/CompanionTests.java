@@ -220,6 +220,9 @@ public record CompanionTests(
                 FrenchiePen.STRUCTURE, 3000, FrenchieRecallGameTests::recallParkedDog);
         registerStructureTest(defaultEnv, "frenchie_home_bed_interaction", yard, 100, FrenchieRecallGameTests::sendUsingBed);
         registerStructureTest(defaultEnv, "frenchie_delivery_packed_cancel", yard, 100, FrenchieDeliveryGameTests::packAndCancel);
+        registerStructureTest(defaultEnv, "mailbox_offline_delivery", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "offline"));
+        registerStructureTest(defaultEnv, "mailbox_full_return", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "full"));
+        registerStructureTest(defaultEnv, "mailbox_removed_return", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "removed"));
         registerStructureTest(defaultEnv, "frenchie_delivery_recipient_full",
                 FrenchiePen.STRUCTURE, 900, FrenchieDeliveryGameTests::fullRecipient);
         registerStructureTest(defaultEnv, "frenchie_delivery_recipient_disconnect",

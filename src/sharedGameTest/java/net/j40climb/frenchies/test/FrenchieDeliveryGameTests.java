@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.test;
 
+import net.j40climb.frenchies.common.block.MailboxBlockEntity;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
@@ -334,6 +335,68 @@ final class FrenchieDeliveryGameTests {
                     disconnect(recipient);
                     disconnect(stranger);
                     disconnect(owner);
+                }).thenSucceed();
+    }
+
+    static void mailbox(GameTestHelper h, String outcome) {
+        var sender = GameTestPlayers.connect(h);
+        var recipient = GameTestPlayers.connect(h);
+        var level = h.getLevel();
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 16, 2);
+        var id = dog.getUUID();
+        var feet = ChunkPos.containing(dog.blockPosition()).getMiddleBlockPosition(dog.getBlockY());
+        platform(h, feet);
+        dog.snapTo(feet, 0, 0);
+        var expected = prepareDelivery(sender, recipient, dog).copy();
+        var pos = feet.above(32);
+        platform(h, pos);
+        var block = FrenchieRegistry.MAILBOX.get();
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        block.setPlacedBy(level, pos, level.getBlockState(pos), recipient, new ItemStack(block));
+        var box = (MailboxBlockEntity) level.getBlockEntity(pos);
+        var address = "mailbox " + box.id();
+        h.assertTrue(box.getContainerSize() == 27 && box.canOpen(recipient) && !box.canOpen(sender),
+                "Mailbox must have 27 slots and open only for its owner");
+        var previous = parcel();
+        previous.set(DataComponents.CUSTOM_NAME, Component.literal("Earlier delivery"));
+        if (!outcome.equals("removed")) box.setItem(0, previous.copy());
+        if (outcome.equals("full")) {
+            for (int slot = 1; slot < box.getContainerSize(); slot++) {
+                box.setItem(slot, new ItemStack(Items.STONE, 64));
+            }
+        }
+        disconnect(recipient);
+        click(sender, dog);
+        order(sender, dog, "choose " + address);
+        order(sender, dog, "send " + address);
+        h.assertTrue(dog.isDelivering() && sender.getMainHandItem().isEmpty() && ItemStack.matches(dog.getParcel(), expected),
+                "Could not send the exact bundle to an offline mailbox owner");
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) == null, "Courier never entered transit"))
+                .thenExecute(() -> {
+                    if (outcome.equals("removed")) level.removeBlock(pos, false);
+                })
+                .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) instanceof FrenchieEntity returned
+                                && returned.distanceToSqr(sender) < 36, "Courier never returned to its sender"))
+                .thenExecute(() -> {
+                    var returned = (FrenchieEntity) level.getEntity(id);
+                    if (outcome.equals("offline")) {
+                        h.assertTrue(!returned.isDelivering() && returned.getParcel().isEmpty()
+                                        && sender.getInventory().countItem(Items.BUNDLE) == 0
+                                        && box.countItem(Items.BUNDLE) == 2 && ItemStack.matches(box.getItem(0), previous)
+                                        && ItemStack.matches(box.getItem(1), expected),
+                                "Delivery changed the previous bundle, duplicated the new one, or lost its contents");
+                    } else {
+                        if (returned.isDelivering()) click(sender, returned);
+                        h.assertTrue(ItemStack.matches(sender.getMainHandItem(), expected) && returned.getParcel().isEmpty()
+                                        && sender.getInventory().countItem(Items.BUNDLE) == 1,
+                                "Failed mailbox delivery did not return exactly the original parcel");
+                        if (outcome.equals("full")) {
+                            h.assertTrue(ItemStack.matches(box.getItem(0), previous) && box.countItem(Items.STONE) == 26 * 64,
+                                    "Failed delivery displaced existing mailbox contents");
+                        }
+                    }
+                    disconnect(sender);
                 }).thenSucceed();
     }
 

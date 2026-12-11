@@ -74,6 +74,7 @@ final class DeliveryPlaytest {
                 dog(p).snapTo(DISPATCH, 0, 0);
                 standBesideDog(p);
             });
+            previewMailbox(t);
             useDog(t, true);
             t.awaitClient("Escape the chooser without transferring the bundle", mc ->
                     //? if <26.3 {
@@ -153,6 +154,48 @@ final class DeliveryPlaytest {
         t.client("Recall the Frenchie from its home bed", mc -> mc.player.connection.sendCommand("frenchie recall"));
         t.awaitServer("The unladen dog rejoins the sender and resumes follow", p -> dog(p) != null
                 && dog(p).isOwnedBy(p) && !dog(p).isOrderedToSit() && dog(p).distanceToSqr(p) <= 36 && p.getInventory().isEmpty());
+    }
+
+    private static void previewMailbox(Playtest t) {
+        t.server("Register a mailbox for the owner and move the parcel into their offhand", p -> {
+            var pos = BED.north(2);
+            var level = PlaytestLevel.of(p);
+            var mailbox = FrenchieRegistry.MAILBOX.get();
+            level.setBlockAndUpdate(pos, mailbox.defaultBlockState());
+            mailbox.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(mailbox));
+            var bundle = p.getMainHandItem();
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            p.setItemInHand(InteractionHand.OFF_HAND, bundle);
+        });
+        t.awaitClient("Crouch and point the empty main hand at the courier", mc -> {
+            mc.options.keyShift.setDown(true);
+            if (!(mc.level.getEntity(DOG_ID) instanceof FrenchieEntity dog)) return false;
+            mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
+            return mc.player.isShiftKeyDown() && mc.player.getMainHandItem().isEmpty()
+                    && ItemStack.matches(mc.player.getOffhandItem(), parcel())
+                    && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
+        });
+        t.awaitServer("The sender is crouching", ServerPlayer::isShiftKeyDown);
+        t.client("Use the dog to open its owner menu", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.awaitClient("Choose Send package from the owner menu", mc -> pressOwnerAction(mc, "send_package"));
+        t.client("Release crouch", mc -> mc.options.keyShift.setDown(false));
+        t.awaitClient("Choose the owner's registered mailbox from the destination list", mc ->
+                mc.screen instanceof DeliveryScreen && pressLabel(mc, Component.translatable("frenchie.frenchies.delivery.mailbox",
+                        mc.player.getName().getString()).getString()));
+        t.awaitClient("The confirmation names the mailbox and leaves the exact bundle in the offhand", mc ->
+                mc.screen instanceof DeliveryScreen && ItemStack.matches(mc.player.getOffhandItem(), parcel())
+                        && mc.screen.getTitle().equals(Component.translatable("frenchie.frenchies.delivery.confirm_title"))
+                        && mc.screen.getNarrationMessage().getString().contains(Component.translatable(
+                                "frenchie.frenchies.delivery.mailbox", mc.player.getName().getString()).getString()));
+        t.screenshot("delivery-mailbox-confirmation");
+        t.awaitClient("Cancel the mailbox preview", mc -> pressLabel(mc, net.minecraft.network.chat.CommonComponents.GUI_CANCEL.getString()));
+        t.awaitServer("Cancel left the parcel with the sender", p -> !dog(p).isDelivering()
+                && ItemStack.matches(p.getOffhandItem(), parcel()) && p.getMainHandItem().isEmpty());
+        t.server("Return the same parcel to the main hand for the bed delivery", p -> {
+            var bundle = p.getOffhandItem();
+            p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            p.setItemInHand(InteractionHand.MAIN_HAND, bundle);
+        });
     }
 
     private static void selectSlot(Playtest t, int slot) {
