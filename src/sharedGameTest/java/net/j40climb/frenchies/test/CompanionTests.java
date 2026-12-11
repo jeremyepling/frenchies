@@ -107,6 +107,9 @@ public record CompanionTests(
         registerPlayTest(yard, "play_bubble_delivery", 150, BubblePlayTests::delivery);
         registerPlayTest(yard, "play_bubble_nose", 230, BubblePlayTests::nose);
         registerPlayTest(yard, "play_bubble_unreachable", 230, BubblePlayTests::unreachable);
+        registerPlayTest(yard, "play_priority_squeak", 190, SlimePlayTests::squeakDuringSlimePlay);
+        registerPlayTest(toyThrowLane, "play_priority_throw", 270, SlimePlayTests::throwDuringSlimePlay);
+        registerPlayTest(toyThrowLane, "play_priority_bubbles", 190, SlimePlayTests::bubblesDuringSlimePlay);
         registerPlayTest(yard, "play_slime_sequence", 420, SlimePlayTests::sequence);
         registerPlayTest(yard, "play_slime_damage", 230, SlimePlayTests::damage);
         registerPlayTest(yard, "play_slime_warning", 200, SlimePlayTests::warning);

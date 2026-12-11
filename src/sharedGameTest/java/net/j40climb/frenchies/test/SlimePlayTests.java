@@ -10,6 +10,9 @@ import net.minecraft.world.entity.EntityType;
 /*import net.minecraft.world.entity.EntityTypes;
 *///?}
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
@@ -59,6 +62,76 @@ final class SlimePlayTests {
         h.assertTrue(direction.length() >= 1.1 && direction.length() <= 3.2,
                 "Dog bowed " + direction.length() + " blocks from the slime");
         return direction.normalize();
+    }
+
+    private static FrenchieEntity playmate(GameTestHelper h, ServerPlayer owner) {
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 2, 1, 5);
+        dog.tame(owner);
+        dog.standUp();
+        stationarySlime(h, 1);
+        return dog;
+    }
+
+    static void squeakDuringSlimePlay(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 9, 7);
+        var dog = playmate(h, owner);
+        var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == SLIME_BOW, "No slime bow before the squeak"))
+                .thenExecute(() -> {
+                    owner.setItemInHand(InteractionHand.MAIN_HAND, toy);
+                    ToyThrowTests.beginCharge(h, owner, InteractionHand.MAIN_HAND, toy);
+                    owner.releaseUsingItem();
+                    // Remove the held-toy cue so only the squeak can draw the dog's attention.
+                    owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                })
+                .thenExecuteAfter(4, () -> h.assertTrue(dog.toyEarLift(0) > 0
+                                && dog.goalSelector.getAvailableGoals().stream()
+                                .anyMatch(goal -> goal.isRunning() && goal.getGoal() == dog.toyPlay()),
+                        "Squeaking did not interrupt slime play; " + CompanionPlayTests.playState(h, dog)))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
+    }
+
+    static void throwDuringSlimePlay(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 9.5, 4.5);
+        var dog = playmate(h, owner);
+        var toy = CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()), "Slime-break ball");
+        var bow = h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == SLIME_BOW, "No slime bow before the throw"))
+                .thenExecute(() -> {
+                    owner.setYRot(-90);
+                    owner.setXRot(25);
+                    owner.setItemInHand(InteractionHand.MAIN_HAND, toy.copy());
+                });
+        ToyThrowTests.charge(bow, h, owner, InteractionHand.MAIN_HAND, toy, 4)
+                .thenWaitUntil(() -> h.assertTrue(dog.toyPlay().hasJob(), "Landing the ball failed to start fetch"))
+                .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getOffhandItem(), toy),
+                        "The dog did not retrieve the thrown ball after teasing the slime"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
+    }
+
+    static void bubblesDuringSlimePlay(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 9, 7);
+        var dog = playmate(h, owner);
+        var sitter = h.spawn(FrenchieRegistry.FRENCHIE.get(), 2, 1, 2);
+        sitter.tame(owner);
+        sitter.sitDown();
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == SLIME_BOW, "No slime bow before the bubble puff"))
+                .thenExecute(() -> {
+                    owner.snapTo(dog.position().add(30, 0, 0), 90, 15);
+                    h.assertTrue(dog.distanceToSqr(owner) > 29.9 * 29.9, "Blower must be 30 blocks from the dog");
+                    owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrenchieRegistry.BUBBLE_TOY.get()));
+                    owner.getMainHandItem().use(owner.level(), owner, InteractionHand.MAIN_HAND);
+                    h.assertTrue(dog.bubblePlay().engaged(), "Distant puff did not engage the distracted dog");
+                })
+                .thenExecuteAfter(6, () -> {
+                    h.assertTrue(dog.playPose() == BUBBLE_APPROACH,
+                            "The dog did not promptly chase the distant puff; " + CompanionPlayTests.playState(h, dog));
+                    h.assertTrue(sitter.isOrderedToSit() && sitter.isSitting(),
+                            "Blowing bubbles made the seated dog stand up");
+                    CompanionTravelTests.disconnect(owner);
+                }).thenSucceed();
     }
 
     static void damage(GameTestHelper h) {
