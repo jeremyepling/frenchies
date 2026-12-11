@@ -137,7 +137,7 @@ final class FrontpackPlaytest {
         t.awaitClient("Wait for the lime offhand pack", mc -> hasDye(mc.player.getOffhandItem(), DyeColor.LIME));
         framePlayer(t);
         t.screenshot("frontpack-red-worn-lime-held");
-        usePackInAir(t, InteractionHand.OFF_HAND, DyeColor.LIME, true);
+        usePackInAir(t, InteractionHand.OFF_HAND, DyeColor.LIME, false);
         t.awaitServer("Swap the held pack without releasing the Frenchie to the empty main hand", p ->
                 hasDye(p.getItemBySlot(EquipmentSlot.CHEST), DyeColor.LIME) && hasDye(p.getOffhandItem(), DyeColor.RED)
                         && p.getMainHandItem().isEmpty() && p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie()
