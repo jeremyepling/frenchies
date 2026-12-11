@@ -5,10 +5,17 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=26.1 {
+import net.minecraft.client.renderer.RenderPipelines;
+//?}
+import net.j40climb.frenchies.Frenchies;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 public final class OwnerScreen extends Screen {
+    private static final Identifier PANEL = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "frenchie/owner_panel");
+    private static final int LABEL = 0xFF404040;
     private final OwnerMenuPayload data;
     private final List<OwnerMenu.Action> actions;
     private final Component status;
@@ -30,12 +37,12 @@ public final class OwnerScreen extends Screen {
     protected void init() {
         panelWidth = Math.min(width - 8, 260);
         int rows = (actions.size() + 1) / 2;
-        int statusHeight = font.wordWrapHeight(status, panelWidth - 16);
-        panelHeight = 52 + statusHeight + rows * 21;
+        int statusHeight = font.wordWrapHeight(status, panelWidth - 24);
+        panelHeight = 60 + statusHeight + rows * 21;
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
         int buttonWidth = actions.size() == 1 ? panelWidth - 16 : (panelWidth - 18) / 2;
-        int y = top + 23 + statusHeight;
+        int y = top + 30 + statusHeight;
         for (int i = 0; i < actions.size(); i++) {
             var action = actions.get(i);
             var button = Button.builder(OwnerMenu.label(action.key()), b -> choose(action))
@@ -56,12 +63,18 @@ public final class OwnerScreen extends Screen {
 
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
-        g.fill(left, top, left + panelWidth, top + panelHeight, 0xEF302C29);
-        g.text(font, title, left + 8, top + 6, 0xFFFFEDD3, false);
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, PANEL, left, top, panelWidth, panelHeight);
+        int statusTop = top + 19;
+        int statusBottom = statusTop + font.wordWrapHeight(status, panelWidth - 24) + 7;
+        int right = left + panelWidth - 8;
+        g.fill(left + 8, statusTop, right, statusBottom, 0xFFFFFFFF);
+        g.fill(left + 8, statusTop, right - 1, statusBottom - 1, 0xFF555555);
+        g.fill(left + 9, statusTop + 1, right - 1, statusBottom - 1, 0xFF8B8B8B);
+        g.text(font, title, left + 8, top + 7, LABEL, false);
         //? if >=26.1 {
-        g.textWithWordWrap(font, status, left + 8, top + 18, panelWidth - 16, 0xFFE6D8C6, false);
+        g.textWithWordWrap(font, status, left + 12, statusTop + 3, panelWidth - 24, 0xFF151515, false);
         //?} else {
-        /*g.drawWordWrap(font, status, left + 8, top + 18, panelWidth - 16, 0xFFE6D8C6);
+        /*g.drawWordWrap(font, status, left + 12, statusTop + 3, panelWidth - 24, 0xFF151515);
         *///?}
     }
 

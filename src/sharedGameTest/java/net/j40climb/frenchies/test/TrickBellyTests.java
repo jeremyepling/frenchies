@@ -128,8 +128,18 @@ final class TrickBellyTests {
                     try (var sounds = GameTestEffects.sounds(owner, SoundEvents.WOOL_HIT, dog.position(), 4)) {
                         GameTestPlayers.interact(owner, dog, HAND);
                         h.assertTrue(dog.isOrderedToSit(), "Quick right-click did not order sit");
+                        owner.setItemInHand(HAND, new ItemStack(Items.COBBLESTONE, 7));
+                        h.assertTrue(!GameTestPlayers.interact(owner, dog, HAND).consumesAction() && dog.isOrderedToSit(),
+                                "An unrelated main-hand stack consumed the click or stood the dog up");
+                        owner.setItemInHand(HAND, ItemStack.EMPTY);
                         GameTestPlayers.interact(owner, dog, HAND);
                         h.assertTrue(!dog.isOrderedToSit(), "Quick right-click did not resume following");
+                        owner.setItemInHand(HAND, new ItemStack(Items.COBBLESTONE, 7));
+                        h.assertTrue(!GameTestPlayers.interact(owner, dog, HAND).consumesAction()
+                                        && !GameTestPlayers.interact(owner, dog, InteractionHand.OFF_HAND).consumesAction()
+                                        && !dog.isOrderedToSit() && owner.getMainHandItem().getCount() == 7,
+                                "A click with cobblestone and an empty offhand changed the follow order or held stack");
+                        owner.setItemInHand(HAND, ItemStack.EMPTY);
                         h.assertTrue(dog.bellyStage() == BellyRub.NONE && sounds.count() == 0,
                                 "Sit or follow played an affection response");
                     }

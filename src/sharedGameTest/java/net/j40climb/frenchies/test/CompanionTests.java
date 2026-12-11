@@ -126,6 +126,7 @@ public record CompanionTests(
         registerPlayTest(yard, "adventure_snow", 1150, TestEnvironmentDefinition.Weather.Type.RAIN, true, AdventureOutfitGameTests::snow);
         registerPlayTest(yard, "owner_menu_coat", 100, TrickBellyTests::menuCoat);
         registerPlayTest(yard, "owner_menu_orders", 100, TrickBellyTests::menuOrders);
+        registerPlayTest(yard, "owner_menu_dismiss_to_bed", 400, FurnitureGameTests::dismissToBed);
         registerPlayTest(yard, "play_trick_backflop", 200, TrickBellyTests::trick);
         registerPlayTest(yard, "play_belly_rub", 500, h -> TrickBellyTests.belly(h, true));
         registerPlayTest(yard, "play_belly_offer_ignored", 500, h -> TrickBellyTests.belly(h, false));

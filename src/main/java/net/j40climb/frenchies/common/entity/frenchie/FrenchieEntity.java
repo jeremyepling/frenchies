@@ -4,6 +4,7 @@ import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityGoal;
 import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpack;
+import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryGoal;
 import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsGoal;
 import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction;
@@ -404,6 +405,29 @@ public class FrenchieEntity extends TamableAnimal {
     public boolean canStayAtPetBed(ServerPlayer owner, BlockPos bed) {
         return canAssignPetBed(owner, bed) && !mayBeLeashed() && !isPassenger() && !hasCompanionJob()
                 && !hasToyJob() && !delivery.hasParcel() && !agility.isActive();
+    }
+
+    public boolean canDismissToBed(ServerPlayer owner) {
+        return isOwnedBy(owner) && owner.level() == level() && petBed != null
+                && petBed.dimension().equals(level().dimension()) && !mayBeLeashed() && !isPassenger()
+                && !hasCompanionJob() && !hasToyJob() && !delivery.hasParcel() && !agility.isActive()
+                && (!level().hasChunkAt(petBed.pos()) || level().getBlockState(petBed.pos()).is(FrenchieRegistry.DOG_BED.get()));
+    }
+
+    public boolean dismissToBed(ServerPlayer owner) {
+        if (!canDismissToBed(owner)) return false;
+        BlockPos bed = petBed.pos();
+        ServerLevel level = owner.level();
+        // Resolve the assigned chunk only when the owner commits the order.
+        if (!level.getBlockState(bed).is(FrenchieRegistry.DOG_BED.get())) return false;
+        if (!bed.closerToCenterThan(position(), PET_BED_ROAM_RADIUS)) {
+            Vec3 landing = CourierTrips.findLanding(level, bed, null);
+            if (landing == null || !level.getWorldBorder().isWithinBounds(BlockPos.containing(landing))) return false;
+            this.snapTo(landing, getYRot(), 0);
+            setDeltaMovement(Vec3.ZERO);
+            resetFallDistance();
+        }
+        return stayAtPetBed(owner, bed);
     }
 
     public boolean stayAtPetBed(ServerPlayer owner, BlockPos bed) {
@@ -1000,6 +1024,9 @@ public class FrenchieEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
         ItemStack itemstack = pPlayer.getItemInHand(pHand);
+        if (pHand == InteractionHand.OFF_HAND && itemstack.isEmpty() && !pPlayer.getMainHandItem().isEmpty()) {
+            return super.mobInteract(pPlayer, pHand);
+        }
         if (itemstack.getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem treat) {
             return treat.feed(this, pPlayer, pHand);
         }
@@ -1062,6 +1089,7 @@ public class FrenchieEntity extends TamableAnimal {
             if (pHand != InteractionHand.MAIN_HAND && !map && !compass && !bundle && !(empty && hasCompanionJob())) {
                 return super.mobInteract(pPlayer, pHand);
             }
+            if (!empty && !map && !compass && !bundle) return super.mobInteract(pPlayer, pHand);
             if (level().isClientSide()) return InteractionResult.SUCCESS;
             if (exerciseWheel != null) {
                 if (empty) {

@@ -85,8 +85,7 @@ public final class OwnerMenu {
             case BRINDLE -> dog.getVariant() != FrenchieVariant.BRINDLE;
             case FAWN -> dog.getVariant() != FrenchieVariant.FAWN;
             case FOLLOW, SIT -> free;
-            case STAY -> dog.petBed() != null && dog.petBed().dimension().equals(dog.level().dimension())
-                    && dog.canStayAtPetBed(owner, dog.petBed().pos());
+            case STAY -> dog.canDismissToBed(owner);
             case CARRY -> FrontpackEvents.canCarry(owner, dog);
             case OPEN_BACKPACK, REMOVE_BACKPACK -> dog.backpack().available();
             case PAUSE_JOB -> dog.logistics().active();
@@ -108,7 +107,7 @@ public final class OwnerMenu {
                 if (action == Action.SIT) dog.sitDown();
                 else dog.standUp();
             }
-            case STAY -> { return dog.stayAtPetBed(owner, dog.petBed().pos()); }
+            case STAY -> { return dog.dismissToBed(owner); }
             case CARRY -> { return FrontpackEvents.carry(owner, dog); }
             case OPEN_BACKPACK -> dog.backpack().open(owner);
             case REMOVE_BACKPACK -> dog.backpack().remove(owner);

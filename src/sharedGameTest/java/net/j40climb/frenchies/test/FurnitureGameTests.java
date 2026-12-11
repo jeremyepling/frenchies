@@ -3,6 +3,7 @@ package net.j40climb.frenchies.test;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -97,6 +98,35 @@ final class FurnitureGameTests {
                                 && restored.distanceToSqr(owner) <= 25,
                         "Whistle failed to resume following with the same assigned bed"))
                 .thenExecute(() -> CompanionTravelTests.disconnect(owner, visitor))
+                .thenSucceed();
+    }
+
+    static void dismissToBed(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 2.5, 2.5);
+        var dog = dog(h, owner);
+        var bed = new BlockPos(0, 1, 0);
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(dog.assignPetBed(owner, h.absolutePos(bed)), "Could not assign the dog bed");
+
+        var far = h.absoluteVec(new Vec3(10.5, 1, 10.5));
+        dog.snapTo(far, 45, 0);
+        dog.sitDown();
+        owner.snapTo(far.add(-1, 0, 0), 45, 0);
+        h.setBlock(bed, Blocks.AIR);
+        h.assertTrue(OwnerMenu.respond(owner, dog.getUUID(), OwnerMenu.Action.STAY) == 0
+                        && dog.isOrderedToSit() && !dog.isStayingAtPetBed(),
+                "Dismiss sent the dog to a removed bed or cleared its sit order");
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(OwnerMenu.respond(owner, dog.getUUID(), OwnerMenu.Action.STAY) == 1
+                        && dog.isStayingAtPetBed() && !dog.isOrderedToSit(),
+                "Dismiss did not send a seated dog home from outside the local bed assignment radius");
+        var home = Vec3.atCenterOf(h.absolutePos(bed));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.distanceToSqr(home) < 9,
+                        "The dismissed dog never reached the assigned pet bed"))
+                .thenExecuteFor(50, () -> h.assertTrue(dog.isStayingAtPetBed()
+                                && dog.isWithinHome(dog.blockPosition()),
+                        "The dismissed dog left the yard to follow its owner"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner))
                 .thenSucceed();
     }
 
