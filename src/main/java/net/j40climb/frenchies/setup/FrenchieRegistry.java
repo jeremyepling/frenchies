@@ -3,6 +3,8 @@ package net.j40climb.frenchies.setup;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.block.CompanionFurnitureBlock;
 import net.j40climb.frenchies.common.block.ToyBasketBlock;
+import net.j40climb.frenchies.common.block.MailboxBlock;
+import net.j40climb.frenchies.common.block.MailboxBlockEntity;
 import net.j40climb.frenchies.common.block.ToyBasketBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
@@ -113,6 +115,23 @@ public final class FrenchieRegistry extends FrenchieRegistries {
                     //?} else {
                     /*BlockEntityType.Builder.of(ToyBasketBlockEntity::new, TOY_BASKET.get()).build(null));
                     *///?}
+    public static final Supplier<Block> MAILBOX = blockWithItem("mailbox",
+            properties -> new MailboxBlock(properties.sound(SoundType.WOOD).explosionResistance(1200.0F)
+                    //? if >=26.3 {
+                    /*.pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)));
+                    *///?} else {
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+                    //?}
+    public static final Supplier<BlockEntityType<MailboxBlockEntity>> MAILBOX_TYPE =
+            BLOCK_ENTITY_TYPES.register("mailbox", () ->
+                    //? if fabric {
+                    /*net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(
+                            MailboxBlockEntity::new, MAILBOX.get()).build());
+                    *///?} else if >=26.1 {
+                    new BlockEntityType<>(MailboxBlockEntity::new, false, MAILBOX.get()));
+                    //?} else {
+                    /*BlockEntityType.Builder.of(MailboxBlockEntity::new, MAILBOX.get()).build(null));
+                    *///?}
     public static final Supplier<Block> TETHER_POST = furniture("tether_post", SoundType.WOOD, CompanionFurnitureBlock.POST);
     public static final Supplier<Block> AGILITY_HURDLE = obstacle("agility_hurdle", AgilityObstacleBlock.Kind.HURDLE);
     public static final Supplier<Block> AGILITY_HOOP = obstacle("agility_hoop", AgilityObstacleBlock.Kind.HOOP);
@@ -121,7 +140,7 @@ public final class FrenchieRegistry extends FrenchieRegistries {
     public static final Supplier<Block> AGILITY_TUNNEL = obstacle("agility_tunnel", AgilityObstacleBlock.Kind.TUNNEL);
     public static final Supplier<AgilityBatonItem> AGILITY_BATON = item("agility_baton", AgilityBatonItem::new);
     private static final List<Supplier<Block>> FURNITURE = List.of(
-            DOG_BED, FEEDING_STATION, TOY_BASKET,
+            DOG_BED, FEEDING_STATION, TOY_BASKET, MAILBOX,
             AGILITY_HURDLE, AGILITY_HOOP, AGILITY_WEAVE, AGILITY_RAMP, AGILITY_TUNNEL);
 
     public static final Supplier<EntityType<PlayBubbleEntity>> PLAY_BUBBLE = ENTITY_TYPES.register("play_bubble",

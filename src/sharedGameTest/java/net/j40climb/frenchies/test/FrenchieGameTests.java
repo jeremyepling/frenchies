@@ -104,6 +104,8 @@ final class FrenchieGameTests {
         helper.assertTrue(dog.isOwnedBy(owner) && dog.isOrderedToSit(), "Taming should make the new owner's dog sit");
         dog.mobInteract(visitor, InteractionHand.MAIN_HAND);
         helper.assertTrue(dog.isOrderedToSit() && dog.isSitting(), "A visitor changed the owner's sit order");
+        // Adoption can put the new whistle in the hotbar slot the taming bone just freed.
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         dog.mobInteract(owner, InteractionHand.MAIN_HAND);
         helper.assertTrue(!dog.isOrderedToSit() && !dog.isSitting(), "Owner could not release the sit order");
         helper.succeed();

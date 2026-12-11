@@ -2,6 +2,7 @@ package net.j40climb.frenchies.mixin;
 
 import net.j40climb.frenchies.common.entity.frenchie.assistance.DiggingAssistantEvents;
 import net.j40climb.frenchies.common.entity.frenchie.play.TreeStickSearch;
+import net.j40climb.frenchies.common.block.MailboxBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,6 +20,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class PlayerBlockRemovalMixin {
     @Shadow protected ServerLevel level;
     @Shadow @Final protected ServerPlayer player;
+
+    @Inject(method = "destroyBlock", at = @At("HEAD"), cancellable = true)
+    private void frenchies$protectMailbox(BlockPos pos, CallbackInfoReturnable<Boolean> result) {
+        if (level.getBlockEntity(pos) instanceof MailboxBlockEntity box && box.owner() != null && !box.ownedBy(player))
+            result.setReturnValue(false);
+    }
 
     // NeoForge's creative and survival break paths both return the actual removal result here.
     @Inject(method = "removeBlock", at = @At("RETURN"))

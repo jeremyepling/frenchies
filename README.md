@@ -85,7 +85,9 @@ With Create Adapted 1.31 on NeoForge, attach a lead to your Frenchie and right-c
 
 On 1.21.1, craft a bundle in ordinary survival by placing one string directly above one leather. Picking up leather unlocks the recipe.
 
-Use a bundle on your Frenchie, choose an online player or **Your bed**, check the arrival estimate, and select **Send**. A trip of 160 blocks takes about 17 seconds at normal server speed. Couriers can cross dimensions without loading terrain along the route.
+Use a bundle on your Frenchie, choose a destination, check the arrival estimate, and select **Send**. Choose a player for a hand delivery, their mailbox to leave the whole bundle for later, or **Your bed** for a delivery home. Choose **Send package** in the dog's menu for instructions. If you already hold a bundle in your offhand, the same button opens the destination list directly. A trip of 160 blocks takes about 17 seconds at normal server speed. Couriers can cross dimensions without loading terrain along the route.
+
+Craft a **Mailbox** by stacking an iron nugget, a barrel, and a wooden fence vertically in that order. Place it to register your delivery address. Your most recently placed mailbox receives mail, including while you are offline. It has 27 slots and only you can open it. If a mailbox is full or removed before delivery, the courier brings the bundle back to the sender.
 
 At the recipient's feet, the Frenchie sits with the parcel on display. Right-click with a free inventory slot to accept it. The dog looks up for a moment. A glow berry earns a happy bounce, and it heads home either way. For a bed delivery, the dog waits at your bed until you collect the bundle with an empty hand.
 

@@ -19,7 +19,7 @@ import net.minecraft.world.InteractionHand;
 public final class OwnerMenu {
     public enum Action {
         FOLLOW, SIT, STAY, CARRY, OPEN_BACKPACK, REMOVE_BACKPACK,
-        PAUSE_JOB, RESUME_JOB, CANCEL_JOB, BRINDLE, FAWN, PUT_DOWN;
+        PAUSE_JOB, RESUME_JOB, CANCEL_JOB, BRINDLE, FAWN, PUT_DOWN, SEND_PACKAGE;
 
         String key() { return name().toLowerCase(Locale.ROOT); }
         int bit() { return 1 << ordinal(); }
@@ -84,7 +84,7 @@ public final class OwnerMenu {
             case PUT_DOWN -> false;
             case BRINDLE -> dog.getVariant() != FrenchieVariant.BRINDLE;
             case FAWN -> dog.getVariant() != FrenchieVariant.FAWN;
-            case FOLLOW, SIT -> free;
+            case FOLLOW, SIT, SEND_PACKAGE -> free;
             case STAY -> dog.canDismissToBed(owner);
             case CARRY -> FrontpackEvents.canCarry(owner, dog);
             case OPEN_BACKPACK, REMOVE_BACKPACK -> dog.backpack().available();
@@ -109,6 +109,13 @@ public final class OwnerMenu {
             }
             case STAY -> { return dog.dismissToBed(owner); }
             case CARRY -> { return FrontpackEvents.carry(owner, dog); }
+            case SEND_PACKAGE -> {
+                if (owner.getOffhandItem().getItem() instanceof net.minecraft.world.item.BundleItem) {
+                    dog.delivery().openDialog(owner, InteractionHand.OFF_HAND);
+                } else {
+                    owner.sendSystemMessage(label("package_help"));
+                }
+            }
             case OPEN_BACKPACK -> dog.backpack().open(owner);
             case REMOVE_BACKPACK -> dog.backpack().remove(owner);
             case PAUSE_JOB -> dog.logistics().pause();

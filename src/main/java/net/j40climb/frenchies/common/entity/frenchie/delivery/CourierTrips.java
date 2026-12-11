@@ -36,19 +36,19 @@ import java.util.UUID;
 
 /** The world's only copy of each traveling dog, including the parcel inside its entity save. */
 public final class CourierTrips extends SavedData {
-    private record Trip(CompoundTag dog, UUID owner, Optional<UUID> player, Optional<GlobalPos> bed,
+    private record Trip(CompoundTag dog, UUID owner, Optional<UUID> player, Optional<GlobalPos> endpoint,
                         GlobalPos from, long due) {
         private static final Codec<Trip> CODEC = RecordCodecBuilder.create(i -> i.group(
                 CompoundTag.CODEC.fieldOf("dog").forGetter(Trip::dog),
                 UUIDUtil.CODEC.fieldOf("owner").forGetter(Trip::owner),
                 UUIDUtil.CODEC.optionalFieldOf("player").forGetter(Trip::player),
-                GlobalPos.CODEC.optionalFieldOf("bed").forGetter(Trip::bed),
+                GlobalPos.CODEC.optionalFieldOf("bed").forGetter(Trip::endpoint),
                 GlobalPos.CODEC.fieldOf("from").forGetter(Trip::from),
                 Codec.LONG.fieldOf("due").forGetter(Trip::due)
         ).apply(i, Trip::new));
 
         boolean returning() {
-            return player.isEmpty() && bed.isEmpty();
+            return player.isEmpty() && endpoint.isEmpty();
         }
     }
 
@@ -138,11 +138,11 @@ public final class CourierTrips extends SavedData {
         if (data != null && data.stops.remove(dog.getUUID()) != null) data.setDirty();
     }
 
-    static void depart(FrenchieEntity dog, @Nullable UUID player, @Nullable GlobalPos bed, boolean returning, int seconds) {
-        departAfterTicks(dog, player, bed, returning, 20L * seconds);
+    static void depart(FrenchieEntity dog, @Nullable UUID player, @Nullable GlobalPos endpoint, boolean returning, int seconds) {
+        departAfterTicks(dog, player, endpoint, returning, 20L * seconds);
     }
 
-    static void departAfterTicks(FrenchieEntity dog, @Nullable UUID player, @Nullable GlobalPos bed, boolean returning, long ticks) {
+    static void departAfterTicks(FrenchieEntity dog, @Nullable UUID player, @Nullable GlobalPos endpoint, boolean returning, long ticks) {
         if (dog.isRemoved()) return;
         var server = ((ServerLevel) dog.level()).getServer();
         CompanionRoster.packing(dog);
@@ -157,7 +157,7 @@ public final class CourierTrips extends SavedData {
             ticks = 0;
         }
         data.trips.add(new Trip(savedDog, dog.getOwnerReference().getUUID(),
-                Optional.ofNullable(returning ? null : player), Optional.ofNullable(returning || player != null ? null : bed),
+                Optional.ofNullable(returning ? null : player), Optional.ofNullable(returning || player != null ? null : endpoint),
                 GlobalPos.of(dog.level().dimension(), dog.blockPosition()), server.overworld().getGameTime() + Math.max(0, ticks)));
         data.setDirty();
         dog.discard();
@@ -261,10 +261,10 @@ public final class CourierTrips extends SavedData {
             ServerLevel level;
             BlockPos destination;
             ServerPlayer target = null;
-            if (trip.bed.isPresent()) {
-                GlobalPos bed = trip.bed.get();
-                level = server.getLevel(bed.dimension());
-                destination = bed.pos();
+            if (trip.endpoint.isPresent()) {
+                GlobalPos endpoint = trip.endpoint.get();
+                level = server.getLevel(endpoint.dimension());
+                destination = endpoint.pos();
             } else {
                 target = trip.returning() ? owner : server.getPlayerList().getPlayer(trip.player.orElseThrow());
                 level = DeliveryGoal.available(target) ? target.level() : null;
@@ -273,13 +273,13 @@ public final class CourierTrips extends SavedData {
 
             if (level != null && destination != null) {
                 var chunk = ChunkPos.containing(destination);
-                // An isolated bed only needs its endpoint loaded for arrival. The ticket expires on its own.
+                // Load only the arrival area. The ticket expires on its own.
                 CourierTrips.holdChunk(level, chunk);
                 if (!CourierTrips.entitiesReady(level, chunk)) continue;
-                if (trip.bed.isEmpty() || DeliveryGoal.isBedHead(level, destination)) {
+                if (trip.endpoint.isEmpty() || trip.dog.contains("FrenchieMailbox") || DeliveryGoal.isBedHead(level, destination)) {
                     Vec3 landing = findLanding(level, destination, target);
                     if (landing != null) {
-                        // The safe square can be just across the chunk boundary from a bed or recipient.
+                        // The safe square can be just across the chunk boundary from the destination.
                         var arrivalChunk = ChunkPos.containing(BlockPos.containing(landing));
                         if (!arrivalChunk.equals(chunk)) {
                             CourierTrips.holdChunk(level, arrivalChunk);
@@ -305,7 +305,8 @@ public final class CourierTrips extends SavedData {
                 iterator.set(new Trip(trip.dog, trip.owner, Optional.empty(), Optional.empty(), trip.from, now + 20L * seconds));
                 setDirty();
                 DeliveryGoal.tell(owner, trip.dog.getBooleanOr("FrenchieGoingHome", false) ? "home_unavailable"
-                        : trip.bed.isPresent() ? "bed_unavailable" : "unavailable");
+                        : trip.dog.contains("FrenchieMailbox") ? "mailbox_unavailable"
+                        : trip.endpoint.isPresent() ? "bed_unavailable" : "unavailable");
             }
             // An absent owner or unsafe return point leaves the dog and cargo in transit until a safe arrival.
         }
