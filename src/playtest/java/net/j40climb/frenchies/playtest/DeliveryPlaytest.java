@@ -9,6 +9,7 @@ import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryScreen;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
@@ -72,7 +73,7 @@ final class DeliveryPlaytest {
             });
             useDog(t, true);
             t.awaitClient("Escape the chooser without transferring the bundle", mc ->
-                    mc.screen instanceof DeliveryScreen && mc.screen.keyPressed(keyPress(InputConstants.KEY_ESCAPE)));
+                    mc.screen instanceof DeliveryScreen && pressKey(mc.screen, InputConstants.KEY_ESCAPE));
             useDog(t, true);
             openChooser(t);
             t.screenshot("delivery-choose-destination");
@@ -235,14 +236,16 @@ final class DeliveryPlaytest {
         if (!(mc.screen instanceof DeliveryScreen)) return false;
         Optional<Button> button = widgets(mc.screen).filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(b -> b.isActive() && b.getMessage().getString().equals(label)).findFirst();
-        return button.isPresent() && button.get().keyPressed(keyPress(InputConstants.KEY_RETURN));
+        return button.isPresent() && pressKey(button.get(), InputConstants.KEY_RETURN);
     }
 
-    private static KeyEvent keyPress(int key) {
-        //? if <26.4 {
-        return new KeyEvent(key, 0, 0);
+    private static boolean pressKey(GuiEventListener target, int key) {
+        //? if <26.1 {
+        /*return target.keyPressed(key, 0, 0);
+        *///?} elif <26.4 {
+        return target.keyPressed(new KeyEvent(key, 0, 0));
         //?} else {
-        /*return new KeyEvent(key, 0, 0, false);
+        /*return target.keyPressed(new KeyEvent(key, 0, 0, false));
         *///?}
     }
 
