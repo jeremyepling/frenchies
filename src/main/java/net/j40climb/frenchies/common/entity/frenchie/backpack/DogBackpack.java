@@ -2,7 +2,6 @@ package net.j40climb.frenchies.common.entity.frenchie.backpack;
 
 import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipment;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
@@ -14,7 +13,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -45,43 +43,41 @@ public final class DogBackpack {
     }
 
     public boolean canAccess(Player player) {
-        return player.isAlive() && !player.isSpectator() && dog.isAlive() && player.level() == dog.level()
-                && dog.isTame() && dog.isOwnedBy(player) && player.isWithinEntityInteractionRange(dog, 0);
+        return dog.canOwnerInteract(player);
     }
 
     public boolean claimsInteraction(Player player, InteractionHand hand) {
         if (!DogBackpackIntegration.enabled() || !dog.isAlive() || !dog.isTame() || !dog.isOwnedBy(player)) return false;
-        ItemStack held = player.getItemInHand(hand);
-        if (DogBackpackIntegration.isBackpack(held)) return true;
-        return !dog.backpackAppearance().isEmpty() && player.isShiftKeyDown()
-                && (held.is(Items.SHEARS) || hand == InteractionHand.MAIN_HAND && held.isEmpty()
-                && player.getOffhandItem().isEmpty() && FrontpackEquipment.wornBy(player).isEmpty());
+        return DogBackpackIntegration.isBackpack(player.getItemInHand(hand));
     }
 
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (!claimsInteraction(player, hand)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer owner && canAccess(owner)) {
             ItemStack held = owner.getItemInHand(hand);
-            if (DogBackpackIntegration.isBackpack(held)) {
-                if (!worn.isEmpty() || unresolved != null) {
-                    tell(owner, "occupied");
-                } else if (held.getCount() == 1) {
-                    // Move the backing stack itself. An independent stack could share its storage UUID.
-                    owner.setItemInHand(hand, ItemStack.EMPTY);
-                    setWorn(held);
-                    owner.playSound(SoundEvents.ITEM_PICKUP, 1.0F, 1.0F);
-                    tell(owner, "equipped");
-                }
-            } else if (held.is(Items.SHEARS)) {
-                remove(owner);
-            } else if (!worn.isEmpty()) {
-                DogBackpackIntegration.open(owner, dog);
+            if (!worn.isEmpty() || unresolved != null) {
+                tell(owner, "occupied");
+            } else if (held.getCount() == 1) {
+                // Move the backing stack itself. An independent stack could share its storage UUID.
+                owner.setItemInHand(hand, ItemStack.EMPTY);
+                setWorn(held);
+                owner.playSound(SoundEvents.ITEM_PICKUP, 1.0F, 1.0F);
+                tell(owner, "equipped");
             }
         }
         return InteractionResult.SUCCESS;
     }
 
-    private void remove(ServerPlayer owner) {
+    public boolean available() {
+        return DogBackpackIntegration.enabled() && !worn.isEmpty();
+    }
+
+    public void open(ServerPlayer owner) {
+        if (available() && canAccess(owner)) DogBackpackIntegration.open(owner, dog);
+    }
+
+    public void remove(ServerPlayer owner) {
+        if (!available() || !canAccess(owner)) return;
         DogBackpackIntegration.close(owner, dog);
         int slot = owner.getInventory().getFreeSlot();
         if (slot < 0) {

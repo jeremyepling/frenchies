@@ -2,6 +2,9 @@ package net.j40climb.frenchies.setup;
 
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.block.CompanionFurnitureBlock;
+import net.j40climb.frenchies.common.block.ToyBasketBlock;
+import net.j40climb.frenchies.common.block.ToyBasketBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
@@ -98,7 +101,18 @@ public final class FrenchieRegistry extends FrenchieRegistries {
     public static final Supplier<Block> FEEDING_STATION = furniture("feeding_station", SoundType.WOOD, CompanionFurnitureBlock.FEEDING_STATION);
     public static final Supplier<Block> FOOD_BOWL = furniture("food_bowl", SoundType.WOOD, CompanionFurnitureBlock.BOWL);
     public static final Supplier<Block> WATER_BOWL = furniture("water_bowl", SoundType.WOOD, CompanionFurnitureBlock.BOWL);
-    public static final Supplier<Block> TOY_BASKET = furniture("toy_basket", SoundType.WOOD, CompanionFurnitureBlock.BASKET);
+    public static final Supplier<Block> TOY_BASKET = blockWithItem("toy_basket",
+            properties -> new ToyBasketBlock(properties.sound(SoundType.WOOD)));
+    public static final Supplier<BlockEntityType<ToyBasketBlockEntity>> TOY_BASKET_TYPE =
+            BLOCK_ENTITY_TYPES.register("toy_basket", () ->
+                    //? if fabric {
+                    /*net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(
+                            ToyBasketBlockEntity::new, TOY_BASKET.get()).build());
+                    *///?} else if >=26.1 {
+                    new BlockEntityType<>(ToyBasketBlockEntity::new, false, TOY_BASKET.get()));
+                    //?} else {
+                    /*BlockEntityType.Builder.of(ToyBasketBlockEntity::new, TOY_BASKET.get()).build(null));
+                    *///?}
     public static final Supplier<Block> TETHER_POST = furniture("tether_post", SoundType.WOOD, CompanionFurnitureBlock.POST);
     public static final Supplier<Block> AGILITY_HURDLE = obstacle("agility_hurdle", AgilityObstacleBlock.Kind.HURDLE);
     public static final Supplier<Block> AGILITY_HOOP = obstacle("agility_hoop", AgilityObstacleBlock.Kind.HOOP);

@@ -1,5 +1,6 @@
 package net.j40climb.frenchies;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenuPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -47,6 +48,7 @@ public final class FabricFrenchies implements ModInitializer {
         });
         PayloadTypeRegistry.serverboundPlay().register(PutDownFrenchiePayload.TYPE, PutDownFrenchiePayload.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DeliveryPopupPayload.TYPE, DeliveryPopupPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(OwnerMenuPayload.TYPE, OwnerMenuPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PutDownFrenchiePayload.TYPE,
                 (payload, context) -> PutDownFrenchiePayload.handle(context.player()));
         FabricGameplayEvents.register();

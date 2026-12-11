@@ -7,6 +7,7 @@ import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.compat.create.ExerciseWheelEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -172,9 +173,16 @@ public final class ExerciseWheelGameTests {
                     }).thenExecute(() -> {
                         owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
                         owner.setItemInHand(HAND, ItemStack.EMPTY);
+                        move(owner, station.pos.north(2));
+                        var runner = live(h, owner, dogId);
                         owner.setShiftKeyDown(true);
-                        GameTestPlayers.interact(owner, live(h, owner, dogId), HAND);
+                        GameTestPlayers.interact(owner, runner, HAND);
                         owner.setShiftKeyDown(false);
+                        station.assigned(runner);
+                        h.assertTrue(!FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
+                                "Opening the owner menu moved the runner into the pack");
+                        h.assertTrue(OwnerMenu.respond(owner, dogId, OwnerMenu.Action.CARRY) == 1,
+                                "The owner menu refused to carry the wheel runner");
                         var packed = FrontpackAttachments.pack(owner);
                         h.assertTrue(packed.hasCarriedFrenchie()
                                         && packed.frenchieNBT().read("UUID", UUIDUtil.CODEC).filter(dogId::equals).isPresent()

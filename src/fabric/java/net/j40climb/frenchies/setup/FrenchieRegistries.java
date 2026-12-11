@@ -13,6 +13,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.core.Registry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
@@ -35,6 +36,7 @@ class FrenchieRegistries {
 
     static final Entries<Item> ITEMS = new Entries<>(BuiltInRegistries.ITEM);
     static final Entries<Block> BLOCKS = new Entries<>(BuiltInRegistries.BLOCK);
+    static final Entries<BlockEntityType<?>> BLOCK_ENTITY_TYPES = new Entries<>(BuiltInRegistries.BLOCK_ENTITY_TYPE);
     static final Entries<EntityType<?>> ENTITY_TYPES = new Entries<>(BuiltInRegistries.ENTITY_TYPE);
     static final Entries<RecipeSerializer<?>> RECIPE_SERIALIZERS = new Entries<>(BuiltInRegistries.RECIPE_SERIALIZER);
     //? if >=26.1 {

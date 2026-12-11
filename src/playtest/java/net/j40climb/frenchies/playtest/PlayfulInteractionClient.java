@@ -23,7 +23,7 @@ import java.util.Set;
 @EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 public final class PlayfulInteractionClient {
     private static final String ROLE = System.getProperty("frenchies.playfulTest.client");
-    private enum OwnerStep { IDLE, TRICK, BELLY, RUB, PET_LOOK, PET, EXIT }
+    private enum OwnerStep { IDLE, TRICK, BELLY, PET_LOOK, PET, EXIT }
     private static OwnerStep ownerStep = OwnerStep.IDLE;
     private static int ownerTicks;
     private static final Set<String> captured = new HashSet<>();
@@ -55,7 +55,6 @@ public final class PlayfulInteractionClient {
         } else if ("Owner".equals(ROLE)) {
             if (text.equals(PlayfulInteractionServer.TRICK)) ownerStep = OwnerStep.TRICK;
             else if (text.equals(PlayfulInteractionServer.BELLY)) ownerStep = OwnerStep.BELLY;
-            else if (text.equals(PlayfulInteractionServer.RUB)) ownerStep = OwnerStep.RUB;
             else if (text.equals(PlayfulInteractionServer.PET)) ownerStep = OwnerStep.PET;
             ownerTicks = 0;
         }
@@ -70,7 +69,14 @@ public final class PlayfulInteractionClient {
             mc.stop();
             return;
         }
-        if (mc.level == null || mc.player == null || mc.gameMode == null || mc.screen != null) return;
+        if (mc.level == null || mc.player == null || mc.gameMode == null) return;
+        if (mc.screen != null) {
+            if (ownerStep == OwnerStep.TRICK || ownerStep == OwnerStep.BELLY) {
+                String action = ownerStep == OwnerStep.TRICK ? "backflip" : "belly_rub";
+                if (DeliveryPlaytest.pressOwnerAction(mc, action)) ownerStep = OwnerStep.IDLE;
+            }
+            return;
+        }
         if (!(mc.level.getEntity(PlayfulInteractionServer.DOG) instanceof FrenchieEntity dog)) return;
         if ("Owner".equals(ROLE)) owner(mc, dog);
         else if ("Visitor".equals(ROLE)) observer(mc, dog);
@@ -78,27 +84,13 @@ public final class PlayfulInteractionClient {
 
     private static void owner(Minecraft mc, FrenchieEntity dog) {
         switch (ownerStep) {
-            case TRICK -> {
-                if (!mc.player.getMainHandItem().is(Items.BONE)) return;
-                mc.options.keyShift.setDown(true);
-                mc.player.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
-                if (++ownerTicks < 8) return;
-                mc.gameMode.interact(mc.player, dog,
-                        new EntityHitResult(dog, dog.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND);
-                mc.options.keyShift.setDown(false);
-                ownerStep = OwnerStep.IDLE;
-            }
-            case BELLY -> {
+            case TRICK, BELLY -> {
                 if (!mc.player.getMainHandItem().isEmpty()) return;
                 mc.options.keyShift.setDown(true);
                 mc.player.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
-            }
-            case RUB -> {
-                mc.options.keyShift.setDown(false);
-                if (dog.bellyStage() != BellyRub.WAITING || ++ownerTicks < 6) return;
+                if (++ownerTicks != 8) return;
                 mc.gameMode.interact(mc.player, dog,
                         new EntityHitResult(dog, dog.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND);
-                ownerStep = OwnerStep.IDLE;
             }
             case PET_LOOK, PET -> {
                 mc.options.keyShift.setDown(false);
@@ -166,7 +158,7 @@ public final class PlayfulInteractionClient {
             case 5 -> "trick-roll-up";
             case 6 -> "trick-lap";
             default -> switch (dog.bellyStage()) {
-                case BellyRub.WAITING -> "belly-up";
+                case BellyRub.ROLL_OVER, BellyRub.WAITING -> "belly-up";
                 case BellyRub.RUBBING -> dog.level().getGameTime() - dog.bellyStageStart() < 5
                         ? "belly-kick-high" : "belly-kick-low";
                 case BellyRub.LEAN_IN -> "pet-lean";

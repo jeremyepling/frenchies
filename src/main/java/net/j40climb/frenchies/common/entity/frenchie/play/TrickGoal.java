@@ -27,11 +27,14 @@ final class TrickGoal extends Goal {
     long cooldown() { return nextTrick; }
     void loadCooldown(long tick) { nextTrick = tick; }
 
+    boolean canRequest() {
+        return dog.level().getGameTime() >= nextTrick && dog.trickStage() == NONE && available()
+                && dog.play().canWatch(false) && PlaySafety.clearGroundSegment(dog, dog.position(), dog.position());
+    }
+
     boolean request() {
-        long now = dog.level().getGameTime();
-        if (now < nextTrick || dog.trickStage() != NONE || !available() || !dog.play().canWatch(false)
-                || !PlaySafety.clearGroundSegment(dog, dog.position(), dog.position())) return false;
-        requestUntil = now + 10;
+        if (!canRequest()) return false;
+        requestUntil = dog.level().getGameTime() + 10;
         return true;
     }
 

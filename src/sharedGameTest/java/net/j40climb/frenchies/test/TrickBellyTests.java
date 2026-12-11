@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages.BellyRub;
@@ -117,12 +118,12 @@ final class TrickBellyTests {
                 .thenExecuteFor(35, () -> h.assertTrue(dog.bellyStage() == BellyRub.NONE,
                         "Standing nearby while facing away invited a pet"))
                 .thenExecute(() -> owner.snapTo(dog.position().add(1.5, 0, 0), 90, 0))
-                .thenExecuteFor(45, () -> {
+                .thenWaitUntil(() -> {
                     owner.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
                     dog.getNavigation().stop();
+                    h.assertTrue(dog.bellyStage() == BellyRub.LEAN_IN,
+                            "Standing still and looking at the Frenchie did not invite a pet");
                 })
-                .thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.LEAN_IN,
-                        "Standing still and looking at the Frenchie did not invite a pet"))
                 .thenExecute(() -> {
                     visitor.snapTo(dog.position().add(0, 0, -2), 0, 0);
                     try (var sounds = GameTestEffects.sounds(visitor, SoundEvents.WOOL_HIT, dog.position(), 4)) {
@@ -194,6 +195,30 @@ final class TrickBellyTests {
         owner.snapTo(nearby, 90, 0);
         h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.SIT) == 1 && dog.isOrderedToSit(),
                 "Owner menu failed to sit the dog");
+        CompanionTravelTests.disconnect(owner, visitor);
+        h.succeed();
+    }
+
+    static void menuCoat(GameTestHelper h) {
+        var owner = player(h);
+        var visitor = player(h);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
+        dog.tame(owner);
+        dog.setVariant(FrenchieVariant.FAWN);
+        dog.sitDown();
+        owner.snapTo(dog.position().add(1, 0, 0), 90, 0);
+        visitor.snapTo(dog.position().add(-1, 0, 0), -90, 0);
+        var id = dog.getUUID();
+        h.assertTrue(OwnerMenu.respond(visitor, id, OwnerMenu.Action.BRINDLE) == 0 && dog.getVariant() == FrenchieVariant.FAWN,
+                "A visitor changed the owner's Frenchie coat");
+        h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.BRINDLE) == 1 && dog.getVariant() == FrenchieVariant.BRINDLE
+                        && dog.isOrderedToSit(), "Selecting Brindle did not recolor the seated Frenchie");
+        var restored = CompanionTravelTests.reload(h, dog);
+        h.assertTrue(restored.getVariant() == FrenchieVariant.BRINDLE && restored.isOwnedBy(owner)
+                        && restored.getUUID().equals(id) && restored.isOrderedToSit(),
+                "Reload lost the dog's coat, identity, owner or sit order");
+        h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.FAWN) == 1 && restored.getVariant() == FrenchieVariant.FAWN
+                        && restored.isOrderedToSit(), "Selecting Fawn failed to restore the coat on the same seated dog");
         CompanionTravelTests.disconnect(owner, visitor);
         h.succeed();
     }

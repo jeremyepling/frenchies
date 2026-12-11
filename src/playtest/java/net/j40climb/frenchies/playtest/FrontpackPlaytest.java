@@ -278,7 +278,8 @@ final class FrontpackPlaytest {
                     && mc.player.getMainHandItem().isEmpty()
                     && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
         });
-        t.client("Right-click the dog to pick it up", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Open the owner menu", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.awaitClient("Choose the equipped front pack", mc -> DeliveryPlaytest.pressOwnerAction(mc, "carry"));
     }
 
     private static void swapHotbar(Playtest t, int equipmentSlot, int hotbarSlot) {

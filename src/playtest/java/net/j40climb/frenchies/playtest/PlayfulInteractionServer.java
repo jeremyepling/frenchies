@@ -52,7 +52,6 @@ public final class PlayfulInteractionServer {
     static final UUID DOG = UUID.fromString("4b71b711-69b1-489d-960c-b7a3044860be");
     static final String TRICK = "Playful fixture: trick";
     static final String BELLY = "Playful fixture: belly";
-    static final String RUB = "Playful fixture: rub";
     static final String PET_LOOK = "Playful fixture: look for lean";
     static final String PET = "Playful fixture: pet";
     static final String STICK = "Playful fixture: stick portrait";
@@ -65,7 +64,7 @@ public final class PlayfulInteractionServer {
     private static final String[] DRY_FRAMES = {"dry-shake", "dry-shoulder", "dry-roll", "dry-drag"};
     private static final String[] SNOW_FRAMES = {"snow-dive", "snow-plow", "snow-pop"};
     private enum Step {
-        JOIN, TRICK, BELLY, RUB, BELLY_EXIT, PET_LOOK, PET, PET_EXIT,
+        JOIN, TRICK, BELLY, BELLY_EXIT, PET_LOOK, PET, PET_EXIT,
         SWIM, DRY, SNOW_INVITE, SNOW, DIG, DIG_STICK, REJOIN, EXIT
     }
     private static Step step = Step.JOIN;
@@ -129,7 +128,7 @@ public final class PlayfulInteractionServer {
                     dog.standUp();
                     dog.snapTo(Vec3.atBottomCenterOf(YARD), 0, 0);
                     require(level.addFreshEntity(dog), "Could not add Frenchie");
-                    owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE));
+                    owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                     owner.teleportTo(level, 0.5, 200, 2.5, Set.of(), 180, 0, true);
                     cue(owner, TRICK);
                     advance(Step.TRICK, now);
@@ -148,13 +147,7 @@ public final class PlayfulInteractionServer {
                     advance(Step.BELLY, now);
                 }
                 case BELLY -> {
-                    if (dog != null && dog.bellyStage() == BellyRub.WAITING && frame("belly-up")) {
-                        cue(owner, RUB);
-                        advance(Step.RUB, now);
-                    }
-                }
-                case RUB -> {
-                    if (dog == null || dog.bellyStage() != BellyRub.RUBBING || !frames(BELLY_FRAMES)) break;
+                    if (dog == null || !frames(BELLY_FRAMES)) break;
                     require(!dog.isOrderedToSit(), "Belly rub toggled sit");
                     owner.teleportTo(level, 5.5, 200, 5.5, Set.of(), 180, 0, true);
                     advance(Step.BELLY_EXIT, now);

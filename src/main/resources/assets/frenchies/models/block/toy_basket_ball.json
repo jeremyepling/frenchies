@@ -1,0 +1,61 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "#toy", "toy": "frenchies:block/basket_ball"},
+  "elements": [
+    {
+      "from": [4.75, 3.25, 7], "to": [6.75, 4, 9],
+      "faces": {
+        "up": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "down": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "north": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "south": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "west": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "east": {"texture": "#toy", "uv": [4, 4, 12, 12]}
+      }
+    },
+    {
+      "from": [4.0, 4, 6.25], "to": [7.5, 4.75, 9.75],
+      "faces": {
+        "up": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "down": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "north": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "south": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "west": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "east": {"texture": "#toy", "uv": [4, 4, 12, 12]}
+      }
+    },
+    {
+      "from": [3.5, 4.75, 5.75], "to": [8.0, 7.25, 10.25],
+      "faces": {
+        "up": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "down": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "north": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "south": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "west": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "east": {"texture": "#toy", "uv": [4, 4, 12, 12]}
+      }
+    },
+    {
+      "from": [4.0, 7.25, 6.25], "to": [7.5, 8, 9.75],
+      "faces": {
+        "up": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "down": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "north": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "south": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "west": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "east": {"texture": "#toy", "uv": [4, 4, 12, 12]}
+      }
+    },
+    {
+      "from": [4.75, 8, 7], "to": [6.75, 8.75, 9],
+      "faces": {
+        "up": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "down": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "north": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "south": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "west": {"texture": "#toy", "uv": [4, 4, 12, 12]},
+        "east": {"texture": "#toy", "uv": [4, 4, 12, 12]}
+      }
+    }
+  ]
+}

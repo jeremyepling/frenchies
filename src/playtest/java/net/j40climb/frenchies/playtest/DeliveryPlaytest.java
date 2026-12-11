@@ -239,8 +239,13 @@ final class DeliveryPlaytest {
         });
     }
 
+    static boolean pressOwnerAction(Minecraft mc, String action) {
+        return mc.screen instanceof net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen
+                && pressLabel(mc, Component.translatable("frenchie.frenchies.owner." + action).getString());
+    }
+
     static boolean pressLabel(Minecraft mc, String label) {
-        if (!(mc.screen instanceof DeliveryScreen)) return false;
+        if (!(mc.screen instanceof DeliveryScreen) && !(mc.screen instanceof net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen)) return false;
         Optional<Button> button = widgets(mc.screen).filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(b -> b.active && b.visible && b.getMessage().getString().equals(label)).findFirst();
         //? if <26.3 {

@@ -56,7 +56,10 @@ public final class FrenchiePlay {
     public boolean requestDigging(BlockPos broken) { return digging.request(broken); }
     public void inviteSnowball(Vec3 impact) { weather.inviteSnowball(impact); }
 
-    public void requestTrick() { trick.request(); }
+    public boolean canRequestAffection(ServerPlayer owner) { return bellyRub.canRequest(owner); }
+    public boolean canRequestTrick() { return trick.canRequest(); }
+    public boolean requestTrick() { return trick.request(); }
+    public boolean requestAffection(ServerPlayer owner, boolean belly) { return bellyRub.request(owner, belly); }
     public boolean affectionClick(ServerPlayer owner) { return bellyRub.ownerClick(owner); }
     public void cancelAffection() { bellyRub.command(); }
     public boolean bellyInvitationPending() { return bellyRub.invitationPending(); }

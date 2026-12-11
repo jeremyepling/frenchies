@@ -1,5 +1,7 @@
 package net.j40climb.frenchies.setup;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenuPayload;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieModel;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
@@ -51,8 +53,11 @@ public final class FrenchieClient {
     public static void networking(RegisterClientPayloadHandlersEvent event) {
         event.register(DeliveryPopupPayload.TYPE, (data, context) ->
                 Minecraft.getInstance().setScreen(new DeliveryScreen(data)));
+        event.register(OwnerMenuPayload.TYPE, (data, context) ->
+                Minecraft.getInstance().setScreen(new OwnerScreen(data)));
     }
     //?} else {
-    /*public static void openDelivery(DeliveryPopupPayload data) { Minecraft.getInstance().setScreen(new DeliveryScreen(data)); }
+    /*public static void openOwnerMenu(OwnerMenuPayload data) { Minecraft.getInstance().setScreen(new OwnerScreen(data)); }
+    public static void openDelivery(DeliveryPopupPayload data) { Minecraft.getInstance().setScreen(new DeliveryScreen(data)); }
     *///?}
 }

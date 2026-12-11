@@ -77,6 +77,7 @@ final class BackpackPlaytest {
         t.screenshot("backpack-worn-rear-three-quarter", mc -> aim(mc, id[0]));
 
         clickDog(t, id, true);
+        t.awaitClient("Choose Open Backpack", mc -> DeliveryPlaytest.pressOwnerAction(mc, "open_backpack"));
         t.awaitClient("Wait for the named native backpack screen to show the eleven amethyst shards", mc ->
                 mc.screen instanceof BackpackScreen screen && PACK_NAME.equals(screen.getTitle())
                         && screen.getMenu().getSlot(0).getItem().is(Items.AMETHYST_SHARD)
@@ -98,10 +99,13 @@ final class BackpackPlaytest {
 
         for (var tier : List.of(new Tier("iron", ModItems.IRON_BACKPACK.get(), 0x963C46, 0xD4D7DD),
                 new Tier("diamond", ModItems.DIAMOND_BACKPACK.get(), 0x286B50, 0x53C9BC))) {
-            t.server("Give the owner shears to swap to the " + tier.name + " tier",
-                    owner -> owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SHEARS)));
-            t.awaitClient("Wait for shears", mc -> mc.player.getMainHandItem().is(Items.SHEARS));
+            t.server("Empty both hands to manage the worn pack", owner -> {
+                owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                owner.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            });
+            t.awaitClient("Wait for an empty hand", mc -> mc.player.getMainHandItem().isEmpty());
             clickDog(t, id, true);
+            t.awaitClient("Choose Remove Backpack", mc -> DeliveryPlaytest.pressOwnerAction(mc, "remove_backpack"));
             t.awaitClient("Wait for the previous backpack to come off", mc ->
                     mc.level.getEntity(id[0]) instanceof FrenchieEntity dog && dog.backpackAppearance().isEmpty());
             t.server("Give the owner the dyed " + tier.name + " backpack", owner -> {

@@ -5,7 +5,7 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderState;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -92,7 +92,7 @@ final class AdventureOutfitPlaytest {
             player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
             var dog = spawn(player, FLIGHT_PAD);
             player.setShiftKeyDown(true);
-            FrontpackEvents.interact(player, dog, InteractionHand.MAIN_HAND);
+            OwnerMenu.perform(player, dog, OwnerMenu.Action.CARRY);
             player.setShiftKeyDown(false);
             Playtest.require(player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie(),
                     "The fixture carrier could not pick up its dog");

@@ -1,5 +1,6 @@
 package net.j40climb.frenchies;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenuPayload;
 //? if >=26.1 {
 import net.j40climb.frenchies.compat.create.CreateFarmersDelightCompat;
 //?}
@@ -83,9 +84,12 @@ public final class NeoForgeFrenchies {
                 (payload, context) -> PutDownFrenchiePayload.handle((ServerPlayer) context.player()));
         //? if >=26.1 {
         registrar.versioned("2").playToClient(DeliveryPopupPayload.TYPE, DeliveryPopupPayload.STREAM_CODEC);
+        registrar.playToClient(OwnerMenuPayload.TYPE, OwnerMenuPayload.STREAM_CODEC);
         //?} else {
         /*registrar.versioned("2").playToClient(DeliveryPopupPayload.TYPE, DeliveryPopupPayload.STREAM_CODEC,
                 (packet, context) -> net.j40climb.frenchies.setup.FrenchieClient.openDelivery(packet));
+        registrar.playToClient(OwnerMenuPayload.TYPE, OwnerMenuPayload.STREAM_CODEC,
+                (packet, context) -> net.j40climb.frenchies.setup.FrenchieClient.openOwnerMenu(packet));
         *///?}
     }
 }

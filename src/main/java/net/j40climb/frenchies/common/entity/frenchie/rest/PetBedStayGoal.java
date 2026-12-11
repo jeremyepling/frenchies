@@ -12,12 +12,15 @@ import net.minecraft.world.entity.ai.goal.Goal;
 public final class PetBedStayGoal extends Goal {
     private final FrenchieEntity dog;
     private final PetBedGoal nap;
+    private final FurnitureVisitGoal toys;
+    private boolean playing;
     private boolean napping;
     private long nextWalk;
 
     public PetBedStayGoal(FrenchieEntity dog) {
         this.dog = dog;
         this.nap = new PetBedGoal(dog);
+        this.toys = new FurnitureVisitGoal(dog);
         setFlags(EnumSet.of(Flag.MOVE, Flag.JUMP, Flag.LOOK));
     }
 
@@ -26,15 +29,32 @@ public final class PetBedStayGoal extends Goal {
         return dog.isStayingAtPetBed();
     }
 
+    public boolean requestBasket() {
+        return !playing && toys.requestBasket();
+    }
+
     @Override
     public void tick() {
+        if (playing) {
+            if (toys.canContinueToUse()) {
+                toys.tick();
+                return;
+            }
+            toys.stop();
+            playing = false;
+        }
         if (napping) {
-            if (nap.canContinueToUse()) {
+            if (!toys.hasRequest() && nap.canContinueToUse()) {
                 nap.tick();
                 return;
             }
             nap.stop();
             napping = false;
+        }
+        if (toys.canUse()) {
+            toys.start();
+            playing = true;
+            return;
         }
         if (nap.canUse()) {
             nap.start();
@@ -73,6 +93,8 @@ public final class PetBedStayGoal extends Goal {
 
     @Override
     public void stop() {
+        if (playing || toys.hasRequest()) toys.stop();
+        playing = false;
         if (napping) nap.stop();
         napping = false;
         dog.getNavigation().stop();

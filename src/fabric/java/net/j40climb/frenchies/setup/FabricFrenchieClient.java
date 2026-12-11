@@ -1,5 +1,7 @@
 package net.j40climb.frenchies.setup;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenuPayload;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -28,6 +30,8 @@ public final class FabricFrenchieClient implements ClientModInitializer {
         EntityRendererRegistry.register(FrenchieRegistry.THROWN_SQUEAKY_TOY.get(), ThrownItemRenderer::new);
         ClientPlayNetworking.registerGlobalReceiver(DeliveryPopupPayload.TYPE, (payload, context) ->
                 Minecraft.getInstance().setScreen(new DeliveryScreen(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(OwnerMenuPayload.TYPE, (payload, context) ->
+                Minecraft.getInstance().setScreen(new OwnerScreen(payload)));
         FabricFrontpackClient.register();
         //? if >=26.1 {
         HudElementRegistry.addLast(SqueakyToyChargeHud.ID, SqueakyToyChargeHud::draw);

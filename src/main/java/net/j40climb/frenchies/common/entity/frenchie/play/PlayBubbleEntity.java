@@ -61,6 +61,16 @@ public final class PlayBubbleEntity extends Entity {
         if (noseDogId() != -1) pop(false);
     }
 
+    public static boolean basketBubble(FrenchieEntity dog) {
+        var level = dog.level();
+        if (!(level instanceof ServerLevel)
+                || level.getEntitiesOfClass(PlayBubbleEntity.class, dog.getBoundingBox().inflate(16)).size() >= 6) return false;
+        var bubble = new PlayBubbleEntity(net.j40climb.frenchies.setup.FrenchieRegistry.PLAY_BUBBLE.get(), level);
+        bubble.claim(dog);
+        bubble.settleOn(dog);
+        return level.noBlockCollision(bubble, bubble.getBoundingBox()) && level.addFreshEntity(bubble);
+    }
+
     void settleOn(FrenchieEntity dog) {
         landedAt = level().getGameTime();
         entityData.set(NOSE_DOG, dog.getId());

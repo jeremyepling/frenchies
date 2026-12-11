@@ -66,7 +66,8 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_reaction_thunder", 720, CompanionReactionTests::thunder);
         registerPlayTest(yard, "companion_reaction_fall", 250, CompanionReactionTests::fall);
         registerPlayTest(yard, "companion_reaction_ravine", 250, CompanionReactionTests::ravine);
-        registerPlayTest(yard, "companion_reaction_quiet", 1700, CompanionReactionTests::quiet);
+        registerPlayTest(yard, "companion_reaction_quiet", 1700, TestEnvironmentDefinition.Weather.Type.CLEAR,
+                true, CompanionReactionTests::quiet);
         registerPlayTest(yard, "companion_reaction_lava", 180, CompanionReactionTests::lava);
         registerPlayTest(yard, "companion_reaction_herd_cow", 200, h -> CompanionReactionTests.herd(h, false));
         registerPlayTest(yard, "companion_reaction_herd_sheep", 200, h -> CompanionReactionTests.herd(h, true));
@@ -123,6 +124,7 @@ public record CompanionTests(
                 AdventureOutfitGameTests::scubaFromShore);
         registerPlayTest(yard, "adventure_thunder", 1200, AdventureOutfitGameTests::thunder);
         registerPlayTest(yard, "adventure_snow", 1150, TestEnvironmentDefinition.Weather.Type.RAIN, true, AdventureOutfitGameTests::snow);
+        registerPlayTest(yard, "owner_menu_coat", 100, TrickBellyTests::menuCoat);
         registerPlayTest(yard, "owner_menu_orders", 100, TrickBellyTests::menuOrders);
         registerPlayTest(yard, "play_trick_backflop", 200, TrickBellyTests::trick);
         registerPlayTest(yard, "play_belly_rub", 200, TrickBellyTests::belly);
@@ -227,7 +229,7 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_delivery_blocked_departure",
                 FrenchiePen.STRUCTURE, 650, FrenchieDeliveryGameTests::blockedDeparture);
         registerTest(defaultEnv, "frenchie_delivery_legacy_bed_pickup", FrenchieDeliveryGameTests::legacyBedPickup);
-        registerTest(defaultEnv, "frenchie_delivery_respawn_preview", FrenchieBedPreviewGameTest::respawnPreview);
+        registerStructureTest(defaultEnv, "frenchie_delivery_respawn_preview", yard, 100, FrenchieBedPreviewGameTest::respawnPreview);
         registerStructureTest(defaultEnv, "frenchie_delivery_unloaded_bed",
                 FrenchiePen.STRUCTURE, 4000, FrenchieDeliveryGameTests::unloadedHomeBed);
         registerTest(defaultEnv, "frenchie_frontpack_respawn_release", FrenchieGameTests::frontpackRespawnRelease);

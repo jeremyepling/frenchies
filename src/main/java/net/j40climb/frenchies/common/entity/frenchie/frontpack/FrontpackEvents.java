@@ -14,75 +14,27 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Event handler for Frenchie frontpack pickup/putdown interactions.
  *
- * Pickup: Shift-right-click on tamed Frenchie (owned by you)
+ * Pickup: Carry from the owner menu.
  * Put down: Shift-right-click air, or remove the last equipped front pack.
  */
 public class FrontpackEvents {
 
-    private static boolean isHandlingTool(ItemStack stack) {
-        return stack.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || stack.is(FrenchieRegistry.AGILITY_BATON.get())
-                || stack.getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem
-                || net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction.wrench(stack);
+    public static boolean canCarry(ServerPlayer player, FrenchieEntity frenchie) {
+        return frenchie.canOwnerInteract(player) && !frenchie.isBaby() && !frenchie.isPassenger()
+                && !frenchie.isBellyRubPose() && !FrontpackEquipment.wornBy(player).isEmpty()
+                && !FrontpackAttachments.pack(player).hasCarriedFrenchie();
     }
 
-    /**
-     * Handle shift-right-click on Frenchie to pick it up.
-     */
-    public static InteractionResult interact(Player player, Entity target, InteractionHand hand) {
-        if (isHandlingTool(player.getItemInHand(hand))
-                || player.getMainHandItem().isEmpty() && isHandlingTool(player.getOffhandItem())) return InteractionResult.PASS;
-        // Pickup conditions
-        if (!player.isShiftKeyDown()) return InteractionResult.PASS;
-        if (!(target instanceof FrenchieEntity frenchie)) return InteractionResult.PASS;
-        if (!frenchie.isTame()) return InteractionResult.PASS;
-        if (!frenchie.isOwnedBy(player)) return InteractionResult.PASS;
-        if (frenchie.backpack().claimsInteraction(player, hand)
-                || player.getMainHandItem().isEmpty()
-                && frenchie.backpack().claimsInteraction(player, InteractionHand.OFF_HAND)) return InteractionResult.PASS;
-        var heldItem = player.getItemInHand(hand);
-        if (frenchie.isBaby() || frenchie.isPassenger() || frenchie.isBellyRubPose()
-                || heldItem.is(net.minecraft.world.item.Items.BONE)
-                || heldItem.is(FrenchieRegistry.SQUEAKY_TOY.get())
-                || heldItem.is(FrenchieRegistry.BUBBLE_TOY.get())) return InteractionResult.PASS;
-        if (FrontpackEquipment.wornBy(player).isEmpty()) {
-            if (hand == InteractionHand.MAIN_HAND && heldItem.isEmpty() && player.getOffhandItem().isEmpty()
-                    && !frenchie.isOrderedToSit() && !frenchie.hasCompanionJob() && !frenchie.hasToyJob()) {
-                // The same gesture invites a belly rub while the owner has no front pack.
-                if (player.level().isClientSide() || player instanceof ServerPlayer owner && frenchie.play().affectionClick(owner)) {
-                    return InteractionResult.SUCCESS;
-                }
-            }
-            var held = player.getItemInHand(hand);
-            if (held.isEmpty() || held.is(FrontpackEquipment.PACKS)) {
-                // Keep a failed pickup from toggling Sit or canceling the dog's current job.
-                if (!player.level().isClientSide()) {
-                    CompanionMessages.overlay(player, Component.translatable("frenchie.frenchies.frontpack.equip_first"));
-                }
-                return InteractionResult.SUCCESS;
-            }
-            return InteractionResult.PASS;
-        }
-
-        // Check if already carrying a Frenchie
-        FrontpackData currentData = FrontpackAttachments.pack(player);
-        if (currentData.hasCarriedFrenchie()) return InteractionResult.PASS;
-
-        // Client: just cancel event and return success
-        if (player.level().isClientSide()) {
-            return InteractionResult.SUCCESS;
-        }
+    public static boolean carry(ServerPlayer player, FrenchieEntity frenchie) {
+        if (!canCarry(player, frenchie)) return false;
 
         // Server: serialize Frenchie to NBT and store in attachment
         frenchie.leaveExerciseWheel();
@@ -107,7 +59,7 @@ public class FrontpackEvents {
 
         player.level().playSound(null, player.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.PLAYERS, 0.9F, 1.0F);
 
-        return InteractionResult.SUCCESS;
+        return true;
     }
 
     public static void releaseWhenUnequipped(ServerPlayer player) {
