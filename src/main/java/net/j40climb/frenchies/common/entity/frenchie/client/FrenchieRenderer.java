@@ -4,6 +4,7 @@ import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieStatusIcon;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
+import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpack;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 
 import com.google.common.collect.Maps;
@@ -29,6 +30,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -62,6 +64,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         addLayer(new FlotationVestLayer(this));
         addLayer(new AdventureOutfitLayer(this));
         //? if >=26.1 {
+        addLayer(new DogBackpackLayer(this));
         itemResolver = context.getItemModelResolver();
         //?}
         addLayer(new FrenchieMouthLayer(this));
@@ -152,7 +155,12 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.isBaby = entity.isBaby();
         reusedState.isInvisible = entity.isInvisible();
     *///?}
+        if (entity.runningOnWheel()) {
+            reusedState.walkAnimationPos = (entity.tickCount + partialTick) * 0.58F * entity.exerciseRpm() / 8F;
+            reusedState.walkAnimationSpeed = 0.65F;
+        }
         reusedState.captain = false;
+        reusedState.logisticsAssigned = entity.hasLogisticsAssignment() && !entity.isPassenger();
         reusedState.turnLean = 0F;
         if (entity.getVehicle() instanceof AbstractBoat boat) {
             reusedState.captain = true;
@@ -166,12 +174,15 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.hideExplorerHeadwear = entity.isEyeInFluid(FluidTags.WATER);
         reusedState.endermanLook = entity.endermanLook(partialTick);
         reusedState.outfit = entity.adventureOutfit();
+        reusedState.inNether = entity.level().dimension() == Level.NETHER;
         reusedState.adventureFlying = entity.adventureFlying();
         reusedState.fanAngle = entity.adventureFanAngle(partialTick);
         reusedState.dragonDuckTime = entity.dragonDuckTime(partialTick);
         //? if >=26.1 {
         itemResolver.updateForLiving(reusedState.mouthItem, entity.getMouthItem(),
                 ItemDisplayContext.GROUND, entity);
+        itemResolver.updateForLiving(reusedState.backpack, entity.backpackAppearance(),
+                DogBackpack.displayContext(), entity);
         //?} else {
         /*reusedState.mouthItem = entity.getMouthItem();
         *///?}

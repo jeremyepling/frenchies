@@ -110,7 +110,10 @@ public final class PetBedGoal extends Goal {
         restDeadline = nightRest ? Long.MAX_VALUE : dog.level().getGameTime() + 120;
     }
 
-    public boolean isResting() { return resting; }
+    public boolean isResting() {
+        // Sleeping suspends the goal selector, so the entity must also validate rest each tick.
+        return resting && canContinueToUse();
+    }
 
     @Override
     public void stop() {

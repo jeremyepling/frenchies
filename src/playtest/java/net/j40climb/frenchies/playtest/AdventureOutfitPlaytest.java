@@ -443,7 +443,7 @@ final class AdventureOutfitPlaytest {
         camera(mc, target.add(offset.yRot((float) -Math.toRadians(((FrenchieEntity) dog).yBodyRot))), target);
     }
 
-    private static void camera(Minecraft mc, Vec3 eye, Vec3 target) {
+    static void camera(Minecraft mc, Vec3 eye, Vec3 target) {
         var marker = mc.getCameraEntity() instanceof Marker existing ? existing : new Marker(
                 //? if <26.3 {
                 EntityType.MARKER,

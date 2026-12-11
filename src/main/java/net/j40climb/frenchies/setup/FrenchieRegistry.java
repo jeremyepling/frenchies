@@ -6,8 +6,11 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackElytraRecipe;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipment;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayBubbleEntity;
+import net.j40climb.frenchies.common.entity.frenchie.play.SqueakyToyProjectile;
 import net.j40climb.frenchies.common.item.BubbleToyItem;
+import net.j40climb.frenchies.common.item.DogTreatItem;
 import net.j40climb.frenchies.common.item.FrenchieWhistleItem;
 import net.j40climb.frenchies.common.item.SqueakyToyItem;
 import net.minecraft.core.component.DataComponents;
@@ -63,9 +66,34 @@ public final class FrenchieRegistry extends FrenchieRegistries {
             item("frenchie_whistle",
                     properties -> new FrenchieWhistleItem(properties.stacksTo(1).component(DataComponents.LORE, new ItemLore(List.of(
                             Component.translatable("item.frenchies.frenchie_whistle.use"),
+                            Component.translatable("item.frenchies.front_pack.whistle_release"),
                             Component.translatable("item.frenchies.frenchie_whistle.select"))))));
-    public static final Supplier<SqueakyToyItem> SQUEAKY_TOY = item("squeaky_toy", SqueakyToyItem::new);
+    public static final Supplier<SqueakyToyItem> SQUEAKY_TOY = item("squeaky_toy",
+            properties -> new SqueakyToyItem(properties.component(DataComponents.LORE, new ItemLore(List.of(
+                    Component.translatable("item.frenchies.squeaky_toy.squeak", Component.keybind("key.use")),
+                    Component.translatable("item.frenchies.squeaky_toy.charge",
+                            Component.keybind("key.sneak"), Component.keybind("key.use"), Component.keybind("key.use")))))));
     public static final Supplier<BubbleToyItem> BUBBLE_TOY = item("bubble_toy", BubbleToyItem::new);
+    public static final List<Supplier<DogTreatItem>> DOG_TREATS = dogTreats();
+
+    private static List<Supplier<DogTreatItem>> dogTreats() {
+        // Registration is conditional as well as recipes; ordinary Frenchies has no dependency.
+        //? if fabric {
+        /*boolean present = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("farmersdelight");
+        *///?} else {
+        boolean present = net.neoforged.fml.ModList.get().isLoaded("farmersdelight");
+        //?}
+        if (!present) return List.of();
+        return List.of(
+                item("homemade_dog_biscuit", p -> new DogTreatItem(treatProperties(p), 2, false)),
+                item("chicken_training_treat", p -> new DogTreatItem(treatProperties(p), 4, false)),
+                item("hearty_dog_stew", p -> new DogTreatItem(treatProperties(p).stacksTo(16).craftRemainder(Items.BOWL), 8, true)));
+    }
+
+    private static Item.Properties treatProperties(Item.Properties properties) {
+        return properties.component(DataComponents.LORE, new ItemLore(List.of(
+                Component.translatable("item.frenchies.dog_treat.use"))));
+    }
     public static final Supplier<Block> DOG_BED = furniture("dog_bed", SoundType.WOOL, CompanionFurnitureBlock.BED);
     public static final Supplier<Block> FOOD_BOWL = furniture("food_bowl", SoundType.WOOD, CompanionFurnitureBlock.BOWL);
     public static final Supplier<Block> WATER_BOWL = furniture("water_bowl", SoundType.WOOD, CompanionFurnitureBlock.BOWL);
@@ -86,8 +114,19 @@ public final class FrenchieRegistry extends FrenchieRegistries {
                     .sized(0.20F, 0.20F).noSave().noSummon().noLootTable().clientTrackingRange(4).updateInterval(2)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "play_bubble"))));
 
+    public static final Supplier<EntityType<SqueakyToyProjectile>> THROWN_SQUEAKY_TOY = ENTITY_TYPES.register("thrown_squeaky_toy",
+            () -> EntityType.Builder.<SqueakyToyProjectile>of(SqueakyToyProjectile::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F).noSummon().noLootTable().clientTrackingRange(4).updateInterval(1)
+                    //? if >=26.1 {
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "thrown_squeaky_toy"))));
+                    //?} else {
+                    /*.build("frenchies:thrown_squeaky_toy"));
+                    *///?}
+
     private static final ItemLore FRONT_PACK_LORE = new ItemLore(List.of(
             Component.translatable("item.frenchies.front_pack.equip"),
+            FrontpackEquipment.releaseHint(),
+            Component.translatable("item.frenchies.front_pack.whistle_release"),
             Component.translatable("item.frenchies.front_pack.dye")));
 
     //? if >=26.1 {
@@ -156,6 +195,7 @@ public final class FrenchieRegistry extends FrenchieRegistries {
     }
 
     public static void creativeItems(ResourceKey<CreativeModeTab> tab, Consumer<Item> add) {
+        if (tab == CreativeModeTabs.FOOD_AND_DRINKS) DOG_TREATS.forEach(treat -> add.accept(treat.get()));
         if (tab == CreativeModeTabs.SPAWN_EGGS) add.accept(FRENCHIE_SPAWN_EGG.get());
         if (tab == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             add.accept(FRENCHIE_WHISTLE.get());

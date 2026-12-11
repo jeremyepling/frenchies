@@ -63,7 +63,9 @@ final class CompanionServer {
                 if (!dog.getOffhandItem().isEmpty() || !frameExists(root, "fetch-celebration")) return false;
                 require(frameExists(root, "courier-arrival") && frameExists(root, "toy")
                                 && frameExists(root, "fetch-run") && frameExists(root, "fetch-rear-1")
-                                && frameExists(root, "fetch-rear-2") && frameExists(root, "fetch-ready"), "Missing companion frame");
+                                && frameExists(root, "fetch-rear-2") && frameExists(root, "fetch-ready")
+                                && frameExists(root, "toy-charge-partial") && frameExists(root, "toy-charge-full")
+                                && frameExists(root, "toy-charge-released"), "Missing companion frame");
                 require(visitor.getInventory().countItem(FrenchieRegistry.SQUEAKY_TOY.get()) == 1
                         && Component.literal("The pocket squeaker").equals(visitor.getMainHandItem().get(DataComponents.CUSTOM_NAME)),
                         "Toy handoff lost, changed or duplicated the named toy");

@@ -1,0 +1,13 @@
+{
+  "pack": {
+    "description": "Create and Farmer's Delight recipe compatibility",
+    "min_format": [
+      101,
+      1
+    ],
+    "max_format": [
+      121,
+      0
+    ]
+  }
+}

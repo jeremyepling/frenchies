@@ -57,8 +57,8 @@ public final class FrenchiePlay {
     public void inviteSnowball(Vec3 impact) { weather.inviteSnowball(impact); }
 
     public void requestTrick() { trick.request(); }
-    public void rubBelly(ServerPlayer owner) { bellyRub.rub(owner); }
-    public void cancelBellyRub() { bellyRub.command(); }
+    public boolean touch(ServerPlayer owner) { return bellyRub.touch(owner); }
+    public void cancelAffection() { bellyRub.command(); }
     public boolean bellyInvitationPending() { return bellyRub.invitationPending(); }
 
     public void tick() {
@@ -99,12 +99,16 @@ public final class FrenchiePlay {
                 || dog.isPassenger() || dog.isLeashed() || dog.isInLove()
                 || dog.isInWater() || dog.isInLava() || dog.isOnFire() || dog.isFullyFrozen() || dog.hurtTime > 0 || dog.getTarget() != null
                 || dog.delivery().isDialogOpen()) return false;
+        return !dangerNearby();
+    }
+
+    boolean dangerNearby() {
         long now = dog.level().getGameTime();
         if (now >= nextDangerCheck) {
             dangerNearby = PlaySafety.dangerNearby(dog);
             nextDangerCheck = now + 4;
         }
-        return !dangerNearby;
+        return dangerNearby;
     }
 
     private boolean stopsOnSleep(Goal goal) {

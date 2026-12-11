@@ -127,6 +127,11 @@ public final class AdventureOutfitModels {
                 .box(WHITE, 3.78F, -1.27F, -4.18F, 0.16F, 0.88F, 0.9F)
                 .box(RED, 3.91F, -1.10F, -3.84F, 0.1F, 0.6F, 0.25F);
         MeshDefinition mesh = new MeshDefinition();
+        Shape engineer = new Shape()
+                .box(INK, -3.24F, -2.25F, -3.90F, 0.25F, 0.65F, 4.35F)
+                .box(INK, 2.99F, -2.25F, -3.90F, 0.25F, 0.65F, 4.35F)
+                .box(INK, -3.24F, -2.25F, 0.20F, 6.48F, 0.65F, 0.25F);
+        goggles(engineer, GOLD, LENS).add(mesh, "engineer");
         captain.add(mesh, "captain");
         mining.add(mesh, "mining");
         scuba.add(mesh, "scuba");
@@ -163,8 +168,9 @@ public final class AdventureOutfitModels {
                 .texOffs(40, 55).addBox(3.18F, -9.98F, -1.56F, 0.99F, 0.62F, 0.95F), PartPose.ZERO);
         mesh.getRoot().addOrReplaceChild("suit", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-3.5F, -4.25F, -5.5F, 7, 7, 11, new CubeDeformation(0.16F))
-                .texOffs(35, 36).addBox(-2.5F, -6.12F, 0.35F, 5, 2, 5)
                 .texOffs(35, 44).addBox(-1.5F, -0.4F, -6F, 3, 2, 1), PartPose.ZERO);
+        mesh.getRoot().addOrReplaceChild("life_support", CubeListBuilder.create()
+                .texOffs(35, 36).addBox(-2.5F, -6.12F, 0.35F, 5, 2, 5), PartPose.ZERO);
         CubeDeformation bootPadding = new CubeDeformation(0.15F, 0.01F, 0.15F);
         mesh.getRoot().addOrReplaceChild("boot", CubeListBuilder.create().texOffs(24, 36)
                 .addBox(-1, 0, -1, 2, 3, 2, bootPadding), PartPose.ZERO);
