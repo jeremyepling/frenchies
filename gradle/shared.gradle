@@ -88,28 +88,30 @@ stonecutter {
             replace('Blocks.RED_BED', 'Blocks.BED.red()')
             replace('Blocks.BLUE_BED', 'Blocks.BED.blue()')
         }
-        string {
-            direction = project.minecraft_version == '26.4'
-            replace('net.minecraft.client.renderer.RenderPipelines;', 'net.minecraft.client.gui.GuiPipeline;')
-            replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
-            replace('extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a)', 'extractContents(GuiGraphicsExtractor g)')
-            replace('extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a)', 'extractBackground(GuiGraphicsExtractor g)')
-            replace('drawWarning(GuiGraphicsExtractor gui, DeltaTracker delta)', 'drawWarning(GuiGraphicsExtractor gui)')
-            replace('net.minecraft.world.level.block.SoundType;', 'net.minecraft.world.level.block.sounds.BlockSoundSets;\nimport net.minecraft.world.level.block.sounds.BlockSoundSet;')
-            replace('SoundType.WOOD', 'BlockSoundSets.WOOD')
-            replace('SoundType.WOOL', 'BlockSoundSets.WOOL')
-            replace('String name, SoundType sound', 'String name, ResourceKey<BlockSoundSet> sound')
-            replace('RegisterGuiLayersEvent', 'RegisterHudLayersEvent')
-            replace('properties.spawnEgg(', 'properties.spawns(')
-            replace('adultSounds().whineSound().value()', 'adultSounds().whineSound().orElseThrow().value()')
-            replace('adultSounds().ambientSound().value()', 'adultSounds().ambientSound().orElseThrow().value()')
-            replace('sounds(recipient, bark.value()', 'sounds(recipient, bark.orElseThrow().value()')
-            replace('existsAtPosition(PoiTypes.HOME,', 'existsAtPosition(PoiTypes.HOME.unwrapKey().orElseThrow(),')
-        }
-        regex {
-            direction = project.minecraft_version == '26.4'
-            replace(/([\w.]+)\.getTextureDiffuseColor\(\)/, 'net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick($1)',
-                    /net\.minecraft\.util\.CommonColors\.TEXTURE_TINT_COLORS\.pick\(([\w.]+)\)/, '$1.getTextureDiffuseColor()')
+        if (project.minecraft_version == '26.4') {
+            string {
+                direction = true
+                replace('net.minecraft.client.renderer.RenderPipelines;', 'net.minecraft.client.gui.GuiPipeline;')
+                replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
+                replace('extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a)', 'extractContents(GuiGraphicsExtractor g)')
+                replace('extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a)', 'extractBackground(GuiGraphicsExtractor g)')
+                replace('drawWarning(GuiGraphicsExtractor gui, DeltaTracker delta)', 'drawWarning(GuiGraphicsExtractor gui)')
+                replace('net.minecraft.world.level.block.SoundType;', 'net.minecraft.world.level.block.sounds.BlockSoundSets;\nimport net.minecraft.world.level.block.sounds.BlockSoundSet;')
+                replace('SoundType.WOOD', 'BlockSoundSets.WOOD')
+                replace('SoundType.WOOL', 'BlockSoundSets.WOOL')
+                replace('String name, SoundType sound', 'String name, ResourceKey<BlockSoundSet> sound')
+                replace('RegisterGuiLayersEvent', 'RegisterHudLayersEvent')
+                replace('properties.spawnEgg(', 'properties.spawns(')
+                replace('adultSounds().whineSound().value()', 'adultSounds().whineSound().orElseThrow().value()')
+                replace('adultSounds().ambientSound().value()', 'adultSounds().ambientSound().orElseThrow().value()')
+                replace('sounds(recipient, bark.value()', 'sounds(recipient, bark.orElseThrow().value()')
+                replace('existsAtPosition(PoiTypes.HOME,', 'existsAtPosition(PoiTypes.HOME.unwrapKey().orElseThrow(),')
+            }
+            regex {
+                direction = true
+                replace(/([\w.]+)\.getTextureDiffuseColor\(\)/, 'net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick($1)',
+                        /net\.minecraft\.util\.CommonColors\.TEXTURE_TINT_COLORS\.pick\(([\w.]+)\)/, '$1.getTextureDiffuseColor()')
+            }
         }
         regex {
             direction = project.minecraft_version in ['26.3', '26.4']
