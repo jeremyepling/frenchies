@@ -86,8 +86,9 @@ final class SlimePlayTests {
                     owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                 })
                 .thenExecuteAfter(4, () -> h.assertTrue(dog.toyEarLift(0) > 0
-                                && dog.goalSelector.getAvailableGoals().stream()
-                                .anyMatch(goal -> goal.isRunning() && goal.getGoal() == dog.toyPlay()),
+                                && dog.playPose() != SLIME_BOW && dog.getLookControl().isLookingAtTarget()
+                                && Math.abs(dog.getLookControl().getWantedX() - owner.getX()) < 0.01
+                                && Math.abs(dog.getLookControl().getWantedZ() - owner.getZ()) < 0.01,
                         "Squeaking did not interrupt slime play; " + CompanionPlayTests.playState(h, dog)))
                 .thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
     }
