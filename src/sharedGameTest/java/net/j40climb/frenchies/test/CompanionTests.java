@@ -95,6 +95,9 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_whistle_transit_dismiss", 650, h -> CompanionWhistleTests.courier(h, true, false));
         registerPlayTest(yard, "companion_whistle_boat_call", 650, h -> CompanionWhistleTests.boat(h, false));
         registerPlayTest(yard, "companion_whistle_boat_dismiss", 650, h -> CompanionWhistleTests.boat(h, true));
+        var toyThrowLane = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "toy_throw_lane");
+        registerPlayTest(toyThrowLane, "play_bubble_distant_chase", 145, BubblePlayTests::distantChase);
+        registerPlayTest(yard, "play_bubble_compact_puff", 60, BubblePlayTests::compactPuff);
         registerPlayTest(yard, "play_bubble_toy", 230, BubblePlayTests::toy);
         registerPlayTest(yard, "play_bubble_audience", 230, BubblePlayTests::audience);
         registerPlayTest(yard, "play_bubble_pops", 200, BubblePlayTests::pops);
@@ -129,7 +132,6 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
         registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);
         registerPlayTest(yard, "companion_fetch_from_pet_bed", 420, FurnitureGameTests::fetchFromPetBed);
-        var toyThrowLane = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "toy_throw_lane");
         registerStructureTest(defaultEnv, "companion_fetch_charged_trajectory", toyThrowLane, 220, ToyThrowTests::trajectory);
         registerStructureTest(defaultEnv, "companion_fetch_charge_wall", yard, 120, h -> ToyThrowTests.impact(h, false));
         registerStructureTest(defaultEnv, "companion_fetch_charge_entity", yard, 120, h -> ToyThrowTests.impact(h, true));

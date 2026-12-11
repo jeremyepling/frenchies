@@ -37,7 +37,7 @@ public final class PlayBubbleEntity extends Entity {
 
     public PlayBubbleEntity(EntityType<? extends PlayBubbleEntity> type, Level level) {
         super(type, level);
-        expiresAt = level.getGameTime() + 78 + getRandom().nextInt(23);
+        expiresAt = level.getGameTime() + 100 + getRandom().nextInt(21);
     }
 
     @Override
@@ -97,14 +97,15 @@ public final class PlayBubbleEntity extends Entity {
             pop(false);
         } else {
             Vec3 velocity = getDeltaMovement();
-            // The initial puff spreads into a fan, slows, then settles towards nose height.
-            double flutter = Math.sin((tickCount + getId() * 3) * 0.14) * 0.005;
-            Vec3 drift = velocity.add(0, flutter, 0);
+            // The puff slows while each bubble bobs and circles gently on its way down.
+            double phase = tickCount * 0.12 + getId() * 0.6;
+            Vec3 drift = velocity.add(Math.cos(phase) * 0.019,
+                    Math.sin(phase * 1.35) * 0.018, Math.sin(phase) * 0.019);
             if (!level().noBlockCollision(this, getBoundingBox().move(drift)) || isInWater()) {
                 pop(false);
             } else {
                 setPos(position().add(drift));
-                setDeltaMovement(velocity.x * 0.974, Math.max(-0.011, velocity.y - 0.00065), velocity.z * 0.974);
+                setDeltaMovement(velocity.x * 0.974, Math.max(-0.008, velocity.y * 0.96 - 0.00065), velocity.z * 0.974);
             }
         }
     }

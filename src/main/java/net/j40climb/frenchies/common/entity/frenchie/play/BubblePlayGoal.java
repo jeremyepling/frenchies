@@ -36,7 +36,7 @@ public final class BubblePlayGoal extends Goal {
     public boolean offer(PlayBubbleEntity bubble) {
         long now = dog.level().getGameTime();
         if (running || engaged() || now < nextInvitation || dog.level() != bubble.level()
-                || dog.distanceToSqr(bubble) > 12 * 12 || !dog.hasLineOfSight(bubble)) return false;
+                || dog.distanceToSqr(bubble) > 20 * 20 || !dog.hasLineOfSight(bubble)) return false;
         boolean resting = dog.isOrderedToSit() || dog.isSitting() || dog.isFrenchieSleeping();
         if (!dog.play().canWatch(false) || (!resting && !dog.onGround())) return false;
         if (!bubble.claim(dog)) return false;
@@ -90,7 +90,7 @@ public final class BubblePlayGoal extends Goal {
     @Override
     public void start() {
         running = true;
-        deadline = dog.level().getGameTime() + (watchOnly ? 32 : 90);
+        deadline = dog.level().getGameTime() + (watchOnly ? 32 : 120);
         blockedTicks = 0;
         pounces = 0;
         if (!watchOnly) halt();
@@ -105,7 +105,7 @@ public final class BubblePlayGoal extends Goal {
             return;
         }
         PlayBubbleEntity bubble = bubble();
-        if (bubble == null || !dog.hasLineOfSight(bubble) || dog.distanceToSqr(bubble) > 144) {
+        if (bubble == null || !dog.hasLineOfSight(bubble) || dog.distanceToSqr(bubble) > 24 * 24) {
             deadline = 0;
             return;
         }
@@ -124,7 +124,7 @@ public final class BubblePlayGoal extends Goal {
         if (watchOnly) return;
         switch (dog.playPose()) {
             case BUBBLE_WATCH -> {
-                if (stageTicks >= 5) stage(PlayPose.BUBBLE_APPROACH);
+                if (stageTicks >= 2) stage(PlayPose.BUBBLE_APPROACH);
             }
             case BUBBLE_APPROACH -> approach(bubble);
             case BUBBLE_BOW -> {
@@ -132,7 +132,7 @@ public final class BubblePlayGoal extends Goal {
                 dog.lookAt(bubble, 35, 25);
                 dog.setYBodyRot(dog.getYRot());
                 dog.setYHeadRot(dog.getYRot());
-                if (stageTicks >= 8) pounce(bubble);
+                if (stageTicks >= 5) pounce(bubble);
             }
             case BUBBLE_POUNCE -> {
                 if (PlayBubbleEntity.nosePosition(dog).distanceToSqr(bubble.position()) <= 0.43 * 0.43) {
@@ -183,7 +183,7 @@ public final class BubblePlayGoal extends Goal {
     private boolean step(Vec3 direction) {
         Vec3 goal = dog.position().add(direction.scale(0.73));
         if (!PlaySafety.clearGroundSegment(dog, dog.position(), goal)) return false;
-        dog.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, 0.96);
+        dog.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, 1.35);
         return true;
     }
 

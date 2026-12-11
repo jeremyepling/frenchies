@@ -69,6 +69,56 @@ final class BubblePlayTests {
                 }).thenSucceed();
     }
 
+    static void distantChase(GameTestHelper h) {
+        var player = blower(h, 2.5, 4.5);
+        player.setYRot(-90);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 18, 1, 4);
+        Vec3 start = h.absoluteVec(new Vec3(18.5, 1, 4.5));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Waiting for the dog to land in the lane"))
+                .thenExecute(() -> {
+                    dog.snapTo(start, 90, 0);
+                    dog.setDeltaMovement(Vec3.ZERO);
+                    h.assertTrue(dog.distanceToSqr(player) >= 15.9 * 15.9, "The dog must start 16 blocks from the toy");
+                    blow(player);
+                    h.assertTrue(dog.bubblePlay().engaged(), "Blowing bubbles did not interest the dog 16 blocks away");
+                })
+                .thenExecuteAfter(12, () -> h.assertTrue(dog.playPose() == BUBBLE_APPROACH
+                                && dog.distanceToSqr(player) < 15.5 * 15.5,
+                        "The distant dog did not promptly run toward the new puff; " + CompanionPlayTests.playState(h, dog)))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == BUBBLE_BOW || dog.playPose() == BUBBLE_POUNCE,
+                        "The dog noticed the distant puff but never reached a bubble"))
+                .thenWaitUntil(() -> h.assertTrue(!dog.bubblePlay().engaged(), "Distant pursuit failed to finish"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(player)).thenSucceed();
+    }
+
+    static void compactPuff(GameTestHelper h) {
+        var player = blower(h, 5.5, 2.5);
+        player.setYRot(0);
+        blow(player);
+        var puff = bubbles(player).stream().sorted(java.util.Comparator.comparingDouble(PlayBubbleEntity::getX)).toList();
+        h.assertTrue(puff.size() == 3, "Expected three bubbles in an unobstructed puff");
+        double initialSpan = puff.getLast().getX() - puff.getFirst().getX();
+        h.assertTrue(initialSpan > 0.1 && initialSpan < 0.4, "Puff should start together, width=" + initialSpan);
+        var middle = puff.get(1);
+        Vec3 start = middle.position();
+        double[] sideways = {0};
+        h.startSequence().thenExecuteFor(15, () -> {
+            for (var bubble : puff) {
+                h.assertTrue(bubble.isAlive() && Math.abs(bubble.getX() - player.getX()) < 1.1,
+                        "A bubble left the compact puff during the first 15 ticks");
+            }
+            sideways[0] = Math.max(sideways[0], Math.abs(middle.getX() - start.x));
+        }).thenExecute(() -> {
+            double forward = middle.getZ() - start.z;
+            h.assertTrue(forward > 0.65 && forward < 2.3, "Bubble failed to drift forwards at a catchable pace: " + forward);
+        }).thenExecuteFor(20, () -> sideways[0] = Math.max(sideways[0], Math.abs(middle.getX() - start.x)))
+        .thenExecute(() -> {
+            h.assertTrue(sideways[0] > 0.015 && sideways[0] < 0.5,
+                    "The middle bubble should drift gently sideways as it floats, displacement=" + sideways[0]);
+            CompanionTravelTests.disconnect(player);
+        }).thenSucceed();
+    }
+
     static void audience(GameTestHelper h) {
         var owner = blower(h, 5.5, 2.5);
         var second = blower(h, 4.5, 2.5);
