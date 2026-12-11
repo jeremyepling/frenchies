@@ -157,16 +157,30 @@ final class DeliveryPlaytest {
     }
 
     private static void previewMailbox(Playtest t) {
+        var pos = DISPATCH.east(2);
         t.server("Register a mailbox for the owner and move the parcel into their offhand", p -> {
-            var pos = BED.north(2);
             var level = PlaytestLevel.of(p);
             var mailbox = FrenchieRegistry.MAILBOX.get();
-            level.setBlockAndUpdate(pos, mailbox.defaultBlockState());
+            level.setBlockAndUpdate(pos, mailbox.defaultBlockState().setValue(
+                    net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
             mailbox.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(mailbox));
             var bundle = p.getMainHandItem();
             p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             p.setItemInHand(InteractionHand.OFF_HAND, bundle);
         });
+        t.awaitClient("Aim at the placed mailbox with the owner's empty main hand", mc -> {
+            mc.player.lookAt(Anchor.EYES, new net.minecraft.world.phys.Vec3(pos.getX() + 0.5, pos.getY() + 0.75, pos.getZ() + 0.5));
+            return mc.screen == null && mc.player.getMainHandItem().isEmpty()
+                    && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos);
+        });
+        t.screenshot("mailbox-at-dispatch");
+        t.client("Right-click the mailbox", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.awaitClient("The owner sees three rows of mailbox slots above their inventory", mc -> mc.screen != null
+                && mc.screen.getTitle().equals(Component.translatable("block.frenchies.mailbox"))
+                && mc.player.containerMenu instanceof net.minecraft.world.inventory.ChestMenu chest
+                && chest.getContainer().getContainerSize() == 27);
+        t.screenshot("mailbox-storage");
+        t.client("Close the mailbox", mc -> mc.screen.onClose());
         t.awaitClient("Crouch and point the empty main hand at the courier", mc -> {
             mc.options.keyShift.setDown(true);
             if (!(mc.level.getEntity(DOG_ID) instanceof FrenchieEntity dog)) return false;
