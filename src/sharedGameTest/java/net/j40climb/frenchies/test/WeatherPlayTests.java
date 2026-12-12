@@ -55,14 +55,19 @@ final class WeatherPlayTests {
         FrenchieEntity dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 4, 1, 5);
         dog.tame(owner);
         dog.standUp();
-        for (int x = 3; x <= 5; ++x) for (int z = 4; z <= 6; ++z)
-            h.setBlock(new BlockPos(x, 1, z), Blocks.WATER);
+        // Keep the water still and prevent swimming out while the normal weather tracker ticks.
+        dog.setNoAi(true);
+        BlockPos pool = new BlockPos(4, 1, 5);
+        var walls = java.util.List.of(pool.north(), pool.south(), pool.east(), pool.west());
+        for (var wall : walls) h.setBlock(wall, Blocks.STONE);
+        h.setBlock(pool, Blocks.WATER);
         h.setBlock(new BlockPos(6, 0, 5), Blocks.GRASS_BLOCK);
         float health = dog.getHealth();
         h.startSequence().thenExecuteAfter(45, () -> {
                     h.assertTrue(dog.isInWater(), "Fixture failed to immerse the dog");
-                    for (int x = 3; x <= 5; ++x) for (int z = 4; z <= 6; ++z)
-                        h.setBlock(new BlockPos(x, 1, z), Blocks.AIR);
+                    h.setBlock(pool, Blocks.AIR);
+                    for (var wall : walls) h.setBlock(wall, Blocks.AIR);
+                    dog.setNoAi(false);
                 }).thenWaitUntil(() -> h.assertTrue(dog.weatherStage() == 1, "Genuine swim did not trigger shake"))
                 .thenWaitUntil(() -> h.assertTrue(dog.weatherStage() == 0 || dog.weatherStage() >= 2,
                         "Shake never finished"))
