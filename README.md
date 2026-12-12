@@ -38,7 +38,7 @@ JARs use `frenchies-<minecraft-version>-<loader>-<mod-version>.jar`, for example
 
 Frenchies come in fawn and brindle. To meet one in Creative, use the Frenchie Spawn Egg. Offer a bone to tame it, then right-click with an empty hand to switch between sitting and following. Feed two standing adult Frenchies vanilla wolf food, such as raw beef or cooked chicken, to breed a pup.
 
-Use `/summon frenchies:frenchie` or `/give @s frenchies:frenchie_spawn_egg` to meet one by command. Worlds saved with the earlier `florafauna` IDs need a separate migration to retain their existing dogs, equipment and courier data.
+Use `/summon frenchies:frenchie` or `/give @s frenchies:frenchie_spawn_egg` to meet one by command. If your world uses IDs from before Frenchies became a standalone mod, migrate the save to keep your dogs, equipment and courier data.
 
 Tamed Frenchies stay healthy through ordinary hazards and never need healing. They react to danger, try to get clear, and can return to you for safety. A following dog catches up after ordinary separation. A dog you ask to sit waits there until called or until it needs rescuing.
 
@@ -223,8 +223,6 @@ Open and save the editable `.bbmodel` files directly in the Frenchies checkout. 
 Run this checkout's Gradle wrapper with Java 25. Minecraft 1.21.1 uses a Java 21 toolchain. The Gradle projects use the form `:<minecraft-version>-<loader>` for 1.21.1, 26.1.2, 26.3 and 26.4. For example, run `./gradlew :26.1.2-fabric:build :26.1.2-fabric:runGameTestServer` to build and test Fabric against the 26.1.2 dependencies, or `./gradlew :26.3-neoforge:runClient` for a NeoForge development client. Run all eight targets before a release. The spawn egg models and other runtime resources are checked in. Jars are under `versions/<minecraft-version>-<loader>/build/libs/`.
 
 For the NeoForge scripted clients on Windows with PowerShell 7, run `./scripts/test_dev_world.ps1 -Target 26.1.2 -All -SourceWorld <closed-save-directory>` to check sleep, front-pack persistence, status icons and delivery with a real client. Use a save from the matching game version. Run `./scripts/test_delivery_multiplayer.ps1 -Target 26.1.2` to verify courier handoff between two real clients and a dedicated server, or `./scripts/test_playful_interactions.ps1 -Target 26.1.2` to inspect playful poses. All three scripts accept 1.21.1, 26.1.2, 26.3 and 26.4. They default to 26.1.2 and keep disposable worlds, logs and captures under `versions/<target>-neoforge/.tmp/`.
-
-To play with FloraFauna, Hammer and Frenchies together, run `./gradlew -PdevMods=all :26.1.2-neoforge:runClient`, `:1.21.1-neoforge:runClient`, or `:26.3-neoforge:runClient` from a matching FloraFauna checkout. [FloraFauna development setup](https://github.com/jeremyepling/florafauna#play-with-the-hammer-and-frenchies)
 
 For companion reactions, run the NeoForge GameTests with `-PgameTestFilter=frenchies:companion_reaction_*`. The scripted client accepts `-Scenario weather` to capture the same dog as its snow coat builds, shakes off, and begins to build again.
 
