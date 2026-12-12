@@ -16,6 +16,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 //? if <26.1 {
 /*import net.minecraft.world.level.gamerules.GameRules;
@@ -84,6 +85,7 @@ final class OwnerMenuPlaytest {
         t.awaitClient("The idle menu omits the No job label", mc -> mc.screen instanceof OwnerScreen menu
                 && !menu.getNarrationMessage().getString().contains(
                 Component.translatable("frenchie.frenchies.owner.job.idle").getString()));
+        DeliveryPlaytest.requireNoButton(t, CommonComponents.GUI_DONE);
         t.screenshot("owner-menu-fawn-day");
         choose(t, "theme.auto");
         choose(t, "theme.light");
@@ -92,6 +94,8 @@ final class OwnerMenuPlaytest {
         choose(t, "theme.dark");
         t.awaitClient("Automatic restores the light theme at noon", mc ->
                 Journal.THEME.key().equals("auto") && Journal.current() == Journal.LIGHT);
+        DeliveryPlaytest.closeWithEscape(t, OwnerScreen.class);
+        open(t, dogId);
         changeCoat(t, dogId, FrenchieVariant.BRINDLE);
         captureAt(t, MIDNIGHT_TICKS, "midnight");
         open(t, dogId);
@@ -134,9 +138,9 @@ final class OwnerMenuPlaytest {
         t.awaitServer("Carry Pip exactly once", owner -> FrontpackAttachments.pack(owner).hasCarriedFrenchie()
                 && PlaytestLevel.of(owner).getEntity(dogId) == null);
         FrontpackPlaytest.openPackedMenu(t);
+        DeliveryPlaytest.requireNoButton(t, CommonComponents.GUI_DONE);
         t.screenshot("owner-menu-packed-release");
-        t.awaitClient("Dismiss the menu and keep Pip in the carrier", mc ->
-                DeliveryPlaytest.pressLabel(mc, net.minecraft.network.chat.CommonComponents.GUI_DONE.getString()));
+        DeliveryPlaytest.closeWithEscape(t, OwnerScreen.class);
         t.awaitServer("Closing the menu kept Pip in the pack", owner ->
                 FrontpackAttachments.pack(owner).hasCarriedFrenchie() && PlaytestLevel.of(owner).getEntity(dogId) == null);
         FrontpackPlaytest.openPackedMenu(t);

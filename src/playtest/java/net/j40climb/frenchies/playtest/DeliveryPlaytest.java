@@ -14,12 +14,14 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
 //? if >=26.1 {
 import net.minecraft.client.input.KeyEvent;
 //?}
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -71,8 +73,11 @@ final class DeliveryPlaytest {
             });
             previewMailbox(t);
             useDog(t, true);
-            t.awaitClient("Escape the chooser without transferring the bundle", mc ->
-                    mc.screen instanceof DeliveryScreen && pressKey(mc.screen, InputConstants.KEY_ESCAPE));
+            openChooser(t);
+            requireNoButton(t, CommonComponents.GUI_CANCEL);
+            closeWithEscape(t, DeliveryScreen.class);
+            t.awaitServer("Escape left the exact bundle with the sender", p ->
+                    !dog(p).isDelivering() && ItemStack.matches(p.getMainHandItem(), parcel()));
             OwnerMenuPlaytest.captureAt(t, OwnerMenuPlaytest.MIDNIGHT_TICKS, "midnight");
             useDog(t, true);
             openChooser(t);
@@ -195,7 +200,7 @@ final class DeliveryPlaytest {
                         && mc.screen.getNarrationMessage().getString().contains(Component.translatable(
                                 "frenchie.frenchies.delivery.mailbox", mc.player.getName().getString()).getString()));
         t.screenshot("delivery-mailbox-confirmation");
-        t.awaitClient("Cancel the mailbox preview", mc -> pressLabel(mc, net.minecraft.network.chat.CommonComponents.GUI_CANCEL.getString()));
+        t.awaitClient("Cancel the mailbox preview", mc -> pressLabel(mc, CommonComponents.GUI_CANCEL.getString()));
         t.awaitServer("Cancel left the parcel with the sender", p -> !dog(p).isDelivering()
                 && ItemStack.matches(p.getOffhandItem(), parcel()) && p.getMainHandItem().isEmpty());
         t.server("Return the same parcel to the main hand for the bed delivery", p -> {
@@ -298,6 +303,19 @@ final class DeliveryPlaytest {
         Optional<Button> button = widgets(mc.screen).filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(b -> b.isActive() && b.getMessage().getString().equals(label)).findFirst();
         return button.isPresent() && pressKey(button.get(), InputConstants.KEY_RETURN);
+    }
+
+    static void requireNoButton(Playtest t, Component label) {
+        t.client("Check that the menu omits " + label.getString(), mc ->
+                Playtest.require(mc.screen != null && widgets(mc.screen).filter(Button.class::isInstance)
+                        .noneMatch(widget -> widget.getMessage().getString().equals(label.getString())),
+                        "Expected an open menu without a " + label.getString() + " button"));
+    }
+
+    static void closeWithEscape(Playtest t, Class<? extends Screen> screenType) {
+        t.awaitClient("Press Escape in " + screenType.getSimpleName(), mc ->
+                screenType.isInstance(mc.screen) && pressKey(mc.screen, InputConstants.KEY_ESCAPE));
+        t.awaitClient("Escape closes the menu", mc -> mc.screen == null);
     }
 
     private static boolean pressKey(GuiEventListener target, int key) {

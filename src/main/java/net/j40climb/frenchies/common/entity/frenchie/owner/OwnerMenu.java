@@ -37,16 +37,11 @@ public final class OwnerMenu {
         }
         String mode = dog.isStayingAtPetBed() ? "stay" : dog.isOrderedToSit() ? "sit" : "follow";
         var order = label("mode." + mode);
-        var coat = coatLabel(dog.getVariant());
         String activity = job(dog);
         var status = activity.equals("idle")
-                ? Component.translatable("frenchie.frenchies.owner.status_idle", order, coat)
-                : Component.translatable("frenchie.frenchies.owner.status", order, label("job." + activity), coat);
+                ? order
+                : Component.translatable("frenchie.frenchies.owner.status", order, label("job." + activity));
         FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(dog.getUUID(), dog.getDisplayName(), status, actions));
-    }
-
-    private static Component coatLabel(FrenchieVariant coat) {
-        return label("coat." + coat.name().toLowerCase(Locale.ROOT));
     }
 
     // Use the saved identity on the server. The attachment sent to clients only contains appearance.
@@ -63,7 +58,7 @@ public final class OwnerMenu {
         if (id.isEmpty()) return false;
         var name = CompanionNbt.customName(pack.frenchieNBT(), owner.registryAccess())
                 .orElseGet(() -> FrenchieRegistry.FRENCHIE.get().getDescription());
-        var status = Component.translatable("frenchie.frenchies.owner.packed", coatLabel(pack.carriedCoat()));
+        var status = label("packed");
         FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(id.get(), name, status, Action.PUT_DOWN.bit()));
         return true;
     }

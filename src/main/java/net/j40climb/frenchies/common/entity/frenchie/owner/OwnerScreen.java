@@ -5,16 +5,18 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.common.entity.frenchie.Journal;
-import net.minecraft.network.chat.CommonComponents;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.minecraft.network.chat.Component;
 
 public final class OwnerScreen extends Screen {
+    private static final int THEME_WIDTH = 44;
     private final OwnerMenuPayload data;
     private final List<OwnerMenu.Action> actions;
     private final Component status;
     private int left, top, panelWidth, panelHeight, statusY, ruleY;
-    private boolean showPortrait;
+    private boolean brindle;
 
     public OwnerScreen(OwnerMenuPayload data) {
         super(data.name());
@@ -33,8 +35,14 @@ public final class OwnerScreen extends Screen {
         panelWidth = Math.min(width - 14, 260);
         int rows = (actions.size() + 1) / 2;
         int statusHeight = font.wordWrapHeight(status, panelWidth - 24);
-        panelHeight = 74 + statusHeight + rows * 23;
-        showPortrait = actions.get(0) != OwnerMenu.Action.PUT_DOWN;
+        panelHeight = 51 + statusHeight + rows * 23;
+        if (actions.get(0) == OwnerMenu.Action.PUT_DOWN && minecraft.player != null) {
+            var pack = FrontpackAttachments.packOrNull(minecraft.player);
+            brindle = pack != null && pack.carriedCoat() == FrenchieVariant.BRINDLE;
+        } else {
+            // A brindle dog offers the action to switch back to fawn.
+            brindle = (data.actions() & OwnerMenu.Action.FAWN.bit()) != 0;
+        }
         left = (width - panelWidth) / 2;
         top = (height - panelHeight) / 2;
         int buttonWidth = actions.size() == 1 ? panelWidth - 16 : (panelWidth - 20) / 2;
@@ -48,11 +56,7 @@ public final class OwnerScreen extends Screen {
             button.active = (data.actions() & action.bit()) != 0;
             addRenderableWidget(button);
         }
-        int footer = y + rows * 23;
-        int themeWidth = 54;
-        addRenderableWidget(Journal.button(font, left + 8, footer, panelWidth - 20 - themeWidth, 20,
-                CommonComponents.GUI_DONE, this::onClose));
-        var theme = Journal.button(font, left + panelWidth - 8 - themeWidth, footer, themeWidth, 20,
+        var theme = Journal.button(font, left + panelWidth - 8 - THEME_WIDTH, top + 8, THEME_WIDTH, 16,
                 OwnerMenu.label("theme." + Journal.THEME.key()), () -> {
                     Journal.THEME.cycle();
                     rebuildWidgets();
@@ -72,9 +76,8 @@ public final class OwnerScreen extends Screen {
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         var journal = Journal.current();
         journal.page(g, left, top, panelWidth, panelHeight);
-        // A brindle dog offers the action to switch back to fawn.
-        journal.heading(g, font, title, left + panelWidth / 2, top + 8, panelWidth - 20,
-                showPortrait, (data.actions() & OwnerMenu.Action.FAWN.bit()) != 0);
+        journal.heading(g, font, title, left + panelWidth / 2, top + 8,
+                panelWidth - 2 * (THEME_WIDTH + 12), true, brindle);
         int x = left + Math.max(12, (panelWidth - font.width(status)) / 2);
         journal.rule(g, left + 9, ruleY, panelWidth - 18);
         //? if >=26.1 {
@@ -84,6 +87,10 @@ public final class OwnerScreen extends Screen {
         *///?}
     }
 
-    @Override public Component getNarrationMessage() { return title.copy().append(". ").append(status); }
+    @Override
+    public Component getNarrationMessage() {
+        return title.copy().append(". ").append(status).append(". ")
+                .append(OwnerMenu.label(brindle ? "coat.brindle" : "coat.fawn"));
+    }
     @Override public boolean isPauseScreen() { return false; }
 }

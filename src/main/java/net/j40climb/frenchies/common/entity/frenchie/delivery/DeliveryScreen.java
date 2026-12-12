@@ -101,7 +101,7 @@ public final class DeliveryScreen extends Screen {
         page = Math.min(page, pages - 1);
         int first = page * perPage;
         int last = Math.min(count, first + perPage);
-        cardHeight = bodyEnd + Math.min(perPage, count) * ROW + 31;
+        cardHeight = bodyEnd + Math.min(perPage, count) * ROW + (pages > 1 ? 31 : 10);
         top = (height - cardHeight) / 2;
         int y = top + bodyEnd;
         for (int i = first; i < last; i++) {
@@ -110,8 +110,6 @@ public final class DeliveryScreen extends Screen {
             y += ROW;
         }
         footer = top + cardHeight - 24;
-        int cancelWidth = Math.min(64, inside / 2 - 2);
-        button(x, footer, cancelWidth, 16, CommonComponents.GUI_CANCEL, this::onClose);
         if (pages > 1) {
             int end = left + cardWidth - PAD;
             var prev = button(end - 38, footer, 17, 16, Component.literal("<"), () -> changePage(-1));
@@ -165,8 +163,9 @@ public final class DeliveryScreen extends Screen {
         } else {
             g.textWithWordWrap(font, description, x, top + 37, inside, journal.ink, false);
         }
-        int ruleY = footer - (address.isPresent() ? 10 : 4);
-        journal.rule(g, x, ruleY, inside);
+        if (address.isPresent() || pages > 1) {
+            journal.rule(g, x, footer - (address.isPresent() ? 10 : 4), inside);
+        }
         if (pages > 1) {
             String number = (page + 1) + "/" + pages;
             g.text(font, number, right - PAD - 42 - font.width(number), footer + 4, journal.ink, false);

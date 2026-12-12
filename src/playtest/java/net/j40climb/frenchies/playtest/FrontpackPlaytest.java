@@ -15,7 +15,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Items;
-import net.minecraft.network.chat.CommonComponents;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
@@ -52,7 +51,8 @@ import java.util.UUID;
 
 final class FrontpackPlaytest {
     private static final UUID DOG_ID = UUID.fromString("bd500dac-4311-4a77-a145-20824d17806e");
-    private static final BlockPos PEN = new BlockPos(0, 201, 0);
+    private static final BlockPos PEN = new BlockPos(0, 281, 0);
+    private static final Vec3 PLAYER_START = Vec3.atLowerCornerOf(PEN).add(0.5, 0, 2.5);
     private static final AABB TEST_AREA = new AABB(PEN).inflate(8);
     private static final FrenchieVariant COAT = FrenchieVariant.BRINDLE;
     private static final int NOON_TICKS = 6000;
@@ -69,8 +69,8 @@ final class FrontpackPlaytest {
         if (phase == 1) {
             t.server("Place the Frenchie plot and a tamed brindle in reach", p -> {
                 var level = PlaytestLevel.of(p).getServer().overworld();
-                FrenchiePen.place(level, new BlockPos(-3, 200, -6));
-                p.teleportTo(level, 0.5, 201, 2.5, Set.of(), 180, 0, true);
+                FrenchiePen.place(level, PEN.offset(-3, -1, -6));
+                p.teleportTo(level, PLAYER_START.x, PLAYER_START.y, PLAYER_START.z, Set.of(), 180, 0, true);
                 p.setGameMode(GameType.SURVIVAL);
                 p.getInventory().clearContent();
                 level.getGameRules().set(GameRules.KEEP_INVENTORY, true, level.getServer());
@@ -83,7 +83,7 @@ final class FrontpackPlaytest {
                 dog.setUUID(DOG_ID);
                 dog.setNoAi(true);
                 dog.tame(p);
-                dog.snapTo(0.5, 201, 0.5, 0, 0);
+                dog.snapTo(PEN, 0, 0);
                 Playtest.require(level.addFreshEntity(dog), "Could not add Frenchie to plot");
             });
             usePackInAir(t, InteractionHand.MAIN_HAND, DyeColor.RED, false);
@@ -107,8 +107,9 @@ final class FrontpackPlaytest {
             t.awaitServer("Verify respawn retained the same packed dog", p -> p.isAlive()
                     && p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).frenchieNBT()
                     .read("UUID", UUIDUtil.CODEC).filter(DOG_ID::equals).isPresent());
-            t.server("Return the carrier to the cleared plot", p ->
-                    p.teleportTo(PlaytestLevel.of(p).getServer().overworld(), 0.5, 201, 2.5, Set.of(), 180, 0, true));
+            t.server("Return the carrier to the cleared plot", p -> p.teleportTo(
+                    PlaytestLevel.of(p).getServer().overworld(), PLAYER_START.x, PLAYER_START.y, PLAYER_START.z,
+                    Set.of(), 180, 0, true));
             return;
         }
         t.server("Hold the copied world's lighting at clear noon for the visual checks", p -> {
@@ -222,8 +223,7 @@ final class FrontpackPlaytest {
                 p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH, 13)));
         openPackedMenu(t);
         t.screenshot("frontpack-packed-owner-menu");
-        t.awaitClient("Close the packed dog menu with Done", mc ->
-                DeliveryPlaytest.pressLabel(mc, CommonComponents.GUI_DONE.getString()));
+        DeliveryPlaytest.closeWithEscape(t, OwnerScreen.class);
         t.awaitServer("Closing the menu leaves one packed dog and all torches", p ->
                 p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie() && PlaytestLevel.of(p).getEntity(DOG_ID) == null
                         && p.getOffhandItem().is(Items.TORCH) && p.getOffhandItem().getCount() == 13);
@@ -262,7 +262,7 @@ final class FrontpackPlaytest {
                 compareChest(mc.gameDirectory.toPath().resolve("screenshots")));
         t.server("Verify the repeat click left exactly one Frenchie", p -> Playtest.require(isRestored(p), "Dog was duplicated or lost"));
         AccessoryFrontpackPlaytest.addInstalledProviders(t);
-        FrontpackFlightPlaytest.steps(t, DOG_ID);
+        FrontpackFlightPlaytest.steps(t, DOG_ID, PLAYER_START);
     }
 
     private static void usePackInAir(Playtest t, InteractionHand hand, DyeColor dye, boolean crouching) {
