@@ -12,7 +12,6 @@ import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.test.FrenchiePen;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -29,7 +28,9 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 final class OwnerMenuPlaytest {
-    private static final BlockPos BASKET = new BlockPos(0, 201, 0);
+    // Keep the fixture above the development structures in the copied save.
+    private static final BlockPos BASKET = new BlockPos(0, 281, 0);
+    private static final Vec3 BASKET_VIEW = Vec3.atLowerCornerOf(BASKET).add(0.5, 0, 2.9);
     private static final Component BALL_NAME = Component.literal("Pip's ball");
     private static final Component BUBBLES_NAME = Component.literal("Pip's bubbles");
 
@@ -39,9 +40,10 @@ final class OwnerMenuPlaytest {
             var level = PlaytestLevel.of(owner).getServer().overworld();
             var server = level.getServer();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set noon");
-            FrenchiePen.place(level, new BlockPos(-3, 200, -6));
+            level.getServer().setWeatherParameters(6000, 0, false, false);
+            FrenchiePen.place(level, BASKET.offset(-3, -1, -6));
             level.setBlockAndUpdate(BASKET, FrenchieRegistry.TOY_BASKET.get().defaultBlockState());
-            owner.teleportTo(level, 0.5, 201, 2.9, Set.of(), 180, 15, true);
+            owner.teleportTo(level, BASKET_VIEW.x, BASKET_VIEW.y, BASKET_VIEW.z, Set.of(), 180, 15, true);
             owner.setGameMode(GameType.SURVIVAL);
             owner.getInventory().clearContent();
             var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.COMMAND);
@@ -57,6 +59,7 @@ final class OwnerMenuPlaytest {
             level.setBlockAndUpdate(bed, FrenchieRegistry.DOG_BED.get().defaultBlockState());
             Playtest.require(dog.assignPetBed(owner, bed), "Could not assign the play-area bed");
         });
+        t.awaitClient("Arrive at the basket viewing position", mc -> mc.player.distanceToSqr(BASKET_VIEW) < 0.01);
         basketState(t, false, false);
         t.awaitClient("Find Pip on the owner's client", mc -> mc.level.getEntity(dogId) instanceof FrenchieEntity);
         // Let the two pen sections rebuild after placing the structure in the copied world.
@@ -152,10 +155,14 @@ final class OwnerMenuPlaytest {
             stack.set(DataComponents.CUSTOM_NAME, ball ? BALL_NAME : BUBBLES_NAME);
             owner.setItemInHand(InteractionHand.MAIN_HAND, stack);
         });
+        t.awaitClient("See the named toy in the owner's main hand", mc -> {
+            var held = mc.player.getMainHandItem();
+            return held.is(item) && (ball ? BALL_NAME : BUBBLES_NAME).equals(held.getHoverName());
+        });
         t.awaitClient("Aim at the matching basket slot", mc -> {
             var target = Vec3.atLowerCornerOf(BASKET).add(ball ? 0.26 : 0.76, 0.35, 0.5);
             mc.player.lookAt(Anchor.EYES, target);
-            return mc.player.getMainHandItem().is(item) && mc.hitResult instanceof BlockHitResult hit
+            return mc.getCameraEntity() == mc.player && mc.hitResult instanceof BlockHitResult hit
                     && hit.getBlockPos().equals(BASKET) && (hit.getLocation().x < BASKET.getX() + 0.5) == ball;
         });
         click(t);
