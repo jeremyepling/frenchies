@@ -2,8 +2,8 @@ package net.j40climb.frenchies.playtest;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.InBedChatScreen;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.j40climb.frenchies.test.FrenchiePen;
@@ -32,7 +32,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
@@ -65,37 +64,28 @@ final class FrenchiePlaytest {
                         && mc.getEntityRenderDispatcher().getRenderer(dog) instanceof FrenchieRenderer);
 
         t.server("Move the Overworld clock to midnight", p -> setTime(PlaytestLevel.of(p), ClockTimeMarkers.MIDNIGHT));
-        t.awaitServer("Wait for the dry standing dog to fall asleep naturally", p -> {
+        int[] awakeTicks = new int[1];
+        t.awaitServer("Keep the dry standing dog awake through nightfall", p -> {
             FrenchieEntity dog = dog(p, id[0]);
-            return bedsAllowSleep(dog) && !dog.isInWater() && !dog.isOrderedToSit() && dog.isFrenchieSleeping();
+            if (!bedsAllowSleep(dog)) return false;
+            Playtest.require(!dog.isInWater() && !dog.isOrderedToSit() && !dog.isFrenchieSleeping(),
+                    "Standing Frenchie fell asleep at night or left the test conditions");
+            return ++awakeTicks[0] >= 40;
         });
-        t.awaitClient("Wait for the client to play the looping sleep pose", mc -> {
+        t.client("See the awake dog at midnight", mc -> {
             FrenchieEntity dog = (FrenchieEntity) mc.level.getEntity(id[0]);
             mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
-            return dog.isFrenchieSleeping() && dog.sleepAnimationState.isStarted();
+            Playtest.require(!dog.isFrenchieSleeping() && !dog.sleepAnimationState.isStarted(),
+                    "Client showed a sleeping Frenchie at midnight");
         });
-        t.screenshot("frenchie-sleeping");
-        t.server("Move the Overworld clock to noon", p -> setTime(PlaytestLevel.of(p), ClockTimeMarkers.NOON));
-        t.awaitServer("Wait for the dog to wake in daylight", p -> {
-            FrenchieEntity dog = dog(p, id[0]);
-            return !bedsAllowSleep(dog) && !dog.isFrenchieSleeping();
-        });
-        t.awaitClient("Wait for the wake transition to finish", mc -> {
-            FrenchieEntity dog = (FrenchieEntity) mc.level.getEntity(id[0]);
-            mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
-            return !dog.isFrenchieSleeping() && dog.getSleepTime() >= 20 && !dog.sleepAnimationState.isStarted();
-        });
-        t.screenshot("frenchie-awake");
-
-        t.server("Return to midnight and stand beside the tamed dog", p -> {
-            setTime(PlaytestLevel.of(p), ClockTimeMarkers.MIDNIGHT);
+        t.screenshot("frenchie-midnight-awake");
+        t.server("Stand beside the tamed dog", p -> {
             FrenchieEntity dog = dog(p, id[0]);
             p.teleportTo(PlaytestLevel.of(p), dog.getX(), dog.getY(), dog.getZ() + 1.6, Set.of(), 180, 15, true);
         });
-        t.awaitClient("Wait for the nearby Frenchie to fall asleep again", mc ->
-                mc.level.getEntity(id[0]) instanceof FrenchieEntity dog && dog.isFrenchieSleeping()
-                        && mc.player.distanceToSqr(dog) < 9);
-        t.client("Right-click to order the sleeping Frenchie to sit", mc -> toggleSit(mc, id[0]));
+        t.awaitClient("Wait for the nearby Frenchie", mc ->
+                mc.level.getEntity(id[0]) instanceof FrenchieEntity dog && mc.player.distanceToSqr(dog) < 9);
+        t.server("Order the Frenchie to sit", p -> order(p, id[0], OwnerMenu.Action.SIT));
         t.awaitServer("Verify sitting suppresses sleep while beds still allow it", p -> {
             FrenchieEntity dog = dog(p, id[0]);
             return bedsAllowSleep(dog) && dog.isOrderedToSit() && !dog.isFrenchieSleeping();
@@ -104,16 +94,16 @@ final class FrenchiePlaytest {
             FrenchieEntity dog = (FrenchieEntity) mc.level.getEntity(id[0]);
             return dog.isSitting() && !dog.isFrenchieSleeping() && dog.sitPoseAnimationState.isStarted();
         });
-        t.client("Right-click to release the sit order", mc -> toggleSit(mc, id[0]));
-        t.awaitServer("Verify the standing dog falls asleep again", p -> {
+        t.server("Release the sit order", p -> order(p, id[0], OwnerMenu.Action.FOLLOW));
+        t.awaitServer("Verify the standing dog stays awake", p -> {
             FrenchieEntity dog = dog(p, id[0]);
-            return !dog.isOrderedToSit() && dog.isFrenchieSleeping();
+            return !dog.isOrderedToSit() && !dog.isFrenchieSleeping();
         });
         t.server("Place the dog in water at the same time of night", p -> {
             FrenchieEntity dog = dog(p, id[0]);
             PlaytestLevel.of(p).setBlockAndUpdate(dog.blockPosition(), Blocks.WATER.defaultBlockState());
         });
-        t.awaitServer("Verify water wakes the dog while beds still allow sleep", p -> {
+        t.awaitServer("Verify the dog stays awake in water while beds still allow sleep", p -> {
             FrenchieEntity dog = dog(p, id[0]);
             return dog.isInWater() && bedsAllowSleep(dog) && !dog.isFrenchieSleeping();
         });
@@ -140,7 +130,7 @@ final class FrenchiePlaytest {
         t.awaitClient("Find the Frenchie at the bedside test", mc ->
                 mc.level.getEntity(id[0]) instanceof FrenchieEntity dog && mc.player.distanceToSqr(dog) < 9
                         && dog.blockPosition().equals(bed.east(6)));
-        t.client("Order the dog to sit several blocks from the pillow", mc -> toggleSit(mc, id[0]));
+        t.server("Order the dog to sit several blocks from the pillow", p -> order(p, id[0], OwnerMenu.Action.SIT));
         t.awaitServer("Confirm sit before using the bed", p -> dog(p, id[0]).isOrderedToSit());
         t.server("Stand within reach of the bed", p -> p.teleportTo(PlaytestLevel.of(p), -1.5, 220, 0.5, Set.of(), -90, 20, true));
         useBed(t, bed);
@@ -199,9 +189,7 @@ final class FrenchiePlaytest {
     }
     *///?}
 
-    private static void toggleSit(Minecraft mc, int id) {
-        FrenchieEntity dog = (FrenchieEntity) mc.level.getEntity(id);
-        mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
-        mc.gameMode.interact(mc.player, dog, new EntityHitResult(dog, dog.getEyePosition()), InteractionHand.MAIN_HAND);
+    private static void order(ServerPlayer owner, int id, OwnerMenu.Action action) {
+        Playtest.require(OwnerMenu.perform(owner, dog(owner, id), action), "Owner menu rejected " + action);
     }
 }

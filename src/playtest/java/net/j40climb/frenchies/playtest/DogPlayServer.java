@@ -49,12 +49,12 @@ final class DogPlayServer {
     static final String BLOW_AGAIN = "Play fixture: blow again";
     private static final BlockPos YARD = new BlockPos(488, 220, 488);
     //? if <26.3 {
-    private enum Step { JOIN, BUBBLES, OFFER, NOSE, BOW, RELOAD, RECRUIT, NIGHTFALL, SLEEP, WATCH, AWAY, RETURN, TARGET }
+    private enum Step { JOIN, BUBBLES, OFFER, NOSE, BOW, RELOAD, RECRUIT, NAP_COOLDOWN, SLEEP, WATCH, AWAY, RETURN, TARGET }
     //?} else {
-    /*private enum Step { JOIN, BUBBLES, OFFER, NOSE, BOW, RELOAD, RECRUIT, NIGHTFALL, SLEEP, WATCH, AWAY, RETURN, SPAWN_SLIME, TARGET }
+    /*private enum Step { JOIN, BUBBLES, OFFER, NOSE, BOW, RELOAD, RECRUIT, NAP_COOLDOWN, SLEEP, WATCH, AWAY, RETURN, SPAWN_SLIME, TARGET }
     *///?}
     private static Step step = Step.JOIN;
-    private static long sleptAt;
+    private static long recruitedAt;
     private static Vec3 bed;
     private static int watching;
     private static long nextPuff;
@@ -154,19 +154,22 @@ final class DogPlayServer {
             }
             case RECRUIT -> {
                 if (dog.playPose() != PlayPose.BUBBLE_APPROACH) break;
-                level.getServer().clockManager().moveToTimeMarker(level.dimensionType().defaultClock().orElseThrow(), ClockTimeMarkers.MIDNIGHT);
-                advance(Step.NIGHTFALL);
-            }
-            case NIGHTFALL -> {
-                if (!dog.isFrenchieSleeping()) break;
+                dog.setFrenchieSleeping(true);
                 require(dog.playPose() == PlayPose.NONE && !dog.bubblePlay().engaged(),
                         "Going to sleep left a running bubble goal");
-                sleptAt = level.getGameTime();
+                recruitedAt = level.getGameTime();
+                advance(Step.NAP_COOLDOWN);
+            }
+            case NAP_COOLDOWN -> {
+                // The invitation cooldown can outlast a nap. Start a fresh nap after it expires.
+                if (level.getGameTime() < recruitedAt + 150) break;
+                dog.snapTo(YARD, 180, 0);
+                level.setBlockAndUpdate(YARD.east(), FrenchieRegistry.DOG_BED.get().defaultBlockState());
+                dog.setVillageHome(YARD.east());
                 advance(Step.SLEEP);
             }
             case SLEEP -> {
-                if (level.getGameTime() < sleptAt + 150) break;
-                require(dog.isFrenchieSleeping(), "Frenchie got up before the second puff");
+                if (!dog.isFrenchieSleeping() || !dog.isRestingByPetBed()) break;
                 bed = dog.position();
                 cue(owner, BLOW_AGAIN);
                 advance(Step.WATCH);
@@ -202,7 +205,7 @@ final class DogPlayServer {
                 require(!dog.isOrderedToSit(), "Reload imposed a sitting order on the sleeping dog");
                 var restoredBubbles = level.getEntitiesOfClass(PlayBubbleEntity.class, new AABB(YARD).inflate(12));
                 require(restoredBubbles.isEmpty(), "Reload retained " + restoredBubbles.size() + " temporary bubbles");
-                level.getServer().clockManager().moveToTimeMarker(level.dimensionType().defaultClock().orElseThrow(), ClockTimeMarkers.NOON);
+                level.setBlockAndUpdate(YARD.east(), Blocks.AIR.defaultBlockState());
                 visitor.setGameMode(GameType.SURVIVAL);
                 visitor.teleportTo(level, YARD.getX() + 3.7, YARD.getY(), YARD.getZ() + 0.5, Set.of(), 90, 0, true);
             //? if <26.3 {

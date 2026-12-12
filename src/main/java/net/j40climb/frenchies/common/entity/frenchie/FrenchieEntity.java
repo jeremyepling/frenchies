@@ -44,9 +44,6 @@ import net.minecraft.util.Util;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-//? if >=26.1 {
-import net.minecraft.world.attribute.EnvironmentAttributes;
-//?}
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
@@ -1514,21 +1511,7 @@ public class FrenchieEntity extends TamableAnimal {
         }
         entityData.set(BEDTIME, (byte)(settled ? 2 : bed == null ? 0 : 1));
         if (settled) getNavigation().stop();
-        setFrenchieSleeping(settled || (bed == null && isRestingByPetBed())
-                || (bed == null && !stayingAtPetBed && petBedRest.localBed() == null && !agility.isActive()
-                && !isPassenger() && !hasToyJob()
-                && trickStage() == PlayStages.Trick.NONE && bellyStage() == PlayStages.BellyRub.NONE
-                && !hasCompanionJob() && !isOrderedToSit() && !isInWater() && isPlayerSleepTime()));
-    }
-
-    public boolean isPlayerSleepTime() {
-        //? if >=26.1 {
-        return this.level().environmentAttributes()
-                .getValue(EnvironmentAttributes.BED_RULE, this.blockPosition())
-                .canSleep(this.level());
-        //?} else {
-        /*return level().dimensionType().bedWorks() && !level().isDay();
-        *///?}
+        setFrenchieSleeping(settled || (bed == null && isRestingByPetBed()));
     }
 
     @Override

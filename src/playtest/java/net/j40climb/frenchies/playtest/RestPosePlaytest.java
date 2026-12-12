@@ -6,8 +6,8 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieModel;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderState;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackDoze;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.client.FrontpackModel;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -17,7 +17,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.InteractionHand;
 //? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
 //?}
@@ -35,7 +34,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -104,9 +102,15 @@ public final class RestPosePlaytest {
         t.awaitClient("Observe a standing ear twitch", mc ->
                 pose(mc, dogId[0]).earAngle() > 0.09F);
         t.screenshot("observer-standing-ear-twitch");
+        t.server("Prepare the owner for bedtime", owner -> time(PlaytestLevel.of(owner), true));
         sleeping(t, dogId, false);
         sleeping(t, dogId, true);
-        t.server("Bring daylight back to the sleeping dog", owner -> time(PlaytestLevel.of(owner), false));
+        t.server("Wake the owner and return to daylight", owner -> {
+            if (owner.isSleeping()) owner.stopSleepInBed(true, true);
+            var level = PlaytestLevel.of(owner);
+            time(level, false);
+            owner.teleportTo(level, 8.5, 290, 10.5, Set.of(), 180, 0, true);
+        });
         t.awaitClient("Wake upright from side sleeping", mc -> {
             var dog = (FrenchieEntity) mc.level.getEntity(dogId[0]);
             return !dog.isFrenchieSleeping() && dog.getSleepTime() >= 25 && Math.abs(pose(mc, dogId[0]).roll()) < 0.1F;
@@ -127,7 +131,11 @@ public final class RestPosePlaytest {
         t.awaitServer("Let the dog choose its " + label + " pose on a natural sleep episode", owner -> {
             var dog = (FrenchieEntity) PlaytestLevel.of(owner).getEntity(dogId[0]);
             if (dog.isFrenchieSleeping() && dog.usesSideSleepPose() == side) return true;
-            time(PlaytestLevel.of(owner), !dog.isFrenchieSleeping());
+            if (owner.isSleeping()) {
+                if (dog.isFrenchieSleeping()) owner.stopSleepInBed(true, true);
+            } else if (!dog.isFrenchieSleeping()) {
+                owner.startSleeping(CENTER.west());
+            }
             return false;
         });
         t.awaitClient("Hold the synchronized " + label + " pose through an entire sleep loop", mc -> {
@@ -182,40 +190,40 @@ public final class RestPosePlaytest {
     }
 
     private static void packed(Playtest t, int[] dogId) {
-        t.client("Return to the owner's view for pickup", mc -> {
-            mc.setCameraEntity(mc.player);
-            mc.options.keyShift.setDown(true);
+        t.client("Return to the owner's view for pickup", mc -> mc.setCameraEntity(mc.player));
+        t.server("Equip a front pack and choose Carry from the owner menu", owner -> {
+            owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
+            var dog = (FrenchieEntity) PlaytestLevel.of(owner).getEntity(dogId[0]);
+            Playtest.require(dog != null && OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY),
+                    "Owner menu rejected Carry during the rest fixture");
         });
-        t.server("Fit the owner with a front pack", owner ->
-                owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get())));
-        t.awaitClient("Wait for a worn pack and a crouching owner", mc -> mc.player.isShiftKeyDown()
-                && mc.player.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.FRONT_PACK.get()));
-        t.client("Pick up the Frenchie with an empty hand", mc -> {
-            var dog = (FrenchieEntity) mc.level.getEntity(dogId[0]);
-            mc.gameMode.interact(mc.player, dog, new EntityHitResult(dog, dog.getEyePosition()), InteractionHand.MAIN_HAND);
-        });
-        t.awaitClient("See the same dog enter the pack in daylight", mc -> FrontpackAttachments.pack(mc.player).hasCarriedFrenchie()
-                && mc.level.getEntity(dogId[0]) == null && FrontpackDoze.amount(mc.player, 0) == 0);
-        t.client("Stand still with the dog", mc -> {
-            mc.options.keyShift.setDown(false);
-            FrontpackExpressionPlaytest.faceCamera(mc);
-        });
-        t.awaitClient("Wait for the wearer to stand", mc -> !mc.player.isCrouching());
+        t.awaitClient("See the same dog enter the pack in daylight", mc ->
+                mc.player.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.FRONT_PACK.get())
+                        && FrontpackAttachments.pack(mc.player).hasCarriedFrenchie()
+                        && mc.level.getEntity(dogId[0]) == null);
+        t.client("Face the camera with the dog", FrontpackExpressionPlaytest::faceCamera);
         Vec3 wearer = Vec3.atBottomCenterOf(CENTER.south(2));
         camera(t, wearer.add(0.35, 1.30, -1.32), wearer.add(0, 1.23, -0.20));
-        t.client("See the awake passenger with open eyes", mc -> Playtest.require(!packHead(mc).getChild("eyelids").visible, "Awake eyes covered"));
+        float[] awakePitch = new float[1];
+        t.client("Record the awake passenger's daytime pose", mc -> awakePitch[0] = packHead(mc).xRot);
         t.screenshot("observer-packed-day");
-        t.server("Move the quiet wearer's Overworld clock to midnight", p -> time(PlaytestLevel.of(p), true));
-        t.awaitClient("See the packed Frenchie fully doze at night", mc -> FrontpackDoze.amount(mc.player, 0) >= 0.99F);
-        t.client("Check the lowered head, closed eyes and tucked tongue on the carried model", mc -> {
-            var head = packHead(mc);
-            Playtest.require(head.xRot > 0.61F && head.getChild("eyelids").visible && !head.getChild("tongue").visible,
-                    "Expected a dozing face in the fitted carrier, head pitch=" + head.xRot);
+        long[] midnight = new long[1];
+        t.server("Move the quiet wearer's Overworld clock to midnight", p -> {
+            time(PlaytestLevel.of(p), true);
+            midnight[0] = PlaytestLevel.of(p).getGameTime();
+            heardSnore = false;
         });
-        t.screenshot("observer-packed-night-dozing");
-        t.awaitClient("Hear the packed dog's soft snore at the wearer's position", mc -> heardSnore);
+        t.awaitClient("Stay awake beyond the old pack settling delay", mc -> {
+            if (mc.level.getGameTime() < midnight[0] + 220) return false;
+            var head = packHead(mc);
+            Playtest.require(FrontpackAttachments.pack(mc.player).hasCarriedFrenchie()
+                            && Math.abs(head.xRot - awakePitch[0]) < 0.05F && !heardSnore,
+                    "Packed Frenchie changed pose at midnight, daytime pitch=" + awakePitch[0] + ", night pitch=" + head.xRot + ", snore=" + heardSnore);
+            return true;
+        });
+        t.screenshot("observer-packed-night-awake");
         int[] creeperId = new int[1];
-        t.server("Introduce a visible creeper while the packed Frenchie dozes", p -> {
+        t.server("Introduce a visible creeper beside the awake passenger", p -> {
             //? if <26.3 {
             var creeper = EntityType.CREEPER.spawn(PlaytestLevel.of(p), p.blockPosition().east(4), EntitySpawnReason.COMMAND);
             //?} else {
@@ -225,22 +233,25 @@ public final class RestPosePlaytest {
             creeper.setNoAi(true);
             creeperId[0] = creeper.getId();
         });
-        t.awaitClient("Wake the packed Frenchie for a creeper warning", mc -> {
+        t.awaitClient("See the packed Frenchie warn about the creeper", mc -> {
             var warning = FrontpackAttachments.warningOrNull(mc.player);
-            return warning != null && warning.visible(mc.level.getGameTime()) && FrontpackDoze.amount(mc.player, 0) == 0;
+            return warning != null && warning.visible(mc.level.getGameTime());
         });
         t.screenshot("observer-packed-night-alert");
         t.server("Remove the creeper", p -> PlaytestLevel.of(p).getEntity(creeperId[0]).discard());
-        t.awaitClient("Doze again after the warning subsides", mc -> FrontpackDoze.amount(mc.player, 0) >= 0.99F);
-        t.server("Bring daylight to the dozing passenger", p -> time(PlaytestLevel.of(p), false));
-        t.awaitClient("Wake the still-packed dog at dawn", mc -> FrontpackAttachments.pack(mc.player).hasCarriedFrenchie()
-                && FrontpackDoze.amount(mc.player, 0) == 0);
-        t.client("See the passenger reopen its eyes", mc -> Playtest.require(!packHead(mc).getChild("eyelids").visible, "Daylight passenger still has closed eyes"));
+        t.server("Bring daylight back to the passenger", p -> time(PlaytestLevel.of(p), false));
+        t.awaitClient("Wait for the warning to fade", mc -> {
+            var warning = FrontpackAttachments.warningOrNull(mc.player);
+            return FrontpackAttachments.pack(mc.player).hasCarriedFrenchie()
+                    && (warning == null || !warning.visible(mc.level.getGameTime()));
+        });
         t.screenshot("observer-packed-day-awake");
     }
 
     private static ModelPart packHead(Minecraft mc) {
         var state = (AvatarRenderState) mc.getEntityRenderDispatcher().getRenderer(mc.player).createRenderState(mc.player, 0.5F);
+        // Compare the same frame of the idle animation at both times of day.
+        state.ageInTicks = 20F;
         var parts = mc.getEntityModels().bakeLayer(FrontpackModel.LAYER_LOCATION);
         new FrontpackModel(parts).setupAnim(state);
         return parts.getChild("root").getChild("carried_dog").getChild("frenchie").getChild("body").getChild("head");

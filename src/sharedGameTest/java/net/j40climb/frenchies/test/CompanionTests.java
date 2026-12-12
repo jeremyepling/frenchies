@@ -207,8 +207,10 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_pet_bed_assignment", yard, 100, FurnitureGameTests::bedAssignment);
         registerPlayTest(yard, "frenchie_pet_bed_blocked_recovery", 300,
                 TestEnvironmentDefinition.Weather.Type.CLEAR, false, 14000, FurnitureGameTests::blockedBedRecovery);
-        registerPlayTest(yard, "frenchie_pet_bed_daytime_wake", 280, h -> FurnitureGameTests.petBedWake(h, false));
-        registerPlayTest(yard, "frenchie_pet_bed_dawn_wake", 200, TestEnvironmentDefinition.Weather.Type.CLEAR,
+        registerPlayTest(yard, "frenchie_night_awake", 100, TestEnvironmentDefinition.Weather.Type.CLEAR,
+                false, 18000, FurnitureGameTests::nightAwake);
+        registerPlayTest(yard, "frenchie_pet_bed_daytime_wake", 340, h -> FurnitureGameTests.petBedWake(h, false));
+        registerPlayTest(yard, "frenchie_pet_bed_night_wake", 340, TestEnvironmentDefinition.Weather.Type.CLEAR,
                 false, 18000, h -> FurnitureGameTests.petBedWake(h, true));
         registerStructureTest(defaultEnv, "frenchie_village_home_adoption", yard, 100, FurnitureGameTests::villageHomeAdoption);
         registerPlayTest(yard, "frenchie_furniture_food_bowl", 900, FurnitureGameTests::foodBowlMoment);

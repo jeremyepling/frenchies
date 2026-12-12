@@ -7,6 +7,10 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -145,15 +149,21 @@ final class BackpackPlaytest {
         portrait(t, id, "backpack-fit-sitting",
                 dog -> dog.isSitting() && dog.sitPoseAnimationState.isStarted(),
                 new Vec3(1.20, 0.60, 1.25));
-        t.server("Let the Frenchie fall asleep naturally beside a lantern", owner -> {
+        t.server("Let the Frenchie settle beside its sleeping owner", owner -> {
             ((FrenchieEntity) owner.level().getEntity(id[0])).standUp();
             owner.level().setBlockAndUpdate(new BlockPos(-1, 201, -1), Blocks.LANTERN.defaultBlockState());
             time(owner, "midnight");
+            var pillow = new BlockPos(-1, 201, 0);
+            var bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.NORTH);
+            owner.level().setBlock(pillow.south(), bed.setValue(BedBlock.PART, BedPart.FOOT), Block.UPDATE_CLIENTS);
+            owner.level().setBlock(pillow, bed.setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_CLIENTS);
+            owner.startSleeping(pillow);
         });
         portrait(t, id, "backpack-fit-sleeping",
                 dog -> dog.isFrenchieSleeping() && dog.sleepAnimationState.isStarted() && dog.getSleepTime() >= 25,
                 new Vec3(1.35, 0.68, 1.13));
         t.server("Bring back daylight and place the Frenchie in a lit water basin", owner -> {
+            if (owner.isSleeping()) owner.stopSleepInBed(true, true);
             time(owner, "noon");
             var level = owner.level();
             for (var pos : BlockPos.betweenClosed(6, 200, 0, 10, 203, 4)) {

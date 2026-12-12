@@ -21,7 +21,6 @@ public final class PetBedGoal extends Goal {
     private long walkDeadline;
     private long restDeadline;
     private boolean resting;
-    private boolean nightRest;
 
     public PetBedGoal(FrenchieEntity dog) {
         this.dog = dog;
@@ -48,11 +47,9 @@ public final class PetBedGoal extends Goal {
     @Override
     public boolean canUse() {
         long now = dog.level().getGameTime();
-        if (now < nextAttempt) return false;
+        if (now < nextAttempt || now < nextNap) return false;
         bed = localBed();
         if (bed == null || !available(bed)) return false;
-        nightRest = dog.isPlayerSleepTime();
-        if (!nightRest && now < nextNap) return false;
         nextAttempt = now + 60;
         path = null;
         if (atBed()) return true;
@@ -89,7 +86,7 @@ public final class PetBedGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         return bed != null && bed.equals(localBed()) && available(bed)
-                && (resting ? dog.level().getGameTime() < restDeadline && (!nightRest || dog.isPlayerSleepTime())
+                && (resting ? dog.level().getGameTime() < restDeadline
                             : dog.level().getGameTime() <= walkDeadline);
     }
 
@@ -107,7 +104,7 @@ public final class PetBedGoal extends Goal {
         dog.getNavigation().stop();
         resting = true;
         nextNap = dog.level().getGameTime() + 1000 + dog.getRandom().nextInt(1200);
-        restDeadline = nightRest ? Long.MAX_VALUE : dog.level().getGameTime() + 120;
+        restDeadline = dog.level().getGameTime() + 120;
     }
 
     public boolean isResting() {
