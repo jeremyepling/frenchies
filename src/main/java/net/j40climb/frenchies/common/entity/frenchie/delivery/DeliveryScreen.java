@@ -19,8 +19,6 @@ import java.util.Optional;
 
 /** A small journal page that leaves the dog and its surroundings visible. */
 public final class DeliveryScreen extends Screen {
-    private static final int PAPER = 0xFFDBB995;
-    private static final int INK = Journal.INK;
     private static final int PAD = 10;
     private static final int ROW = 19;
 
@@ -80,8 +78,8 @@ public final class DeliveryScreen extends Screen {
         int x = left + inset;
         if (address.isPresent()) {
             Address lines = address.get();
-            addressWidth = inside - 32;
-            dimensionY = 20 + font.wordWrapHeight(lines.recipient(), addressWidth) + 5;
+            addressWidth = inside;
+            dimensionY = 37 + font.wordWrapHeight(lines.recipient(), addressWidth) + 5;
             arrivalY = dimensionY + font.wordWrapHeight(lines.dimension(), addressWidth) + 18;
             int actionsY = arrivalY + font.wordWrapHeight(lines.arrival(), inside) + 20;
             cardHeight = actionsY + 20 + 14;
@@ -103,7 +101,7 @@ public final class DeliveryScreen extends Screen {
         page = Math.min(page, pages - 1);
         int first = page * perPage;
         int last = Math.min(count, first + perPage);
-        cardHeight = bodyEnd + Math.min(perPage, count) * ROW + 31;
+        cardHeight = bodyEnd + Math.min(perPage, count) * ROW + (pages > 1 ? 31 : 10);
         top = (height - cardHeight) / 2;
         int y = top + bodyEnd;
         for (int i = first; i < last; i++) {
@@ -112,8 +110,6 @@ public final class DeliveryScreen extends Screen {
             y += ROW;
         }
         footer = top + cardHeight - 24;
-        int cancelWidth = Math.min(64, inside / 2 - 2);
-        button(x, footer, cancelWidth, 16, CommonComponents.GUI_CANCEL, this::onClose);
         if (pages > 1) {
             int end = left + cardWidth - PAD;
             var prev = button(end - 38, footer, 17, 16, Component.literal("<"), () -> changePage(-1));
@@ -142,35 +138,37 @@ public final class DeliveryScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         int right = left + cardWidth;
-        Journal.page(g, left, top, cardWidth, cardHeight);
-        int stampX = right - inset - 22, stampY = top + (address.isPresent() ? 14 : 9);
-        g.fill(stampX + 1, stampY, stampX + 21, stampY + 21, Journal.ACCENT);
-        g.fill(stampX, stampY + 1, stampX + 22, stampY + 20, Journal.ACCENT);
+        var journal = Journal.current();
+        journal.page(g, left, top, cardWidth, cardHeight);
+        int stampX = right - inset - 22, stampY = top + 7;
+        g.fill(stampX + 1, stampY, stampX + 21, stampY + 21, journal.accent);
+        g.fill(stampX, stampY + 1, stampX + 22, stampY + 20, journal.accent);
         for (int i = 3; i < 20; i += 4) {
-            g.fill(stampX + i, stampY, stampX + i + 2, stampY + 1, PAPER);
-            g.fill(stampX + i, stampY + 20, stampX + i + 2, stampY + 21, PAPER);
-            g.fill(stampX, stampY + i, stampX + 1, stampY + i + 2, PAPER);
-            g.fill(stampX + 21, stampY + i, stampX + 22, stampY + i + 2, PAPER);
+            g.fill(stampX + i, stampY, stampX + i + 2, stampY + 1, journal.paper);
+            g.fill(stampX + i, stampY + 20, stampX + i + 2, stampY + 21, journal.paper);
+            g.fill(stampX, stampY + i, stampX + 1, stampY + i + 2, journal.paper);
+            g.fill(stampX + 21, stampY + i, stampX + 22, stampY + i + 2, journal.paper);
         }
         g.fill(stampX + 3, stampY + 3, stampX + 19, stampY + 18, 0xFFF6E3CA);
         Journal.face(g, stampX + 3, stampY + 2, brindle);
         int x = left + inset;
         int inside = cardWidth - 2 * inset;
+        journal.heading(g, font, title, left + cardWidth / 2, top + 10, inside - 50, false, brindle);
+        journal.rule(g, x, top + 32, inside);
         if (address.isPresent()) {
             Address lines = address.get();
-            g.textWithWordWrap(font, lines.recipient(), x, top + 20, addressWidth, INK, false);
-            g.textWithWordWrap(font, lines.dimension(), x, top + dimensionY, addressWidth, Journal.ACCENT, false);
-            g.textWithWordWrap(font, lines.arrival(), x, top + arrivalY, inside, INK, false);
+            g.textWithWordWrap(font, lines.recipient(), x, top + 37, addressWidth, journal.ink, false);
+            g.textWithWordWrap(font, lines.dimension(), x, top + dimensionY, addressWidth, journal.accent, false);
+            g.textWithWordWrap(font, lines.arrival(), x, top + arrivalY, inside, journal.ink, false);
         } else {
-            Journal.label(g, font, title, left + cardWidth / 2, top + 10, cardWidth - 74);
-            Journal.rule(g, x, top + 32, inside);
-            g.textWithWordWrap(font, description, x, top + 37, inside, INK, false);
+            g.textWithWordWrap(font, description, x, top + 37, inside, journal.ink, false);
         }
-        int ruleY = footer - (address.isPresent() ? 10 : 4);
-        Journal.rule(g, x, ruleY, inside);
+        if (address.isPresent() || pages > 1) {
+            journal.rule(g, x, footer - (address.isPresent() ? 10 : 4), inside);
+        }
         if (pages > 1) {
             String number = (page + 1) + "/" + pages;
-            g.text(font, number, right - PAD - 42 - font.width(number), footer + 4, INK, false);
+            g.text(font, number, right - PAD - 42 - font.width(number), footer + 4, journal.ink, false);
         }
     }
 

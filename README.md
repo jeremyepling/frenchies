@@ -160,6 +160,8 @@ Your Frenchie hops the **Hurdle**, jumps through the **Hoop**, zigzags between *
 
 ## Companion settings
 
+Press **Esc** to close the owner menu or destination list. The final delivery screen offers **Cancel** and **Send**. Use the top-right button in the owner menu to switch both journal screens between **Auto**, **Light** and **Dark**. Auto follows the in-game clock, using dark colors from 13,000 to 23,000 ticks. Your choice is saved locally in `config/frenchies-journal.txt` and applies across worlds. The head beside the dog's name shows its coat. The status line shows its order and any active task or paused route. Choose **Sit** while your dog is following, or **Follow** when it is sitting or staying near its bed.
+
 Fabric and NeoForge generate `config/frenchies.properties` on startup. The settings apply to every Frenchie on the server, or in your local game for singleplayer. All default to `true`. To lead livestock yourself, for example, set `automaticHerding=false` and restart. You can add any missing option to an existing file. Each dog's sit and follow orders still come from its owner.
 
 | Option | Controls |

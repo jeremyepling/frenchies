@@ -31,18 +31,20 @@ public final class OwnerMenu {
 
     public static void open(ServerPlayer owner, FrenchieEntity dog) {
         if (!canAccess(owner, dog)) return;
+        var mode = dog.isStayingAtPetBed() ? Action.STAY : dog.isOrderedToSit() ? Action.SIT : Action.FOLLOW;
+        // Show the next order. Follow also recalls a dog dismissed to its bed.
+        var nextOrder = mode == Action.FOLLOW ? Action.SIT : Action.FOLLOW;
         int actions = 0;
         for (Action action : Action.values()) {
+            if ((action == Action.FOLLOW || action == Action.SIT) && action != nextOrder) continue;
             if (available(owner, dog, action)) actions |= action.bit();
         }
-        String mode = dog.isStayingAtPetBed() ? "stay" : dog.isOrderedToSit() ? "sit" : "follow";
-        var status = Component.translatable("frenchie.frenchies.owner.status", label("mode." + mode),
-                label("job." + job(dog)), coatLabel(dog.getVariant()));
+        var order = label("mode." + mode.key());
+        String activity = job(dog);
+        var status = activity.equals("idle")
+                ? order
+                : Component.translatable("frenchie.frenchies.owner.status", order, label("job." + activity));
         FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(dog.getUUID(), dog.getDisplayName(), status, actions));
-    }
-
-    private static Component coatLabel(FrenchieVariant coat) {
-        return label("coat." + coat.name().toLowerCase(Locale.ROOT));
     }
 
     // Use the saved identity on the server. The attachment sent to clients only contains appearance.
@@ -59,7 +61,7 @@ public final class OwnerMenu {
         if (id.isEmpty()) return false;
         var name = CompanionNbt.customName(pack.frenchieNBT(), owner.registryAccess())
                 .orElseGet(() -> FrenchieRegistry.FRENCHIE.get().getDescription());
-        var status = Component.translatable("frenchie.frenchies.owner.packed", coatLabel(pack.carriedCoat()));
+        var status = label("packed");
         FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(id.get(), name, status, Action.PUT_DOWN.bit()));
         return true;
     }
