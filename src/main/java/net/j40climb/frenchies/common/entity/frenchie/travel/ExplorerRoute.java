@@ -125,7 +125,8 @@ final class ExplorerRoute {
     private boolean hasSupport(BlockPos feet) {
         var level = dog.level();
         var floor = feet.below();
-        return !level.getBlockState(floor).getCollisionShape(level, floor).isEmpty()
+        return level.getBlockState(floor).is(Blocks.POWDER_SNOW)
+                || !level.getBlockState(floor).getCollisionShape(level, floor).isEmpty()
                 || level.getFluidState(floor).is(FluidTags.WATER) || level.getFluidState(feet).is(FluidTags.WATER);
     }
 
@@ -136,7 +137,7 @@ final class ExplorerRoute {
         int cz = pos.getZ() >> 4;
         if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos)
                 || chunks.getChunkNow(cx, cz) == null) return false;
-        return safeBlock(pos) && safeBlock(pos.below());
+        return safeBlock(pos) && (level.getBlockState(pos.below()).is(Blocks.POWDER_SNOW) || safeBlock(pos.below()));
     }
 
     private boolean safeBlock(BlockPos pos) {
@@ -151,9 +152,9 @@ final class ExplorerRoute {
         return switch (type) {
             //? if >=26.1 {
             case LAVA, FIRE, FIRE_IN_NEIGHBOR, DAMAGING, DAMAGING_IN_NEIGHBOR, DAMAGE_CAUTIOUS,
-                    POWDER_SNOW, ON_TOP_OF_POWDER_SNOW -> true;
+                    POWDER_SNOW -> true;
             //?} else {
-            /*case LAVA, DAMAGE_FIRE, DANGER_FIRE, DAMAGE_OTHER, DANGER_OTHER, DAMAGE_CAUTIOUS, POWDER_SNOW, DANGER_POWDER_SNOW -> true;
+            /*case LAVA, DAMAGE_FIRE, DANGER_FIRE, DAMAGE_OTHER, DANGER_OTHER, DAMAGE_CAUTIOUS, POWDER_SNOW -> true;
             *///?}
             default -> false;
         };

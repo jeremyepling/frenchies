@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
 import net.minecraft.world.level.pathfinder.WalkNodeEvaluator;
@@ -70,6 +71,12 @@ public final class PlaySafety {
                     BlockPos.containing(sweep.maxX, sweep.minY, sweep.maxZ))) {
                 BlockPos floor = feet.below();
                 var type = WalkNodeEvaluator.getPathTypeStatic(path, feet.mutable());
+                if (mob instanceof FrenchieEntity && level.getBlockState(floor).is(Blocks.POWDER_SNOW)
+                        //? if >=26.1 {
+                        && type == PathType.ON_TOP_OF_POWDER_SNOW) continue;
+                        //?} else {
+                        /*&& type == PathType.DANGER_POWDER_SNOW) continue;
+                        *///?}
                 if (!level.getBlockState(floor).isFaceSturdy(level, floor, Direction.UP)
                         || mob.getType().isBlockDangerous(level.getBlockState(floor))
                         || type != PathType.WALKABLE && !(retreating && type == PathType.FIRE_IN_NEIGHBOR)) return false;

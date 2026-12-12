@@ -580,13 +580,15 @@ public final class CompanionRoster extends SavedData {
         if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos)) return null;
         var floor = pos.below();
         var support = level.getBlockState(floor);
-        if (!support.isFaceSturdy(level, floor, Direction.UP) || type.isBlockDangerous(support)
-                || support.is(Blocks.POWDER_SNOW) || support.is(Blocks.POINTED_DRIPSTONE)
+        boolean powder = support.is(Blocks.POWDER_SNOW);
+        if ((!powder && (!support.isFaceSturdy(level, floor, Direction.UP) || type.isBlockDangerous(support)))
+                || support.is(Blocks.POINTED_DRIPSTONE)
                 || !support.getFluidState().isEmpty()) return null;
         if (!level.getFluidState(pos).isEmpty() || type.isBlockDangerous(level.getBlockState(pos))
                 || level.getBlockState(pos).is(Blocks.NETHER_PORTAL) || level.getBlockState(pos).is(Blocks.END_PORTAL)
                 || level.getBlockState(pos).is(Blocks.END_GATEWAY) || level.getBlockState(pos).is(Blocks.POWDER_SNOW)) return null;
-        Vec3 safe = DismountHelper.findSafeDismountLocation(type, level, pos, true);
+        // DismountHelper samples the floor without a walker, so powder snow has no surface there.
+        Vec3 safe = powder ? Vec3.atBottomCenterOf(pos) : DismountHelper.findSafeDismountLocation(type, level, pos, true);
         if (safe == null) return null;
         var bounds = type.getDimensions().makeBoundingBox(safe);
         if (!level.getWorldBorder().isWithinBounds(bounds) || !level.noCollision(walker, bounds) || level.containsAnyLiquid(bounds)
