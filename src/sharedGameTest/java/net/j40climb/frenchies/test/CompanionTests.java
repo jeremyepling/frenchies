@@ -270,6 +270,8 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_frontpack_blocked_release", yard, 100,
                 FrenchieGameTests::frontpackBlockedRelease);
         registerTest(defaultEnv, "frenchie_frontpack_unequip_release", FrenchieDeliveryGameTests::unequipPackedCourier);
+        registerStructureTest(defaultEnv, "frenchie_frontpack_pending_delivery_reload",
+                FrenchiePen.STRUCTURE, 500, FrenchieDeliveryGameTests::pendingDeliveryReload);
         registerTest(defaultEnv, "frenchie_frontpack_appearance", FrenchieGameTests::frontpackAppearance);
         registerTest(defaultEnv, "frenchie_frontpack_right_click_equip", FrontpackEquipGameTest::equipFromHand);
         registerTest(defaultEnv, "frenchie_frontpack_dye", FrontpackDyeGameTest::craftAndWash);

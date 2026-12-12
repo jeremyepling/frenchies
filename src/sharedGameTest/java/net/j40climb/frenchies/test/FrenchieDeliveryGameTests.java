@@ -22,6 +22,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 //? if >=26.1 {
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
 //?}
@@ -123,6 +124,78 @@ final class FrenchieDeliveryGameTests {
             disconnect(recipient);
             disconnect(owner);
         }).thenSucceed();
+    }
+
+    static void pendingDeliveryReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var owner = GameTestPlayers.connect(h);
+        var recipient = GameTestPlayers.connect(h);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
+        var id = dog.getUUID();
+        var expected = prepareDelivery(owner, recipient, dog).copy();
+        var carrier = namedPack("Pip's carrier", 0x9E3145);
+        owner.setItemSlot(EquipmentSlot.CHEST, carrier.copy());
+        confirm(owner, recipient, dog);
+        h.assertTrue(ItemStack.matches(dog.getParcel(), expected) && owner.getMainHandItem().isEmpty(),
+                "Courier did not take the named bundle");
+        owner.setShiftKeyDown(true);
+        OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
+        var release = owner.blockPosition().above(12);
+        owner.snapTo(release, 0, 0);
+        owner.inventoryMenu.clicked(InventoryMenu.ARMOR_SLOT_START + 1, 1, ContainerInput.SWAP, owner);
+        FrontpackEvents.releaseWhenUnequipped(owner);
+        var pending = FrontpackAttachments.pack(owner);
+        h.assertTrue(pending.hasCarriedFrenchie() && pending.releasePending() && level.getEntity(id) == null
+                        && id.equals(CompanionNbt.uuid(pending.frenchieNBT(), "UUID").orElse(null)),
+                "Removing the pack in midair did not leave the original courier pending");
+
+        disconnect(owner);
+        var returning = CompanionSafetyTests.reconnect(h, owner);
+        // The embedded 26.x connection skips the configuration-stage player data load.
+        //? if >=26.1 {
+        var saved = level.getServer().getPlayerList().loadPlayerData(returning.nameAndId());
+        h.assertTrue(saved.isPresent(), "Disconnect did not save the carrier's player data");
+        CompanionNbt.load(returning, saved.orElseThrow());
+        //?}
+        returning.snapTo(release, 0, 0);
+        h.assertTrue(FrontpackAttachments.pack(returning).equals(pending) && level.getEntity(id) == null
+                        && ItemStack.matches(carrier, returning.getInventory().getItem(1))
+                        && returning.getInventory().countItem(Items.BUNDLE) == 0
+                        && recipient.getInventory().countItem(Items.BUNDLE) == 0,
+                "Reload lost the pending courier, changed the pack or delivered the parcel early");
+        platform(h, release);
+        // The release platform is suspended twelve blocks above the old floor.
+        // Keep the original recipient on it so walking to the handoff is possible.
+        recipient.snapTo(release.offset(2, 0, 0), 0, 0);
+        h.onEachTick(returning::doTick);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(level.getEntity(id) instanceof FrenchieEntity restored
+                        && restored.isOwnedBy(returning) && ItemStack.matches(restored.getParcel(), expected)
+                        && !FrontpackAttachments.pack(returning).hasCarriedFrenchie(),
+                "Retry failed to release the original courier and bundle from the restored player"))
+                .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) instanceof FrenchieEntity arrived
+                                && arrived.handoffPhase() == 1 && ItemStack.matches(arrived.getParcel(), expected),
+                        "Reloaded courier never brought the parcel to its recipient"))
+                .thenExecute(() -> {
+                    var arrived = (FrenchieEntity) level.getEntity(id);
+                    click(recipient, arrived);
+                    h.assertTrue(arrived.handoffPhase() == 2 && !arrived.delivery().hasParcel()
+                                    && ItemStack.matches(recipient.getMainHandItem(), expected),
+                            "First acceptance did not transfer the original parcel");
+                    click(recipient, arrived);
+                })
+                .thenExecuteAfter(12, () -> {
+                    var area = new AABB(release).inflate(6, 16, 6);
+                    h.assertTrue(level.getEntity(id) instanceof FrenchieEntity signed && signed.isOwnedBy(returning)
+                                    && !signed.delivery().hasParcel() && !CompanionNbt.save(signed).contains("FrenchieParcel")
+                                    && level.getEntitiesOfClass(FrenchieEntity.class, area, d -> d.isOwnedBy(returning)).size() == 1
+                                    && !FrontpackAttachments.pack(returning).hasCarriedFrenchie()
+                                    && returning.getInventory().countItem(Items.BUNDLE) == 0
+                                    && recipient.getInventory().countItem(Items.BUNDLE) == 1
+                                    && ItemStack.matches(recipient.getMainHandItem(), expected)
+                                    && level.getEntitiesOfClass(ItemEntity.class, area, e -> e.getItem().is(Items.BUNDLE)).isEmpty(),
+                            "Repeated acceptance lost or duplicated the courier or the signed parcel");
+                    CompanionTravelTests.disconnect(returning, recipient);
+                }).thenSucceed();
     }
 
     private static ItemStack namedPack(String name, int color) {
