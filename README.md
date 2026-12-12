@@ -94,7 +94,7 @@ Use a bundle on your Frenchie, choose a destination, check the arrival estimate,
 
 Craft a **Mailbox** by stacking an iron nugget, a barrel, and a wooden fence vertically in that order. Place it to register your delivery address. Your most recently placed mailbox receives mail, including while you are offline. It has 27 slots and only you can open it. If a mailbox is full or removed before delivery, the courier brings the bundle back to the sender.
 
-At the recipient's feet, the Frenchie sits with the parcel on display. Right-click with a free inventory slot to accept it. The dog looks up for a moment. A glow berry earns a happy bounce, and it heads home either way. For a bed delivery, the dog waits at your bed until you collect the bundle with an empty hand.
+At the recipient's feet, the Frenchie sits with the parcel on display. Right-click with a free inventory slot to accept it. The dog looks up for a moment, then heads home. For a bed delivery, the dog waits at your bed until you collect the bundle with an empty hand.
 
 Use `/frenchie recall` anywhere to call back traveling or waiting dogs, including any unaccepted parcels. To send a dog home on its own, use `/frenchie home` within 12 blocks of it, or crouch and right-click your bed with an empty hand.
 

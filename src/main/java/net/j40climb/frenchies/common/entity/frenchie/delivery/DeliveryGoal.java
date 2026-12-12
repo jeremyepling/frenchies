@@ -16,7 +16,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -48,7 +47,7 @@ public final class DeliveryGoal extends Goal {
     private @Nullable BlockPos departure;
     private int departureTicks;
     private int plannedSeconds;
-    private static final int EXPECTING = 2, TIPPED = 3, GLANCING = 4;
+    private static final int LOOKING_UP = 2, GLANCING = 4;
     private int reaction;
     private int reactionTicks;
     private boolean completedDelivery;
@@ -61,23 +60,9 @@ public final class DeliveryGoal extends Goal {
         reaction = stage;
         reactionTicks = ticks;
         dog.getNavigation().stop();
-        dog.setPose(stage == EXPECTING ? Pose.SITTING : Pose.STANDING);
+        dog.setPose(stage == LOOKING_UP ? Pose.SITTING : Pose.STANDING);
         dog.resetLastPoseChangeTick(dog.level().getGameTime());
         dog.syncCompanionJob();
-    }
-
-    public static boolean isTip(ItemStack stack) {
-        return stack.is(Items.GLOW_BERRIES);
-    }
-
-    public boolean tip(ServerPlayer player, InteractionHand hand) {
-        var treat = player.getItemInHand(hand);
-        if (reaction != EXPECTING || !player.getUUID().equals(recipient) || !isTip(treat)) return false;
-        treat.consume(1, player);
-        reaction(TIPPED, 10);
-        if (dog.onGround()) dog.getJumpControl().jump();
-        dog.level().broadcastEntityEvent(dog, (byte) 7);
-        return true;
     }
 
     public DeliveryGoal(FrenchieEntity dog) {
@@ -262,7 +247,7 @@ public final class DeliveryGoal extends Goal {
         if (reaction != 0) {
             if (!available(player) || player.level() != level || dog.distanceToSqr(player) > 36) {
                 sendBack(owner, null);
-            } else if (reaction == EXPECTING) {
+            } else if (reaction == LOOKING_UP) {
                 dog.getLookControl().setLookAt(player, 35, 30);
                 if (--reactionTicks <= 0) {
                     reaction(GLANCING, 12);
@@ -432,7 +417,7 @@ public final class DeliveryGoal extends Goal {
         var owner = player.level().getServer().getPlayerList().getPlayer(dog.getOwnerReference().getUUID());
         tell(owner, "complete", player.getName());
         completedDelivery = true;
-        reaction(EXPECTING, 60);
+        reaction(LOOKING_UP, 60);
     }
 
     private void sendBack(@Nullable ServerPlayer owner, @Nullable String message) {

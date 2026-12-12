@@ -1004,14 +1004,6 @@ public class FrenchieEntity extends TamableAnimal {
             if (player instanceof ServerPlayer recipient) delivery.accept(recipient);
             return InteractionResult.SUCCESS;
         }
-        if (handoffPhase() == 2) {
-            // The signed bundle may now occupy the main hand. Check for a tip before it handles use.
-            InteractionHand treatHand = DeliveryGoal.isTip(player.getItemInHand(hand)) ? hand : InteractionHand.OFF_HAND;
-            if (DeliveryGoal.isTip(player.getItemInHand(treatHand))
-                    && (level().isClientSide() || player instanceof ServerPlayer recipient && delivery.tip(recipient, treatHand))) {
-                return InteractionResult.SUCCESS;
-            }
-        }
         var backpackResult = backpack.interact(player, hand);
         if (backpackResult.consumesAction()) return backpackResult;
         //? if >=26.1 {
