@@ -6,6 +6,7 @@ import net.j40climb.frenchies.common.block.ToyBasketBlock;
 import net.j40climb.frenchies.common.block.ToyBasketBlockEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
+import net.j40climb.frenchies.common.entity.frenchie.Journal;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
@@ -16,6 +17,9 @@ import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+//? if <26.1 {
+/*import net.minecraft.world.level.gamerules.GameRules;
+*///?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -28,6 +32,8 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
 final class OwnerMenuPlaytest {
+    static final int NOON_TICKS = 6000;
+    static final int MIDNIGHT_TICKS = 18000;
     // Keep the fixture above the development structures in the copied save.
     private static final BlockPos BASKET = new BlockPos(0, 281, 0);
     private static final Vec3 BASKET_VIEW = Vec3.atLowerCornerOf(BASKET).add(0.5, 0, 2.9);
@@ -38,9 +44,6 @@ final class OwnerMenuPlaytest {
         UUID dogId = UUID.randomUUID();
         t.server("Place Pip beside the empty basket in a sunny pen", owner -> {
             var level = PlaytestLevel.of(owner).getServer().overworld();
-            var server = level.getServer();
-            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set noon");
-            level.getServer().setWeatherParameters(6000, 0, false, false);
             FrenchiePen.place(level, BASKET.offset(-3, -1, -6));
             level.setBlockAndUpdate(BASKET, FrenchieRegistry.TOY_BASKET.get().defaultBlockState());
             owner.teleportTo(level, BASKET_VIEW.x, BASKET_VIEW.y, BASKET_VIEW.z, Set.of(), 180, 15, true);
@@ -60,6 +63,7 @@ final class OwnerMenuPlaytest {
             Playtest.require(dog.assignPetBed(owner, bed), "Could not assign the play-area bed");
         });
         t.awaitClient("Arrive at the basket viewing position", mc -> mc.player.distanceToSqr(BASKET_VIEW) < 0.01);
+        captureAt(t, NOON_TICKS, "noon");
         basketState(t, false, false);
         t.awaitClient("Find Pip on the owner's client", mc -> mc.level.getEntity(dogId) instanceof FrenchieEntity);
         // Let the two pen sections rebuild after placing the structure in the copied world.
@@ -77,13 +81,25 @@ final class OwnerMenuPlaytest {
         t.awaitClient("The menu names Pip and reports the sit order", mc -> mc.screen instanceof OwnerScreen menu
                 && menu.getTitle().getString().equals("Pip") && menu.getNarrationMessage().getString().contains(
                 Component.translatable("frenchie.frenchies.owner.mode.sit").getString()));
-        t.screenshot("owner-menu-pip-sitting");
+        t.awaitClient("The idle menu omits the No job label", mc -> mc.screen instanceof OwnerScreen menu
+                && !menu.getNarrationMessage().getString().contains(
+                Component.translatable("frenchie.frenchies.owner.job.idle").getString()));
+        t.screenshot("owner-menu-fawn-day");
+        choose(t, "theme.auto");
+        choose(t, "theme.light");
+        t.awaitClient("The manual dark theme overrides noon", mc -> mc.level.getDefaultClockTime() == NOON_TICKS
+                && Journal.current() == Journal.DARK);
+        choose(t, "theme.dark");
+        t.awaitClient("Automatic restores the light theme at noon", mc ->
+                Journal.THEME.key().equals("auto") && Journal.current() == Journal.LIGHT);
         changeCoat(t, dogId, FrenchieVariant.BRINDLE);
+        captureAt(t, MIDNIGHT_TICKS, "midnight");
         open(t, dogId);
         t.awaitClient("The menu identifies Pip's brindle coat", mc -> mc.screen instanceof OwnerScreen menu
                 && menu.getNarrationMessage().getString().contains(Component.translatable("frenchie.frenchies.owner.coat.brindle").getString()));
-        t.screenshot("owner-menu-brindle-coat");
+        t.screenshot("owner-menu-brindle-night");
         changeCoat(t, dogId, FrenchieVariant.FAWN);
+        captureAt(t, NOON_TICKS, "noon");
         open(t, dogId);
         choose(t, "follow");
         t.awaitServer("Following clears Pip's sit order", p ->
@@ -132,6 +148,25 @@ final class OwnerMenuPlaytest {
                         && restored.getVariant() == FrenchieVariant.FAWN
                         && owner.getOffhandItem().is(Items.TORCH) && owner.getOffhandItem().getCount() == 13);
 
+    }
+
+    static void captureAt(Playtest t, int ticks, String time) {
+        t.server("Hold the Overworld at clear " + time, p -> {
+            var level = PlaytestLevel.of(p).getServer().overworld();
+            //? if >=26.1 {
+            var clock = level.dimensionType().defaultClock().orElseThrow();
+            var clocks = level.getServer().clockManager();
+            clocks.setPaused(clock, true);
+            clocks.setTotalTicks(clock, ticks);
+            //?} else {
+            /*level.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, level.getServer());
+            level.setDayTime(ticks);
+            *///?}
+            level.getServer().setWeatherParameters(24000, 0, false, false);
+        });
+        t.awaitClient("See clear " + time + " on the client", mc ->
+                mc.level.getDefaultClockTime() == ticks && mc.level.getRainLevel(1F) == 0F
+                        && mc.level.getThunderLevel(1F) == 0F);
     }
 
     private static void changeCoat(Playtest t, UUID id, FrenchieVariant coat) {

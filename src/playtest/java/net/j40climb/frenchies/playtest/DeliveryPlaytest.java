@@ -23,9 +23,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
-//? if >=26.1 {
-import net.minecraft.world.clock.ClockTimeMarkers;
-//?}
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
@@ -54,6 +51,7 @@ final class DeliveryPlaytest {
     static void steps(Playtest t, int phase) {
         if (phase == 1) {
             t.server("Set out a named bundle, a Frenchie and an ordinary blue bed", DeliveryPlaytest::prepare);
+            OwnerMenuPlaytest.captureAt(t, OwnerMenuPlaytest.NOON_TICKS, "noon");
             selectSlot(t, 1);
             t.awaitClient("Aim an empty hand at the blue bed", mc -> {
                 //? if <26.3 {
@@ -75,11 +73,13 @@ final class DeliveryPlaytest {
             useDog(t, true);
             t.awaitClient("Escape the chooser without transferring the bundle", mc ->
                     mc.screen instanceof DeliveryScreen && pressKey(mc.screen, InputConstants.KEY_ESCAPE));
+            OwnerMenuPlaytest.captureAt(t, OwnerMenuPlaytest.MIDNIGHT_TICKS, "midnight");
             useDog(t, true);
             openChooser(t);
-            t.screenshot("delivery-choose-destination");
+            t.screenshot("delivery-choose-destination-night");
             chooseHome(t, 14);
-            t.screenshot("delivery-confirm-destination");
+            t.screenshot("delivery-confirm-destination-night");
+            OwnerMenuPlaytest.captureAt(t, OwnerMenuPlaytest.NOON_TICKS, "noon");
             press(t, "confirm");
             t.awaitServer("Confirmation transfers the one filled bundle out of the owner's inventory", p ->
                     dog(p) != null && dog(p).isDelivering() && p.getInventory().countItem(Items.BUNDLE) == 0);
@@ -220,7 +220,6 @@ final class DeliveryPlaytest {
         var bed = Blocks.BLUE_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST);
         level.setBlock(BED.west(), bed.setValue(BedBlock.PART, BedPart.FOOT), Block.UPDATE_CLIENTS);
         level.setBlock(BED, bed.setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_CLIENTS);
-        level.getServer().clockManager().moveToTimeMarker(level.dimensionType().defaultClock().orElseThrow(), ClockTimeMarkers.NOON);
         owner.teleportTo(level, BED.getX() + 0.5, START.getY(), BED.getZ() + 2.5, Set.of(), 180, 15, true);
         owner.setGameMode(GameType.SURVIVAL);
         owner.getInventory().clearContent();

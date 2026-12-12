@@ -36,8 +36,12 @@ public final class OwnerMenu {
             if (available(owner, dog, action)) actions |= action.bit();
         }
         String mode = dog.isStayingAtPetBed() ? "stay" : dog.isOrderedToSit() ? "sit" : "follow";
-        var status = Component.translatable("frenchie.frenchies.owner.status", label("mode." + mode),
-                label("job." + job(dog)), coatLabel(dog.getVariant()));
+        var order = label("mode." + mode);
+        var coat = coatLabel(dog.getVariant());
+        String activity = job(dog);
+        var status = activity.equals("idle")
+                ? Component.translatable("frenchie.frenchies.owner.status_idle", order, coat)
+                : Component.translatable("frenchie.frenchies.owner.status", order, label("job." + activity), coat);
         FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(dog.getUUID(), dog.getDisplayName(), status, actions));
     }
 
