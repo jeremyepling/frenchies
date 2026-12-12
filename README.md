@@ -19,6 +19,8 @@
 
 ## Install Frenchies
 
+JARs use `frenchies-<minecraft-version>-<loader>-<mod-version>.jar`, for example `frenchies-26.3-neoforge-0.0.16.jar`.
+
 **Standalone Fabric and NeoForge mod for Minecraft Java 1.21.1, 26.1, 26.1.1, 26.1.2, 26.3, and 26.4.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.20.1 or later on 26.4 and Loader 0.19.5 or later on earlier targets. Install Fabric API for your Minecraft version.
 
 | Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested |

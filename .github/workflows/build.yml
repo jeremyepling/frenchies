@@ -48,4 +48,4 @@ jobs:
           LOADER: ${{ matrix.loader }}
           VERSION: ${{ matrix.version }}
           API: ${{ matrix.api }}
-        run: python3 scripts/test_patch_server.py packaged/*.jar "$MC" "$LOADER" "$VERSION" --fabric-api "$API"
+        run: python3 scripts/test_patch_server.py packaged/frenchies-26.1-"$LOADER"-*.jar "$MC" "$LOADER" "$VERSION" --fabric-api "$API"

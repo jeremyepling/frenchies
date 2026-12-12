@@ -8,7 +8,6 @@ apply plugin: minecraft_version == '1.21.1' ? 'net.fabricmc.fabric-loom-remap' :
 ext.loader = 'fabric'
 apply from: rootProject.file('gradle/shared.gradle')
 
-base.archivesName = "${mod_id}-${minecraft_version}-fabric"
 if (minecraft_version == '1.21.1') {
     repositories { maven { url = 'https://maven.ladysnake.org/releases'; content { includeGroup 'org.ladysnake.cardinal-components-api' } } }
 }
