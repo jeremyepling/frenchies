@@ -28,6 +28,8 @@ final class SlimePlayTests {
 
     static void sequence(GameTestHelper h) {
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 2, 1, 5);
+        // Spawned on the yard floor, the dog should scan from this spot before it can wander.
+        dog.setOnGround(true);
         var slime = stationarySlime(h, 1);
         Vec3[] firstSide = new Vec3[1];
         Vec3[] hopOrigin = new Vec3[1];
