@@ -5,7 +5,7 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderState;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -24,7 +24,9 @@ import net.minecraft.world.entity.EntityType;
 /*import net.minecraft.world.entity.EntityTypes;
 *///?}
 import net.minecraft.world.entity.Marker;
+//? if >=26.1 {
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+//?}
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -76,10 +78,11 @@ final class AdventureOutfitPlaytest {
         visitEnd(test, new int[1]);
     }
 
+    //? if >=26.1 {
     static void flight(Playtest test, int phase) {
         Playtest.require(phase == 1, "The adventure flight case runs in one client session");
         test.server("Use the front pack to pick up the fixture Frenchie", player -> {
-            var level = player.level().getServer().overworld();
+            var level = PlaytestLevel.of(player).getServer().overworld();
             teleport(player, level, FLIGHT_PAD.south(2));
             level.getServer().setWeatherParameters(6000, 0, false, false);
             platform(level, FLIGHT_PAD, 4, Blocks.SMOOTH_STONE);
@@ -89,7 +92,7 @@ final class AdventureOutfitPlaytest {
             player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
             var dog = spawn(player, FLIGHT_PAD);
             player.setShiftKeyDown(true);
-            FrontpackEvents.interact(player, dog, InteractionHand.MAIN_HAND);
+            OwnerMenu.perform(player, dog, OwnerMenu.Action.CARRY);
             player.setShiftKeyDown(false);
             Playtest.require(player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie(),
                     "The fixture carrier could not pick up its dog");
@@ -103,7 +106,7 @@ final class AdventureOutfitPlaytest {
                     //?} else {
                     /*EntityTypes.HAPPY_GHAST;
                     *///?}
-            var ghast = type.create(player.level(), EntitySpawnReason.COMMAND);
+            var ghast = type.create(PlaytestLevel.of(player), EntitySpawnReason.COMMAND);
             Playtest.require(ghast != null, "Could not create a Happy Ghast");
             var harness =
                     //? if <26.3 {
@@ -114,7 +117,7 @@ final class AdventureOutfitPlaytest {
             ghast.setItemSlot(EquipmentSlot.BODY, new ItemStack(harness));
             ghast.setNoAi(true);
             ghast.snapTo(Vec3.atBottomCenterOf(FLIGHT_PAD.above(9)), 180, 0);
-            Playtest.require(player.level().addFreshEntity(ghast) && player.startRiding(ghast, true, false),
+            Playtest.require(PlaytestLevel.of(player).addFreshEntity(ghast) && player.startRiding(ghast, true, false),
                     "Could not mount the Happy Ghast");
         });
         test.awaitClient("Observe the packed dog aboard the airborne Happy Ghast", mc ->
@@ -123,7 +126,7 @@ final class AdventureOutfitPlaytest {
         restoreCamera(test);
         test.server("Dismount the carrier on the landing pad", player -> {
             player.stopRiding();
-            teleport(player, player.level(), FLIGHT_PAD.south(2));
+            teleport(player, PlaytestLevel.of(player), FLIGHT_PAD.south(2));
         });
         test.awaitClient("See the carrier stand on the pad while the dog stays packed", mc ->
                 !mc.player.isPassenger() && mc.player.getY() < FLIGHT_PAD.getY() + 1
@@ -132,6 +135,7 @@ final class AdventureOutfitPlaytest {
         carrierPortrait(test, "aviator-happy-ghast-rested", 55);
         restoreCamera(test);
     }
+    //?}
 
     private static void carrierPortrait(Playtest test, String name, int wait) {
         var ready = new int[1];
@@ -155,7 +159,7 @@ final class AdventureOutfitPlaytest {
 
     private static void mine(Playtest test, int[] dogId, int[] settle) {
         test.server("Build a dark closed stone room below the Overworld surface", player -> {
-            ServerLevel level = player.level().getServer().overworld();
+            ServerLevel level = PlaytestLevel.of(player).getServer().overworld();
             prepareObserver(player);
             teleport(player, level, CAVE.south(2));
             level.getServer().setWeatherParameters(6000, 0, false, false);
@@ -201,10 +205,10 @@ final class AdventureOutfitPlaytest {
             Playtest.require(Math.abs(facing - turned) <= 3, "The rear cave wall changed brightness: " + facing + " -> " + turned);
         });
         test.server("Place a torch for a clear hat portrait on clients without the provider", player ->
-                player.level().setBlockAndUpdate(CAVE.north(2), Blocks.TORCH.defaultBlockState()));
+                PlaytestLevel.of(player).setBlockAndUpdate(CAVE.north(2), Blocks.TORCH.defaultBlockState()));
         portrait(test, dogId, AdventureOutfit.MINING, "mining-hard-hat", new Vec3(1.4, 0.8, 1.65));
         test.server("Remove the dog and the fixture torch from the cave", player -> {
-            player.level().removeBlock(CAVE.north(2), false);
+            PlaytestLevel.of(player).removeBlock(CAVE.north(2), false);
             dog(player, dogId[0]).discard();
         });
         test.awaitClient("Confirm the fixture dog and its torch are absent", mc ->
@@ -250,7 +254,7 @@ final class AdventureOutfitPlaytest {
 
     private static void dive(Playtest test, int[] dogId) {
         test.server("Build a deep clear pool and have the owner enter it", player -> {
-            var level = player.level();
+            var level = PlaytestLevel.of(player);
             for (BlockPos pos : BlockPos.betweenClosed(POOL.offset(-4, -1, -4), POOL.offset(4, 5, 4))) {
                 boolean wall = pos.getY() == POOL.getY() - 1 || Math.abs(pos.getX() - POOL.getX()) == 4
                         || Math.abs(pos.getZ() - POOL.getZ()) == 4;
@@ -264,8 +268,8 @@ final class AdventureOutfitPlaytest {
         restoreCamera(test);
         test.server("Move the owner and Frenchie to the dry pool deck", player -> {
             var deck = POOL.offset(0, 7, 1);
-            platform(player.level(), deck, 3, Blocks.PRISMARINE_BRICKS);
-            teleport(player, player.level(), deck.south());
+            platform(PlaytestLevel.of(player), deck, 3, Blocks.PRISMARINE_BRICKS);
+            teleport(player, PlaytestLevel.of(player), deck.south());
             dog(player, dogId[0]).snapTo(Vec3.atBottomCenterOf(deck), 0, 0);
         });
         portrait(test, dogId, AdventureOutfit.NONE, "scuba-surfaced", new Vec3(1.4, 0.8, 1.65));
@@ -274,7 +278,7 @@ final class AdventureOutfitPlaytest {
 
     private static void snow(Playtest test, int[] dogId) {
         test.server("Stage an exposed snowy-plains platform for real snowfall", player -> {
-            var level = player.level();
+            var level = PlaytestLevel.of(player);
             dog(player, dogId[0]).discard();
             teleport(player, level, SNOW.south(2));
             platform(level, SNOW, 5, Blocks.SNOW_BLOCK);
@@ -293,7 +297,7 @@ final class AdventureOutfitPlaytest {
         restoreCamera(test);
         test.server("Shelter the snowy Frenchie under a roof without stopping the weather", player -> {
             for (BlockPos pos : BlockPos.betweenClosed(SNOW.offset(-4, 3, -4), SNOW.offset(4, 3, 4))) {
-                player.level().setBlockAndUpdate(pos, Blocks.SPRUCE_PLANKS.defaultBlockState());
+                PlaytestLevel.of(player).setBlockAndUpdate(pos, Blocks.SPRUCE_PLANKS.defaultBlockState());
             }
             Playtest.require(dog(player, dogId[0]).snowLayer() >= 4, "Snow vanished upon entering shelter");
         });
@@ -308,7 +312,7 @@ final class AdventureOutfitPlaytest {
     private static void visitNether(Playtest test, int[] dogId) {
         test.server("Stage the owner and Frenchie in a softly lit Nether alcove", player -> {
             if (dogId[0] != 0) dog(player, dogId[0]).discard();
-            ServerLevel level = player.level().getServer().getLevel(Level.NETHER);
+            ServerLevel level = PlaytestLevel.of(player).getServer().getLevel(Level.NETHER);
             Playtest.require(level != null, "Missing Nether dimension");
             teleport(player, level, NETHER.south(2));
             prepareNetherAlcove(level);
@@ -321,8 +325,8 @@ final class AdventureOutfitPlaytest {
         var fanView = new Vec3(1.0, 1.45, -1.9);
         portrait(test, dogId, AdventureOutfit.NETHER, "nether-fan", fanView);
         test.server("Add a contained lava pocket level with the platform floor", player -> {
-            player.level().setBlockAndUpdate(NETHER.offset(1, -2, -1), Blocks.POLISHED_BLACKSTONE.defaultBlockState());
-            player.level().setBlockAndUpdate(NETHER.offset(1, -1, -1), Blocks.LAVA.defaultBlockState());
+            PlaytestLevel.of(player).setBlockAndUpdate(NETHER.offset(1, -2, -1), Blocks.POLISHED_BLACKSTONE.defaultBlockState());
+            PlaytestLevel.of(player).setBlockAndUpdate(NETHER.offset(1, -1, -1), Blocks.LAVA.defaultBlockState());
         });
         waitForFanRate(test, dogId, true);
         portrait(test, dogId, AdventureOutfit.NETHER, "nether-fan-near-lava", fanView);
@@ -374,7 +378,7 @@ final class AdventureOutfitPlaytest {
     private static void visitEnd(Playtest test, int[] dogId) {
         test.server("Stage the owner and Frenchie above the End island", player -> {
             if (dogId[0] != 0) dog(player, dogId[0]).discard();
-            ServerLevel level = player.level().getServer().getLevel(Level.END);
+            ServerLevel level = PlaytestLevel.of(player).getServer().getLevel(Level.END);
             Playtest.require(level != null, "Missing End dimension");
             teleport(player, level, END.south(2));
             platform(level, END, 4, Blocks.END_STONE_BRICKS);
@@ -388,12 +392,12 @@ final class AdventureOutfitPlaytest {
                     //?} else {
                     /*EntityTypes.ENDER_DRAGON;
                     *///?}
-            var dragon = type.create(player.level(), EntitySpawnReason.COMMAND);
+            var dragon = type.create(PlaytestLevel.of(player), EntitySpawnReason.COMMAND);
             Playtest.require(dragon != null, "Could not create the flyover dragon");
             dragon.getPhaseManager().setPhase(EnderDragonPhase.HOLDING_PATTERN);
             dragon.setNoAi(true);
             dragon.snapTo(Vec3.atBottomCenterOf(END.offset(-3, 10, 0)), 0, 0);
-            Playtest.require(player.level().addFreshEntity(dragon), "Could not stage the flyover");
+            Playtest.require(PlaytestLevel.of(player).addFreshEntity(dragon), "Could not stage the flyover");
         });
         test.awaitClient("Wait for the synchronized astronaut duck to reach its low point", mc -> {
             var dog = dog(mc, dogId[0], AdventureOutfit.ASTRONAUT);
@@ -439,7 +443,7 @@ final class AdventureOutfitPlaytest {
         camera(mc, target.add(offset.yRot((float) -Math.toRadians(((FrenchieEntity) dog).yBodyRot))), target);
     }
 
-    private static void camera(Minecraft mc, Vec3 eye, Vec3 target) {
+    static void camera(Minecraft mc, Vec3 eye, Vec3 target) {
         var marker = mc.getCameraEntity() instanceof Marker existing ? existing : new Marker(
                 //? if <26.3 {
                 EntityType.MARKER,
@@ -466,7 +470,7 @@ final class AdventureOutfitPlaytest {
     }
 
     private static void prepareObserver(ServerPlayer player) {
-        player.level().getServer().setDifficulty(Difficulty.PEACEFUL, true);
+        PlaytestLevel.of(player).getServer().setDifficulty(Difficulty.PEACEFUL, true);
         player.setGameMode(GameType.CREATIVE);
         player.setData(FrenchieRegistry.FRENCH_FRONTPACK_DATA, FrontpackData.DEFAULT);
         player.getInventory().clearContent();
@@ -474,7 +478,7 @@ final class AdventureOutfitPlaytest {
     }
 
     private static FrenchieEntity dog(ServerPlayer player, int id) {
-        var entity = player.level().getEntity(id);
+        var entity = PlaytestLevel.of(player).getEntity(id);
         Playtest.require(entity instanceof FrenchieEntity, "The fixture Frenchie disappeared");
         return (FrenchieEntity) entity;
     }
@@ -484,12 +488,12 @@ final class AdventureOutfitPlaytest {
     }
 
     private static FrenchieEntity spawn(ServerPlayer player, BlockPos feet) {
-        var dog = FrenchieRegistry.FRENCHIE.get().create(player.level(), EntitySpawnReason.COMMAND);
+        var dog = FrenchieRegistry.FRENCHIE.get().create(PlaytestLevel.of(player), EntitySpawnReason.COMMAND);
         Playtest.require(dog != null, "Could not create a Frenchie");
         dog.setPersistenceRequired();
         dog.tame(player);
         dog.snapTo(Vec3.atBottomCenterOf(feet), 0, 0);
-        Playtest.require(player.level().addFreshEntity(dog), "Could not add the Frenchie to the test world");
+        Playtest.require(PlaytestLevel.of(player).addFreshEntity(dog), "Could not add the Frenchie to the test world");
         return dog;
     }
 

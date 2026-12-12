@@ -11,7 +11,7 @@ import net.minecraft.world.level.pathfinder.PathType;
 import org.jetbrains.annotations.Nullable;
 
 /** Voluntary outings use reachable, supported paths with at most a single stair per node. */
-final class CompanionPaths {
+public final class CompanionPaths {
     private CompanionPaths() {}
 
     static boolean walkBeside(FrenchieEntity dog, BlockPos center, double speed) {
@@ -27,7 +27,7 @@ final class CompanionPaths {
         return safeToWalk(dog, path) && dog.getNavigation().moveTo(path, speed);
     }
 
-    static boolean safeToWalk(FrenchieEntity dog, @Nullable Path path) {
+    public static boolean safeToWalk(FrenchieEntity dog, @Nullable Path path) {
         if (path == null || !path.canReach()) return false;
         int lastY = dog.blockPosition().getY();
         for (int i = 0; i < path.getNodeCount(); ++i) {

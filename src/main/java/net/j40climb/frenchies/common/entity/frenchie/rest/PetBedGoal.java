@@ -39,7 +39,7 @@ public final class PetBedGoal extends Goal {
     private boolean available(BlockPos at) {
         if (!dog.canRespondToOwner() || dog.agility().isActive() || dog.isOnFire()
                 || dog.reactions().keepsAwake()) return false;
-        if (!dog.isTame()) return true;
+        if (dog.isStayingAtPetBed() || !dog.isTame()) return true;
         var owner = dog.getOwner();
         return owner != null && !owner.isSprinting()
                 && at.closerToCenterThan(owner.position(), LOCAL_RANGE);
@@ -54,7 +54,6 @@ public final class PetBedGoal extends Goal {
         nightRest = dog.isPlayerSleepTime();
         if (!nightRest && now < nextNap) return false;
         nextAttempt = now + 60;
-        nextNap = now + 1000 + dog.getRandom().nextInt(1200);
         path = null;
         if (atBed()) return true;
         path = reachable(dog.getNavigation().createPath(bed, 0));
@@ -107,10 +106,14 @@ public final class PetBedGoal extends Goal {
     private void settle() {
         dog.getNavigation().stop();
         resting = true;
+        nextNap = dog.level().getGameTime() + 1000 + dog.getRandom().nextInt(1200);
         restDeadline = nightRest ? Long.MAX_VALUE : dog.level().getGameTime() + 120;
     }
 
-    public boolean isResting() { return resting; }
+    public boolean isResting() {
+        // Sleeping suspends the goal selector, so the entity must also validate rest each tick.
+        return resting && canContinueToUse();
+    }
 
     @Override
     public void stop() {

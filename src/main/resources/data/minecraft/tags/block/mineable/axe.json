@@ -1,10 +1,13 @@
 {
   "replace": false,
   "values": [
+    "frenchies:feeding_station",
     "frenchies:food_bowl",
     "frenchies:water_bowl",
     "frenchies:toy_basket",
+    "frenchies:mailbox",
     "frenchies:tether_post",
+    {"id": "frenchies:exercise_wheel", "required": false},
     "frenchies:agility_hurdle",
     "frenchies:agility_hoop",
     "frenchies:agility_weave",

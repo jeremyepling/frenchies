@@ -9,7 +9,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.goal.Goal;
+//? if >=26.1 {
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+//?}
 
 final class OwnerConcernGoal extends Goal {
     private final FrenchieEntity dog;
@@ -96,9 +98,19 @@ final class OwnerConcernGoal extends Goal {
             }
         }
         if (now >= nextSound) {
+            //? if <26.4 {
+            //? if >=26.1 {
             var sound = dog.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
                     .getOrThrow(WolfSoundVariants.PUGLIN).value().adultSounds().whineSound().value();
+        //?} else {
+        /*var sound = net.minecraft.sounds.SoundEvents.WOLF_WHINE;
+        *///?}
             dog.level().playSound(null, dog.getX(), dog.getY(), dog.getZ(), sound, SoundSource.NEUTRAL, 0.32F, 1.12F);
+            //?} else {
+            /*dog.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
+                    .getOrThrow(WolfSoundVariants.PUGLIN).value().adultSounds().whineSound().ifPresent(event ->
+                            dog.level().playSound(null, dog.getX(), dog.getY(), dog.getZ(), event.value(), SoundSource.NEUTRAL, 0.32F, 1.12F));
+            *///?}
             nextSound = now + 140 + dog.getRandom().nextInt(101);
         }
     }

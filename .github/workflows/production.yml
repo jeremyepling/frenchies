@@ -14,6 +14,6 @@ permissions:
 
 jobs:
   publish:
-    uses: jeremyepling/minecraft-workspace/.github/workflows/production.yml@1b8576868ec11aedd06df143a5afbd9c98b3a7b1
+    uses: jeremyepling/minecraft-workspace/.github/workflows/production.yml@a8d1b2b8a24a70b42a7cc2b3163cbaba35e460bf
     with:
       version: ${{ inputs.version }}

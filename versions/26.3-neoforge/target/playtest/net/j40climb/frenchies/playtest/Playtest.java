@@ -71,14 +71,20 @@ public final class Playtest {
         awaitServer("Wait for the server to accept player input", player -> player.connection.hasClientLoaded());
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
+            case "backpack" -> BackpackPlaytest.steps(this, phase);
+            case "workshop" -> WorkshopPlaytest.steps(this, phase);
+            case "kitchen" -> DogTreatKitchenPlaytest.steps(this, phase);
             case "adventureflight" -> AdventureOutfitPlaytest.flight(this, phase);
             case "adventurenether" -> AdventureOutfitPlaytest.nether(this, phase);
             case "adventureend" -> AdventureOutfitPlaytest.end(this, phase);
             case "companions" -> CompanionIconsPlaytest.steps(this);
+            case "ownermenu" -> OwnerMenuPlaytest.steps(this);
             case "delivery" -> DeliveryPlaytest.steps(this, phase);
             case "frontpack" -> FrontpackPlaytest.steps(this, phase);
             case "rest" -> RestPosePlaytest.steps(this);
             case "weather" -> WeatherCoatPlaytest.steps(this);
+            case "toycharge" -> ToyChargePlaytest.steps(this);
+            case "exercisewheel" -> ExerciseWheelPlaytest.steps(this, phase);
             case "frenchie" -> FrenchiePlaytest.steps(this, phase);
             default -> throw new IllegalArgumentException("Unknown playtest " + scenario);
         }
@@ -100,7 +106,7 @@ public final class Playtest {
         }
         verifyCopyDirectory(mc);
         for (var child : screen.children()) {
-            if (child instanceof Button button && button.active && button.visible && label.equals(button.getMessage())) {
+            if (child instanceof Button button && button.isActive() && label.equals(button.getMessage())) {
                 var click = new MouseButtonEvent(button.getX() + button.getWidth() / 2.0,
                         button.getY() + button.getHeight() / 2.0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
                 require(screen.mouseClicked(click, false), "World upgrade button did not accept click");

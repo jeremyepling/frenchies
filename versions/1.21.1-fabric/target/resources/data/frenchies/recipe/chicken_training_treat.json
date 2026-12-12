@@ -1,0 +1,24 @@
+{
+  "category": "misc",
+  "fabric:load_conditions": [
+    {
+      "condition": "fabric:all_mods_loaded",
+      "values": [
+        "farmersdelight"
+      ]
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "frenchies:chicken_training_treat"
+  },
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "farmersdelight:cooked_chicken_cuts"
+    },
+    {
+      "item": "minecraft:carrot"
+    }
+  ]
+}

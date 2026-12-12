@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "frenchies:homemade_dog_biscuit",
+      "required": false
+    },
+    {
+      "id": "frenchies:chicken_training_treat",
+      "required": false
+    },
+    {
+      "id": "frenchies:hearty_dog_stew",
+      "required": false
+    }
+  ]
+}

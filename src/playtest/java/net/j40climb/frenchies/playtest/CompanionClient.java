@@ -3,16 +3,16 @@ package net.j40climb.frenchies.playtest;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
+import net.j40climb.frenchies.common.item.SqueakyToyItem;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.Items;
 import net.minecraft.client.Screenshot;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
-import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.entity.player.Input;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -23,13 +23,15 @@ import java.nio.file.Files;
 
 @EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 public final class CompanionClient {
-    private enum Step { WAIT, TIP, ANTICIPATE, THROW, FETCH, TAKE, CELEBRATE }
+    private enum Step { WAIT, TIP, ANTICIPATE, AIM, CHARGE, RELEASE, FETCH, TAKE, CELEBRATE }
     private static Step step = Step.WAIT;
     private static int frames;
     private static PlayPose lastPose;
     private static int rearCount;
     private static int poseTicks;
     private static boolean capturedRun;
+    private static boolean capturedPartialCharge;
+    private static boolean capturedFullCharge;
 
     @SubscribeEvent
     public static void message(ClientChatReceivedEvent.System event) {
@@ -41,6 +43,8 @@ public final class CompanionClient {
                 rearCount = 0;
                 poseTicks = 0;
                 capturedRun = false;
+                capturedPartialCharge = false;
+                capturedFullCharge = false;
             }
             case "FF fixture fetch" -> step = Step.FETCH;
             default -> { return; }
@@ -53,18 +57,8 @@ public final class CompanionClient {
     public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (step == Step.WAIT || mc.level == null || mc.screen != null || mc.player == null || mc.gameMode == null) return;
-        if (step == Step.THROW) {
-            if (!mc.player.getMainHandItem().is(FrenchieRegistry.SQUEAKY_TOY.get())) return;
-            mc.player.setYRot(90);
-            mc.player.setXRot(15);
-            if (++frames < 6) return;
-            // Send the same crouch, item use and release packets as a player, in order,
-            // even while the other client's window has focus.
-            mc.player.connection.send(new ServerboundPlayerInputPacket(new Input(false, false, false, false, false, true, false)));
-            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-            mc.player.connection.send(new ServerboundPlayerInputPacket(Input.EMPTY));
-            com.mojang.logging.LogUtils.getLogger().info("Companion client threw squeaky toy");
-            step = Step.WAIT;
+        if (step == Step.AIM || step == Step.CHARGE || step == Step.RELEASE) {
+            chargeAndThrow(mc);
             return;
         }
         var id = switch (step) {
@@ -105,6 +99,43 @@ public final class CompanionClient {
         step = Step.WAIT;
     }
 
+    private static void chargeAndThrow(Minecraft mc) {
+        mc.player.setYRot(90);
+        mc.player.setXRot(15);
+        if (step == Step.AIM) {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            //? if <26.3 {
+            mc.options.hideGui = false;
+            //?} else {
+            /*if (mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+            *///?}
+            if (++frames < 6) return;
+            KeyMapping.click(mc.options.keyUse.getKey());
+            mc.options.keyUse.setDown(true);
+            step = Step.CHARGE;
+        } else if (step == Step.CHARGE) {
+            mc.options.keyUse.setDown(true);
+            if (!mc.player.isUsingItem() || !mc.player.getUseItem().is(FrenchieRegistry.SQUEAKY_TOY.get())) return;
+            int ticks = mc.player.getTicksUsingItem();
+            if (ticks >= 9 && !capturedPartialCharge) {
+                capture(mc, "toy-charge-partial");
+                capturedPartialCharge = true;
+            }
+            if (ticks >= SqueakyToyItem.MAX_CHARGE_TICKS + 2 && !capturedFullCharge) {
+                capture(mc, "toy-charge-full");
+                capturedFullCharge = true;
+            }
+            if (ticks >= SqueakyToyItem.MAX_CHARGE_TICKS + 5) {
+                mc.options.keyUse.setDown(false);
+                step = Step.RELEASE;
+            }
+        } else if (!mc.player.isUsingItem() && mc.player.getMainHandItem().isEmpty()) {
+            capture(mc, "toy-charge-released");
+            com.mojang.logging.LogUtils.getLogger().info("Companion client released a fully charged squeaky toy");
+            step = Step.WAIT;
+        }
+    }
+
     private static void observeAnticipation(Minecraft mc, FrenchieEntity dog) {
         PlayPose pose = dog.playPose();
         if (pose != lastPose) {
@@ -124,7 +155,7 @@ public final class CompanionClient {
                 if (rearCount != 2) return;
                 capture(mc, "fetch-ready");
                 frames = 0;
-                step = Step.THROW;
+                step = Step.AIM;
             }
             default -> {}
         }

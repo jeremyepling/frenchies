@@ -7,8 +7,8 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.j40climb.frenchies.Frenchies;
+import net.j40climb.frenchies.common.block.MailboxBlockEntity;
 import net.j40climb.frenchies.common.entity.frenchie.assistance.DiggingAssistantEvents;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
@@ -42,6 +42,8 @@ public final class FabricGameplayEvents {
             CourierTrips.tick(server);
             CompanionRoster.tick(server);
         });
+        PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
+                !(blockEntity instanceof MailboxBlockEntity box) || box.owner() == null || box.ownedBy(player));
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
             if (level instanceof ServerLevel serverLevel) {
                 DiggingAssistantEvents.ownerDigs(serverLevel, player, pos, state, player.getMainHandItem());
@@ -51,7 +53,5 @@ public final class FabricGameplayEvents {
         UseBlockCallback.EVENT.register((player, level, hand, hit) ->
                 !player.isSpectator() && player instanceof ServerPlayer owner
                         ? FrenchieCommands.useBed(owner, hand, hit.getBlockPos()) : InteractionResult.PASS);
-        UseEntityCallback.EVENT.register((player, level, hand, target, hit) ->
-                player.isSpectator() ? InteractionResult.PASS : FrontpackEvents.interact(player, target, hand));
     }
 }

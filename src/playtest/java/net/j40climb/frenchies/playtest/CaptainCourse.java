@@ -34,7 +34,7 @@ final class CaptainCourse {
     static void begin(ServerPlayer owner, ServerPlayer guest, Path root) {
         output = root.resolve("Owner/screenshots");
         guestFrames = root.resolve("Visitor/screenshots");
-        var level = owner.level();
+        var level = PlaytestLevel.of(owner);
         // Align the course with the natural flat-world horizon, away from the elevated test yard.
         int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, 48, 0) - 1;
         launch = new BlockPos(48, y, 0);
@@ -69,7 +69,7 @@ final class CaptainCourse {
     }
 
     static boolean finished(ServerPlayer owner, ServerPlayer guest) {
-        var level = owner.level();
+        var level = PlaytestLevel.of(owner);
         var boat = (AbstractBoat) level.getEntity(BOAT);
         var dog = (FrenchieEntity) level.getEntity(CompanionServer.CAPTAIN);
         switch (step) {
@@ -161,7 +161,7 @@ final class CaptainCourse {
     }
 
     private static void position(ServerPlayer player, int x) {
-        player.teleportTo(player.level(), launch.getX() + x + 0.5, launch.getY() + 1, launch.getZ() - 1.5, Set.of(), 0, 5, true);
+        player.teleportTo(PlaytestLevel.of(player), launch.getX() + x + 0.5, launch.getY() + 1, launch.getZ() - 1.5, Set.of(), 0, 5, true);
     }
 
     private static void spawnBoat(ServerLevel level) {

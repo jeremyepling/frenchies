@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.recall;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryDialog;
@@ -22,7 +23,15 @@ import java.util.Comparator;
 
 public final class FrenchieCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction.register(dispatcher);
+        var dogArgument = Commands.argument("dog", UuidArgument.uuid());
+        for (var action : OwnerMenu.Action.values()) {
+            dogArgument.then(Commands.literal(action.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx ->
+                    OwnerMenu.respond(ctx.getSource().getPlayerOrException(), UuidArgument.getUuid(ctx, "dog"), action)));
+        }
         dispatcher.register(Commands.literal("frenchie")
+                .then(Commands.literal("owner").then(dogArgument))
+                .then(Commands.literal("packed").executes(ctx -> OwnerMenu.openPacked(ctx.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("whistle").executes(ctx -> CompanionRoster.replaceWhistle(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("select").executes(ctx -> CompanionRoster.list(ctx.getSource().getPlayerOrException()))
                         .then(Commands.argument("dog", UuidArgument.uuid()).executes(ctx ->

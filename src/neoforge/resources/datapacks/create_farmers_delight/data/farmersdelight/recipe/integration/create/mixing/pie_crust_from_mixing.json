@@ -1,0 +1,24 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "type": "create:mixing",
+  "ingredients": [
+    "create:wheat_flour",
+    "create:wheat_flour",
+    "create:wheat_flour",
+    {
+      "ingredient": "#c:milk",
+      "amount": 250
+    }
+  ],
+  "results": [
+    {
+      "id": "farmersdelight:pie_crust",
+      "count": 1
+    }
+  ]
+}

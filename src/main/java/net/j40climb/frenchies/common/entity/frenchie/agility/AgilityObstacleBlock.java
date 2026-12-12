@@ -76,7 +76,20 @@ public final class AgilityObstacleBlock extends HorizontalDirectionalBlock {
         private final Map<Direction, VoxelShape> shapes;
 
         Kind(VoxelShape shape, VoxelShape... additionalShapes) {
+            //? if >=26.1 {
             shapes = Shapes.rotateHorizontal(Shapes.or(shape, additionalShapes));
+            //?} else {
+            /*shapes = new java.util.EnumMap<>(Direction.class);
+            VoxelShape current = Shapes.or(shape, additionalShapes);
+            for (Direction face : new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST}) {
+                shapes.put(face, current);
+                VoxelShape next = Shapes.empty();
+                for (var box : current.toAabbs()) {
+                    next = Shapes.or(next, Shapes.box(1 - box.maxZ, box.minY, box.minX, 1 - box.minZ, box.maxY, box.maxX));
+                }
+                current = next.optimize();
+            }
+            *///?}
         }
 
         @Override

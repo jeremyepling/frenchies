@@ -1,3 +1,4 @@
+//? if >=26.1 {
 package net.j40climb.frenchies.test;
 
 import com.mojang.serialization.MapCodec;
@@ -41,3 +42,4 @@ public class SimpleGameTestInstance extends GameTestInstance {
         return Component.literal("Simple Function Test");
     }
 }
+//?}

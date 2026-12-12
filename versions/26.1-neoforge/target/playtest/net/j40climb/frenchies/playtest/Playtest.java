@@ -59,14 +59,19 @@ public final class Playtest {
         });
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
+            case "backpack" -> BackpackPlaytest.steps(this, phase);
+            case "workshop" -> WorkshopPlaytest.steps(this, phase);
+            case "kitchen" -> DogTreatKitchenPlaytest.steps(this, phase);
             case "adventureflight" -> AdventureOutfitPlaytest.flight(this, phase);
             case "adventurenether" -> AdventureOutfitPlaytest.nether(this, phase);
             case "adventureend" -> AdventureOutfitPlaytest.end(this, phase);
             case "frontpack" -> FrontpackPlaytest.steps(this, phase);
             case "companions" -> CompanionIconsPlaytest.steps(this);
+            case "ownermenu" -> OwnerMenuPlaytest.steps(this);
             case "delivery" -> DeliveryPlaytest.steps(this, phase);
             case "rest" -> RestPosePlaytest.steps(this);
             case "weather" -> WeatherCoatPlaytest.steps(this);
+            case "toycharge" -> ToyChargePlaytest.steps(this);
             case "frenchie" -> FrenchiePlaytest.steps(this, phase);
             default -> throw new IllegalArgumentException("Unknown playtest " + scenario);
         }

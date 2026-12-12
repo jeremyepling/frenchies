@@ -1,13 +1,10 @@
 package net.j40climb.frenchies.test;
 
-import io.netty.channel.embedded.EmbeddedChannel;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.Connection;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
@@ -69,10 +66,8 @@ final class CompanionSafetyTests {
         float health = dog.getHealth();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
         .thenExecute(() -> {
-            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE));
-            owner.setShiftKeyDown(true);
-            dog.mobInteract(owner, InteractionHand.MAIN_HAND);
-            owner.setShiftKeyDown(false);
+            owner.getInventory().clearContent();
+            GameTestPlayers.returnBallForTrick(h, owner, dog);
         }).thenWaitUntil(() -> h.assertTrue(dog.trickStage() == PlayStages.Trick.CROUCH, "Owner-requested trick never began"))
         .thenExecute(() -> {
             dog.hurtServer(level, dog.damageSources().playerAttack(owner), 10);
@@ -181,10 +176,7 @@ final class CompanionSafetyTests {
         var cookie = CommonListenerCookie.createInitial(owner.getGameProfile(), false);
         // ConfigSync distinguishes an embedded GameTest player by its subclass, as GameTestHelper does.
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {};
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
-        GameTestPlayers.configure(player);
+        GameTestPlayers.join(h, player, cookie);
         player.snapTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)), 0, 0);
         return player;
     }

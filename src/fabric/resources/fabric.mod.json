@@ -21,7 +21,7 @@
     "minecraft": "${minecraft_version_range}",
     "fabricloader": ">=${fabric_loader_version}",
     "fabric-api": ">=${fabric_api_version}",
-    "java": ">=25"
+    "java": ">=${java_version}"
   },
   "breaks": { "florafauna": "<0.0.2" }
 }

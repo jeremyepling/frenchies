@@ -1,0 +1,22 @@
+{
+  "category": "misc",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "farmersdelight"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "frenchies:chicken_training_treat"
+  },
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "farmersdelight:cooked_chicken_cuts"
+    },
+    {
+      "item": "minecraft:carrot"
+    }
+  ]
+}

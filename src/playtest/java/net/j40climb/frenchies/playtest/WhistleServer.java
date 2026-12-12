@@ -45,7 +45,7 @@ final class WhistleServer {
     private static Cow target;
 
     static boolean finished(ServerPlayer owner, ServerPlayer visitor, Path root, int phase) {
-        var level = owner.level();
+        var level = PlaytestLevel.of(owner);
         var courier = (FrenchieEntity) level.getEntity(COURIER);
         var companion = (FrenchieEntity) level.getEntity(COMPANION);
         if (++ticks > 2000) throw new AssertionError("Whistle fixture timed out at " + step);
@@ -190,7 +190,11 @@ final class WhistleServer {
                 if (companion == null || companion.distanceToSqr(owner) >= 36) break;
                 require(courier == null && !companion.isOrderedToSit(), "Reconnect changed active or dismissed state");
                 checkPip(companion);
+                //? if >=26.1 {
                 owner.setRespawnPosition(new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(), INN, 0, 0), true), false);
+                //?} else {
+                /*owner.setRespawnPosition(level.dimension(), INN, 0, true, false);
+                *///?}
                 owner.kill(level);
                 next(Step.RESPAWN);
             }
@@ -233,7 +237,7 @@ final class WhistleServer {
     // A separate disposable world. Removing its locator file between phases is safe because
     // all dog and item data live exclusively in this one unloaded entity chunk.
     static boolean legacy(ServerPlayer owner, ServerPlayer visitor, int phase) {
-        var level = owner.level();
+        var level = PlaytestLevel.of(owner);
         var dog = (FrenchieEntity) level.getEntity(COMPANION);
         if (++ticks > 2000) throw new AssertionError("Legacy save fixture timed out at " + step);
         switch (step) {
@@ -308,7 +312,7 @@ final class WhistleServer {
         dog.setYBodyRot(-145);
         var camera = center.add(1.15, -1.03, -1.35);
         if (visitor.position().distanceToSqr(camera) > 0.02) {
-            visitor.teleportTo(visitor.level(), camera.x, camera.y, camera.z, Set.of(), visitor.getYRot(), visitor.getXRot(), true);
+            visitor.teleportTo(PlaytestLevel.of(visitor), camera.x, camera.y, camera.z, Set.of(), visitor.getYRot(), visitor.getXRot(), true);
         }
     }
 
@@ -325,19 +329,19 @@ final class WhistleServer {
 
     private static void platform(ServerPlayer owner, BlockPos center) {
         for (var pos : BlockPos.betweenClosed(center.offset(-7, -1, -7), center.offset(7, -1, 7))) {
-            owner.level().setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+            PlaytestLevel.of(owner).setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
         }
     }
 
     private static FrenchieEntity spawn(ServerPlayer owner, UUID id, String name, BlockPos pos) {
-        var dog = FrenchieRegistry.FRENCHIE.get().create(owner.level(), EntitySpawnReason.COMMAND);
+        var dog = FrenchieRegistry.FRENCHIE.get().create(PlaytestLevel.of(owner), EntitySpawnReason.COMMAND);
         require(dog != null, "Could not create " + name);
         dog.setUUID(id);
         dog.setCustomName(Component.literal(name));
         dog.tame(owner);
         dog.sitDown();
         dog.snapTo(pos, 0, 0);
-        require(owner.level().addFreshEntity(dog), "Could not spawn " + name);
+        require(PlaytestLevel.of(owner).addFreshEntity(dog), "Could not spawn " + name);
         return dog;
     }
 
@@ -347,11 +351,11 @@ final class WhistleServer {
     }
 
     private static void command(ServerPlayer owner, String text) {
-        owner.level().getServer().getCommands().performPrefixedCommand(owner.createCommandSourceStack(), text);
+        PlaytestLevel.of(owner).getServer().getCommands().performPrefixedCommand(owner.createCommandSourceStack(), text);
     }
 
     private static void place(ServerPlayer player, BlockPos feet) {
-        player.teleportTo(player.level(), feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, Set.of(), 0, 0, true);
+        player.teleportTo(PlaytestLevel.of(player), feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, Set.of(), 0, 0, true);
     }
 
     private static void cue(ServerPlayer player, String message) {

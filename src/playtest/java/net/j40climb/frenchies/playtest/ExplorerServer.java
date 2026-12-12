@@ -10,7 +10,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
@@ -87,7 +89,7 @@ public final class ExplorerServer {
         ServerPlayer observer = server.getPlayerList().getPlayerByName("FFVisitor");
         if (owner == null || observer == null || !owner.connection.hasClientLoaded()
                 || !observer.connection.hasClientLoaded()) return;
-        ServerLevel level = owner.level();
+        ServerLevel level = PlaytestLevel.of(owner);
         long now = level.getGameTime();
         FrenchieEntity dog = (FrenchieEntity) level.getEntity(DOG);
         try {
@@ -251,11 +253,11 @@ public final class ExplorerServer {
     }
 
     private static void placeOwner(ServerPlayer owner) {
-        owner.teleportTo(owner.level(), 1.7, 200, -1.5, Set.of(), 0, 0, true);
+        owner.teleportTo(PlaytestLevel.of(owner), 1.7, 200, -1.5, Set.of(), 0, 0, true);
     }
 
     private static void observe(ServerPlayer observer, double x, double y, double z) {
-        observer.teleportTo(observer.level(), x, y, z, Set.of(), 0, 0, true);
+        observer.teleportTo(PlaytestLevel.of(observer), x, y, z, Set.of(), 0, 0, true);
     }
 
     private static void observePortrait(ServerPlayer observer) {

@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
@@ -34,7 +33,7 @@ final class AdventureContext {
     void tick(ServerLevel level) {
         long now = level.getGameTime();
         LivingEntity owner = dog.getOwner();
-        boolean together = owner != null && owner.isAlive() && !owner.isSpectator() && owner.level() == level;
+        boolean together = !dog.isStayingAtPetBed() && owner != null && owner.isAlive() && !owner.isSpectator() && owner.level() == level;
         if ((dog.tickCount + dog.getId()) % SAMPLE == 0) {
             sampleEnvironment(level, together ? owner : null, now);
         }
@@ -47,8 +46,8 @@ final class AdventureContext {
         if (canDive) scubaUntil = now + 30;
         wantsDive = deep && !dog.isPassenger() && !dog.isOrderedToSit();
 
-        boolean flying = dog.getVehicle() instanceof HappyGhast ghast && together && owner.getVehicle() == ghast
-                && AdventureOutfit.isGhastFlying(ghast);
+        boolean flying = together && owner.getVehicle() == dog.getVehicle()
+                && AdventureOutfit.isGhastFlying(dog.getVehicle());
         if (flying) flightUntil = now + 50;
 
         AdventureOutfit outfit = CompanionSettings.automaticAdventureOutfits()

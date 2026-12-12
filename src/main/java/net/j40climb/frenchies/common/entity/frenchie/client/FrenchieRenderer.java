@@ -4,30 +4,42 @@ import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieStatusIcon;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
+import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpack;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 
 import com.google.common.collect.Maps;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.j40climb.frenchies.Frenchies;
+//? if >=26.1 {
 import net.minecraft.client.renderer.SubmitNodeCollector;
+//?}
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+//? if >=26.1 {
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+//?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Util;
 import net.minecraft.util.Mth;
+//? if >=26.1 {
 import net.minecraft.client.renderer.item.ItemModelResolver;
+//?}
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
 
+//? if >=26.1 {
 public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRenderState, FrenchieModel> {
+//?} else {
+/*public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieModel> {
+*///?}
 
     // Scale factors for Frenchie entity - adjust these to resize the model
     // 1.0 = normal size, 0.5 = half size, 1.5 = 1.5x size
@@ -42,17 +54,23 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
                         Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "textures/entity/frenchie/frenchie_brindle_texture.png"));
             });
 
+    //? if >=26.1 {
     private final ItemModelResolver itemResolver;
+    //?}
 
     public FrenchieRenderer(EntityRendererProvider.Context context) {
         super(context, new FrenchieModel(context.bakeLayer(FrenchieModel.FRENCHIE)), 0.4f);
         addLayer(new SnowCoatLayer(this));
         addLayer(new FlotationVestLayer(this));
         addLayer(new AdventureOutfitLayer(this));
+        //? if >=26.1 {
+        addLayer(new DogBackpackLayer(this));
         itemResolver = context.getItemModelResolver();
+        //?}
         addLayer(new FrenchieMouthLayer(this));
     }
 
+    //? if >=26.1 {
     @Override
     protected @Nullable Component getNameTag(FrenchieEntity dog) {
         var status = FrenchieStatusIcon.of(dog);
@@ -93,25 +111,82 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
     @Override
     public void extractRenderState(FrenchieEntity entity, FrenchieRenderState reusedState, float partialTick) {
         super.extractRenderState(entity, reusedState, partialTick);
+    //?} else {
+    /*@Override
+    protected boolean shouldShowName(FrenchieEntity dog) {
+        return super.shouldShowName(dog) || FrenchieStatusIcon.of(dog) != null;
+    }
+
+    @Override
+    protected void renderNameTag(FrenchieEntity dog, Component name, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light, float partialTick) {
+        var status = FrenchieStatusIcon.of(dog);
+        super.renderNameTag(dog, status == null ? name : status.label(dog.hasCustomName() ? name : null), pose, buffers, light, partialTick);
+    }
+
+    @Override public Identifier getTextureLocation(FrenchieEntity dog) { return TEXTURE_LOCATION_BY_VARIANT.get(dog.getVariant()); }
+
+    @Override protected void scale(FrenchieEntity dog, PoseStack poses, float partialTick) {
+        float scale = dog.isBaby() ? BABY_SCALE : ADULT_SCALE;
+        poses.scale(scale, scale, scale);
+    }
+
+    @Override public void render(FrenchieEntity dog, float yaw, float partialTick, PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light) {
+        var state = createRenderState(dog, partialTick);
+        if (state.playPose == PlayPose.BUBBLE_NOSE) {
+            pose.pushPose();
+            pose.mulPose(entityRenderDispatcher.cameraOrientation());
+            state.noseBubbleFacing = pose.last().copy();
+            pose.popPose();
+        }
+        model.state = state;
+        super.render(dog, yaw, partialTick, pose, buffers, light);
+    }
+
+    public FrenchieRenderState createRenderState() { return new FrenchieRenderState(); }
+
+    public FrenchieRenderState createRenderState(FrenchieEntity dog, float partialTick) {
+        var state = createRenderState();
+        extractRenderState(dog, state, partialTick);
+        return state;
+    }
+
+    public void extractRenderState(FrenchieEntity entity, FrenchieRenderState reusedState, float partialTick) {
+        reusedState.dog = entity;
+        reusedState.isBaby = entity.isBaby();
+        reusedState.isInvisible = entity.isInvisible();
+    *///?}
+        reusedState.extraRunPhase = entity.runningOnWheel() ? 0F : entity.extraRunStride.position(partialTick);
+        if (entity.runningOnWheel()) {
+            reusedState.walkAnimationPos = (entity.tickCount + partialTick) * 0.58F * entity.exerciseRpm() / 8F;
+            reusedState.walkAnimationSpeed = 0.65F;
+        }
         reusedState.captain = false;
+        reusedState.logisticsAssigned = entity.hasLogisticsAssignment() && !entity.isPassenger();
         reusedState.turnLean = 0F;
         if (entity.getVehicle() instanceof AbstractBoat boat) {
             reusedState.captain = true;
             var owner = entity.getOwner();
             reusedState.travelOwnerId = owner == null ? entity.getId() : owner.getId();
             reusedState.bodyRot = Mth.rotLerp(partialTick, boat.yRotO, boat.getYRot());
-            reusedState.turnLean = Mth.clamp(Mth.wrapDegrees(boat.getYRot() - boat.yRotO) * 0.023F, -0.16F, 0.16F);
+            reusedState.turnLean = Math.clamp(Mth.wrapDegrees(boat.getYRot() - boat.yRotO) * 0.023F, -0.16F, 0.16F);
         }
         reusedState.hasVest = entity.hasFlotationVest();
         reusedState.explorerOutfit = entity.explorerOutfit();
         reusedState.hideExplorerHeadwear = entity.isEyeInFluid(FluidTags.WATER);
         reusedState.endermanLook = entity.endermanLook(partialTick);
         reusedState.outfit = entity.adventureOutfit();
+        reusedState.inNether = entity.level().dimension() == Level.NETHER;
         reusedState.adventureFlying = entity.adventureFlying();
         reusedState.fanAngle = entity.adventureFanAngle(partialTick);
         reusedState.dragonDuckTime = entity.dragonDuckTime(partialTick);
+        //? if >=26.1 {
         itemResolver.updateForLiving(reusedState.mouthItem, entity.getMouthItem(),
                 ItemDisplayContext.GROUND, entity);
+        itemResolver.updateForLiving(reusedState.backpack, entity.backpackAppearance(),
+                DogBackpack.displayContext(), entity);
+        //?} else {
+        /*reusedState.mouthItem = entity.getMouthItem();
+        *///?}
         reusedState.toyStick = entity.getOffhandItem().is(Items.STICK) || entity.isShowingToyStick();
         reusedState.presenting = entity.handoffPhase() != 0;
         reusedState.toyEarLift = entity.toyEarLift(partialTick);
@@ -135,6 +210,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.sideSleepAmount = entity.sideSleepAmount(partialTick);
         reusedState.isSwimming = entity.isSwimming();
         reusedState.isSitting = entity.getPose() == Pose.SITTING;
+        //? if >=26.1 {
         reusedState.idleAnimationState.copyFrom(entity.idleAnimationState);
         reusedState.sleepAnimationState.copyFrom(entity.sleepAnimationState);
         reusedState.swimAnimationState.copyFrom(entity.swimAnimationState);
@@ -143,5 +219,15 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.sitPoseAnimationState.copyFrom(entity.sitPoseAnimationState);
         reusedState.standToSleepAnimationState.copyFrom(entity.standToSleepAnimationState);
         reusedState.sleepToStandAnimationState.copyFrom(entity.sleepToStandAnimationState);
+        //?} else {
+        /*reusedState.idleAnimationState = entity.idleAnimationState;
+        reusedState.sleepAnimationState = entity.sleepAnimationState;
+        reusedState.swimAnimationState = entity.swimAnimationState;
+        reusedState.standToSitAnimationState = entity.standToSitAnimationState;
+        reusedState.sitToStandAnimationState = entity.sitToStandAnimationState;
+        reusedState.sitPoseAnimationState = entity.sitPoseAnimationState;
+        reusedState.standToSleepAnimationState = entity.standToSleepAnimationState;
+        reusedState.sleepToStandAnimationState = entity.sleepToStandAnimationState;
+        *///?}
     }
 }

@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.delivery;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 
@@ -15,7 +16,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.ChunkPos;
@@ -23,8 +23,6 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -38,19 +36,19 @@ import java.util.UUID;
 
 /** The world's only copy of each traveling dog, including the parcel inside its entity save. */
 public final class CourierTrips extends SavedData {
-    private record Trip(CompoundTag dog, UUID owner, Optional<UUID> player, Optional<GlobalPos> bed,
+    private record Trip(CompoundTag dog, UUID owner, Optional<UUID> player, Optional<GlobalPos> endpoint,
                         GlobalPos from, long due) {
         private static final Codec<Trip> CODEC = RecordCodecBuilder.create(i -> i.group(
                 CompoundTag.CODEC.fieldOf("dog").forGetter(Trip::dog),
                 UUIDUtil.CODEC.fieldOf("owner").forGetter(Trip::owner),
                 UUIDUtil.CODEC.optionalFieldOf("player").forGetter(Trip::player),
-                GlobalPos.CODEC.optionalFieldOf("bed").forGetter(Trip::bed),
+                GlobalPos.CODEC.optionalFieldOf("bed").forGetter(Trip::endpoint),
                 GlobalPos.CODEC.fieldOf("from").forGetter(Trip::from),
                 Codec.LONG.fieldOf("due").forGetter(Trip::due)
         ).apply(i, Trip::new));
 
         boolean returning() {
-            return player.isEmpty() && bed.isEmpty();
+            return player.isEmpty() && endpoint.isEmpty();
         }
     }
 
@@ -70,12 +68,47 @@ public final class CourierTrips extends SavedData {
                     Codec.unboundedMap(UUIDUtil.STRING_CODEC, Stop.CODEC).optionalFieldOf("stops", Map.of())
                             .forGetter(data -> Map.copyOf(data.stops))
             ).apply(i, CourierTrips::new)), null);
+    //? if <26.1 {
+    /*@Override
+    public CompoundTag save(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        return TYPE.write(this, tag, registries);
+    }
+    *///?}
+
     private final List<Trip> trips;
     private final Map<UUID, Stop> stops;
 
     private CourierTrips(List<Trip> trips, Map<UUID, Stop> stops) {
         this.trips = new ArrayList<>(trips);
         this.stops = new HashMap<>(stops);
+    }
+
+    public static void holdChunk(ServerLevel level, ChunkPos chunk) {
+        //? if >=26.1 {
+        level.getChunkSource().addTicketWithRadius(FrenchieRegistry.COURIER_STOP.get(), chunk, 2);
+        //?} else {
+        /*level.getChunkSource().addRegionTicket(FrenchieRegistry.COURIER_STOP.get(), chunk, 2, chunk);
+        *///?}
+    }
+
+    public static boolean entitiesReady(ServerLevel level, ChunkPos chunk) {
+        //? if >=26.1 {
+        return level.areEntitiesActuallyLoadedAndTicking(chunk);
+        //?} else {
+        /*return level.areEntitiesLoaded(chunk.toLong()) && level.isPositionEntityTicking(chunk.getWorldPosition());
+        *///?}
+    }
+
+    public static @Nullable net.minecraft.world.entity.Entity findLoaded(ServerLevel level, UUID id) {
+        //? if >=26.1 {
+        return level.getEntityInAnyDimension(id);
+        //?} else {
+        /*for (var dimension : level.getServer().getAllLevels()) {
+            var entity = dimension.getEntity(id);
+            if (entity != null) return entity;
+        }
+        return null;
+        *///?}
     }
 
     static int plannedSeconds(ServerLevel from, Vec3 start, ServerLevel to, Vec3 end) {
@@ -105,27 +138,26 @@ public final class CourierTrips extends SavedData {
         if (data != null && data.stops.remove(dog.getUUID()) != null) data.setDirty();
     }
 
-    static void depart(FrenchieEntity dog, @Nullable UUID player, @Nullable GlobalPos bed, boolean returning, int seconds) {
-        departAfterTicks(dog, player, bed, returning, 20L * seconds);
+    static void depart(FrenchieEntity dog, @Nullable UUID player, @Nullable GlobalPos endpoint, boolean returning, int seconds) {
+        departAfterTicks(dog, player, endpoint, returning, 20L * seconds);
     }
 
-    static void departAfterTicks(FrenchieEntity dog, @Nullable UUID player, @Nullable GlobalPos bed, boolean returning, long ticks) {
+    static void departAfterTicks(FrenchieEntity dog, @Nullable UUID player, @Nullable GlobalPos endpoint, boolean returning, long ticks) {
         if (dog.isRemoved()) return;
         var server = ((ServerLevel) dog.level()).getServer();
         CompanionRoster.packing(dog);
         dog.stopRiding();
         dog.ejectPassengers();
         if (dog.isLeashed()) dog.dropLeash();
-        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, dog.registryAccess());
-        dog.saveWithoutId(output);
+        var savedDog = CompanionNbt.save(dog);
         var data = server.getDataStorage().computeIfAbsent(TYPE);
         var stop = data.stops.remove(dog.getUUID());
         if (stop != null && stop.recalled) {
             returning = true;
             ticks = 0;
         }
-        data.trips.add(new Trip(output.buildResult(), dog.getOwnerReference().getUUID(),
-                Optional.ofNullable(returning ? null : player), Optional.ofNullable(returning || player != null ? null : bed),
+        data.trips.add(new Trip(savedDog, dog.getOwnerReference().getUUID(),
+                Optional.ofNullable(returning ? null : player), Optional.ofNullable(returning || player != null ? null : endpoint),
                 GlobalPos.of(dog.level().dimension(), dog.blockPosition()), server.overworld().getGameTime() + Math.max(0, ticks)));
         data.setDirty();
         dog.discard();
@@ -159,8 +191,8 @@ public final class CourierTrips extends SavedData {
         var iterator = data.trips.iterator();
         while (iterator.hasNext()) {
             var trip = iterator.next();
-            if (trip.owner.equals(owner) && trip.dog.read("UUID", UUIDUtil.CODEC).filter(dog::equals).isPresent()
-                    && trip.dog.read("Owner", UUIDUtil.CODEC).filter(owner::equals).isPresent()) {
+            if (trip.owner.equals(owner) && CompanionNbt.uuid(trip.dog, "UUID").filter(dog::equals).isPresent()
+                    && CompanionNbt.uuid(trip.dog, "Owner").filter(owner::equals).isPresent()) {
                 iterator.remove();
                 data.stops.remove(dog);
                 data.setDirty();
@@ -192,7 +224,7 @@ public final class CourierTrips extends SavedData {
         }
         for (var entry : data.stops.entrySet()) {
             Stop stop = entry.getValue();
-            if (!stop.owner.equals(id) || owner.level().getEntityInAnyDimension(entry.getKey()) != null) continue;
+            if (!stop.owner.equals(id) || CourierTrips.findLoaded((ServerLevel) owner.level(), entry.getKey()) != null) continue;
             entry.setValue(new Stop(id, stop.position, true));
             count++;
         }
@@ -210,9 +242,9 @@ public final class CourierTrips extends SavedData {
             var level = server.getLevel(stop.position.dimension());
             if (level != null) {
                 var chunk = ChunkPos.containing(stop.position.pos());
-                level.getChunkSource().addTicketWithRadius(FrenchieRegistry.COURIER_STOP.get(), chunk, 2);
-                if (!level.areEntitiesActuallyLoadedAndTicking(chunk)) continue;
-                var entity = level.getEntityInAnyDimension(request.getKey());
+                CourierTrips.holdChunk(level, chunk);
+                if (!CourierTrips.entitiesReady(level, chunk)) continue;
+                var entity = CourierTrips.findLoaded(level, request.getKey());
                 if (entity instanceof FrenchieEntity dog && dog.recallDelivery(owner)) continue;
             }
             stops.remove(request.getKey());
@@ -229,10 +261,10 @@ public final class CourierTrips extends SavedData {
             ServerLevel level;
             BlockPos destination;
             ServerPlayer target = null;
-            if (trip.bed.isPresent()) {
-                GlobalPos bed = trip.bed.get();
-                level = server.getLevel(bed.dimension());
-                destination = bed.pos();
+            if (trip.endpoint.isPresent()) {
+                GlobalPos endpoint = trip.endpoint.get();
+                level = server.getLevel(endpoint.dimension());
+                destination = endpoint.pos();
             } else {
                 target = trip.returning() ? owner : server.getPlayerList().getPlayer(trip.player.orElseThrow());
                 level = DeliveryGoal.available(target) ? target.level() : null;
@@ -241,17 +273,17 @@ public final class CourierTrips extends SavedData {
 
             if (level != null && destination != null) {
                 var chunk = ChunkPos.containing(destination);
-                // An isolated bed only needs its endpoint loaded for arrival. The ticket expires on its own.
-                level.getChunkSource().addTicketWithRadius(FrenchieRegistry.COURIER_STOP.get(), chunk, 2);
-                if (!level.areEntitiesActuallyLoadedAndTicking(chunk)) continue;
-                if (trip.bed.isEmpty() || DeliveryGoal.isBedHead(level, destination)) {
+                // Load only the arrival area. The ticket expires on its own.
+                CourierTrips.holdChunk(level, chunk);
+                if (!CourierTrips.entitiesReady(level, chunk)) continue;
+                if (trip.endpoint.isEmpty() || trip.dog.contains("FrenchieMailbox") || DeliveryGoal.isBedHead(level, destination)) {
                     Vec3 landing = findLanding(level, destination, target);
                     if (landing != null) {
-                        // The safe square can be just across the chunk boundary from a bed or recipient.
+                        // The safe square can be just across the chunk boundary from the destination.
                         var arrivalChunk = ChunkPos.containing(BlockPos.containing(landing));
                         if (!arrivalChunk.equals(chunk)) {
-                            level.getChunkSource().addTicketWithRadius(FrenchieRegistry.COURIER_STOP.get(), arrivalChunk, 2);
-                            if (!level.areEntitiesActuallyLoadedAndTicking(arrivalChunk)) continue;
+                            CourierTrips.holdChunk(level, arrivalChunk);
+                            if (!CourierTrips.entitiesReady(level, arrivalChunk)) continue;
                         }
                         if (restore(level, trip, landing)) {
                             iterator.remove();
@@ -273,7 +305,8 @@ public final class CourierTrips extends SavedData {
                 iterator.set(new Trip(trip.dog, trip.owner, Optional.empty(), Optional.empty(), trip.from, now + 20L * seconds));
                 setDirty();
                 DeliveryGoal.tell(owner, trip.dog.getBooleanOr("FrenchieGoingHome", false) ? "home_unavailable"
-                        : trip.bed.isPresent() ? "bed_unavailable" : "unavailable");
+                        : trip.dog.contains("FrenchieMailbox") ? "mailbox_unavailable"
+                        : trip.endpoint.isPresent() ? "bed_unavailable" : "unavailable");
             }
             // An absent owner or unsafe return point leaves the dog and cargo in transit until a safe arrival.
         }
@@ -298,7 +331,7 @@ public final class CourierTrips extends SavedData {
     private static boolean restore(ServerLevel level, Trip trip, Vec3 position) {
         var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
         if (dog == null) return false;
-        dog.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), trip.dog));
+        CompanionNbt.load(dog, trip.dog);
         dog.snapTo(position, dog.getYRot(), 0);
         dog.setDeltaMovement(Vec3.ZERO);
         dog.resetFallDistance();

@@ -3,23 +3,29 @@ package net.j40climb.frenchies.playtest;
 //? if >=26.3 {
 /*import net.minecraft.world.phys.Vec3;
 *///?}
+import com.mojang.blaze3d.platform.InputConstants;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryScreen;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
+//? if >=26.1 {
 import net.minecraft.client.input.KeyEvent;
+//?}
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.server.level.ServerPlayer;
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
@@ -31,11 +37,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.BlockHitResult;
-//? if <26.3 {
-import org.lwjgl.glfw.GLFW;
-//?} else {
-/*import com.mojang.blaze3d.platform.InputConstants;
-*///?}
 
 import java.util.Optional;
 import java.util.Set;
@@ -70,13 +71,10 @@ final class DeliveryPlaytest {
                 dog(p).snapTo(DISPATCH, 0, 0);
                 standBesideDog(p);
             });
+            previewMailbox(t);
             useDog(t, true);
             t.awaitClient("Escape the chooser without transferring the bundle", mc ->
-                    //? if <26.3 {
-                    mc.screen instanceof DeliveryScreen && mc.screen.keyPressed(new KeyEvent(GLFW.GLFW_KEY_ESCAPE, 0, 0)));
-                    //?} else {
-                    /*mc.screen instanceof DeliveryScreen && mc.screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0)));
-                    *///?}
+                    mc.screen instanceof DeliveryScreen && pressKey(mc.screen, InputConstants.KEY_ESCAPE));
             useDog(t, true);
             openChooser(t);
             t.screenshot("delivery-choose-destination");
@@ -91,8 +89,8 @@ final class DeliveryPlaytest {
         }
 
         t.server("Rejoin and wait by the bed for the timed courier", p ->
-                p.teleportTo(p.level(), BED.getX() + 0.5, BED.getY(), BED.getZ() + 2.5, Set.of(), 180, 15, true));
-        t.awaitServer("The original dog finishes its saved trip with the parcel", p -> p.level().getEntity(DOG_ID)
+                p.teleportTo(PlaytestLevel.of(p), BED.getX() + 0.5, BED.getY(), BED.getZ() + 2.5, Set.of(), 180, 15, true));
+        t.awaitServer("The original dog finishes its saved trip with the parcel", p -> PlaytestLevel.of(p).getEntity(DOG_ID)
                 instanceof FrenchieEntity dog && dog.isOwnedBy(p) && dog.isDelivering()
                 //? if <26.3 {
                 && dog.position().distanceToSqr(BED.getBottomCenter()) <= 16
@@ -151,6 +149,62 @@ final class DeliveryPlaytest {
                 && dog(p).isOwnedBy(p) && !dog(p).isOrderedToSit() && dog(p).distanceToSqr(p) <= 36 && p.getInventory().isEmpty());
     }
 
+    private static void previewMailbox(Playtest t) {
+        var pos = DISPATCH.east(2);
+        t.server("Register a mailbox for the owner and move the parcel into their offhand", p -> {
+            var level = PlaytestLevel.of(p);
+            var mailbox = FrenchieRegistry.MAILBOX.get();
+            level.setBlockAndUpdate(pos, mailbox.defaultBlockState().setValue(
+                    net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH));
+            mailbox.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(mailbox));
+            var bundle = p.getMainHandItem();
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            p.setItemInHand(InteractionHand.OFF_HAND, bundle);
+        });
+        t.awaitClient("Aim at the placed mailbox with the owner's empty main hand", mc -> {
+            mc.player.lookAt(Anchor.EYES, new net.minecraft.world.phys.Vec3(pos.getX() + 0.5, pos.getY() + 0.75, pos.getZ() + 0.5));
+            return mc.screen == null && mc.player.getMainHandItem().isEmpty()
+                    && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos);
+        });
+        t.screenshot("mailbox-at-dispatch");
+        t.client("Right-click the mailbox", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.awaitClient("The owner sees three rows of mailbox slots above their inventory", mc -> mc.screen != null
+                && mc.screen.getTitle().equals(Component.translatable("block.frenchies.mailbox"))
+                && mc.player.containerMenu instanceof net.minecraft.world.inventory.ChestMenu chest
+                && chest.getContainer().getContainerSize() == 27);
+        t.screenshot("mailbox-storage");
+        t.client("Close the mailbox", mc -> mc.screen.onClose());
+        t.awaitClient("Crouch and point the empty main hand at the courier", mc -> {
+            mc.options.keyShift.setDown(true);
+            if (!(mc.level.getEntity(DOG_ID) instanceof FrenchieEntity dog)) return false;
+            mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
+            return mc.player.isShiftKeyDown() && mc.player.getMainHandItem().isEmpty()
+                    && ItemStack.matches(mc.player.getOffhandItem(), parcel())
+                    && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
+        });
+        t.awaitServer("The sender is crouching", ServerPlayer::isShiftKeyDown);
+        t.client("Use the dog to open its owner menu", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.awaitClient("Choose Send package from the owner menu", mc -> pressOwnerAction(mc, "send_package"));
+        t.client("Release crouch", mc -> mc.options.keyShift.setDown(false));
+        t.awaitClient("Choose the owner's registered mailbox from the destination list", mc ->
+                mc.screen instanceof DeliveryScreen && pressLabel(mc, Component.translatable("frenchie.frenchies.delivery.mailbox",
+                        mc.player.getName().getString()).getString()));
+        t.awaitClient("The confirmation names the mailbox and leaves the exact bundle in the offhand", mc ->
+                mc.screen instanceof DeliveryScreen && ItemStack.matches(mc.player.getOffhandItem(), parcel())
+                        && mc.screen.getTitle().equals(Component.translatable("frenchie.frenchies.delivery.confirm_title"))
+                        && mc.screen.getNarrationMessage().getString().contains(Component.translatable(
+                                "frenchie.frenchies.delivery.mailbox", mc.player.getName().getString()).getString()));
+        t.screenshot("delivery-mailbox-confirmation");
+        t.awaitClient("Cancel the mailbox preview", mc -> pressLabel(mc, net.minecraft.network.chat.CommonComponents.GUI_CANCEL.getString()));
+        t.awaitServer("Cancel left the parcel with the sender", p -> !dog(p).isDelivering()
+                && ItemStack.matches(p.getOffhandItem(), parcel()) && p.getMainHandItem().isEmpty());
+        t.server("Return the same parcel to the main hand for the bed delivery", p -> {
+            var bundle = p.getOffhandItem();
+            p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+            p.setItemInHand(InteractionHand.MAIN_HAND, bundle);
+        });
+    }
+
     private static void selectSlot(Playtest t, int slot) {
         t.client("Select hotbar slot " + slot, mc -> {
             mc.player.getInventory().setSelectedSlot(slot);
@@ -159,7 +213,7 @@ final class DeliveryPlaytest {
     }
 
     private static void prepare(ServerPlayer owner) {
-        var level = owner.level().getServer().overworld();
+        var level = PlaytestLevel.of(owner).getServer().overworld();
         for (var pos : BlockPos.betweenClosed(DISPATCH.offset(-4, -1, -4), BED.offset(4, -1, 4))) {
             level.setBlockAndUpdate(pos, Blocks.SMOOTH_STONE.defaultBlockState());
         }
@@ -183,11 +237,11 @@ final class DeliveryPlaytest {
 
     private static void standBesideDog(ServerPlayer owner) {
         var dog = dog(owner);
-        owner.teleportTo(owner.level(), dog.getX(), START.getY(), dog.getZ() + 1.8, Set.of(), 180, 15, true);
+        owner.teleportTo(PlaytestLevel.of(owner), dog.getX(), START.getY(), dog.getZ() + 1.8, Set.of(), 180, 15, true);
     }
 
     private static FrenchieEntity dog(ServerPlayer owner) {
-        return (FrenchieEntity) owner.level().getEntity(DOG_ID);
+        return (FrenchieEntity) PlaytestLevel.of(owner).getEntity(DOG_ID);
     }
 
     private static boolean hasReturnedParcel(ServerPlayer owner) {
@@ -235,14 +289,25 @@ final class DeliveryPlaytest {
         });
     }
 
+    static boolean pressOwnerAction(Minecraft mc, String action) {
+        return mc.screen instanceof net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen
+                && pressLabel(mc, Component.translatable("frenchie.frenchies.owner." + action).getString());
+    }
+
     static boolean pressLabel(Minecraft mc, String label) {
-        if (!(mc.screen instanceof DeliveryScreen)) return false;
+        if (!(mc.screen instanceof DeliveryScreen) && !(mc.screen instanceof net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen)) return false;
         Optional<Button> button = widgets(mc.screen).filter(Button.class::isInstance).map(Button.class::cast)
-                .filter(b -> b.active && b.visible && b.getMessage().getString().equals(label)).findFirst();
-        //? if <26.3 {
-        return button.isPresent() && button.get().keyPressed(new KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0));
+                .filter(b -> b.isActive() && b.getMessage().getString().equals(label)).findFirst();
+        return button.isPresent() && pressKey(button.get(), InputConstants.KEY_RETURN);
+    }
+
+    private static boolean pressKey(GuiEventListener target, int key) {
+        //? if <26.1 {
+        /*return target.keyPressed(key, 0, 0);
+        *///?} elif <26.4 {
+        return target.keyPressed(new KeyEvent(key, 0, 0));
         //?} else {
-        /*return button.isPresent() && button.get().keyPressed(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+        /*return target.keyPressed(new KeyEvent(key, 0, 0, false));
         *///?}
     }
 

@@ -3,13 +3,20 @@ package net.j40climb.frenchies.test;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.j40climb.frenchies.common.block.ToyBasketBlock;
+import net.j40climb.frenchies.common.block.ToyBasketBlockEntity;
+import net.minecraft.world.level.GameType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
@@ -49,6 +56,93 @@ final class FurnitureGameTests {
         h.succeed();
     }
 
+    static void stayAtBedAndRecall(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 2.5, 2.5);
+        var visitor = CompanionTravelTests.player(h, 4.5, 2.5);
+        var dog = dog(h, owner);
+        var bed = h.absolutePos(new BlockPos(1, 1, 1));
+        h.setBlock(new BlockPos(1, 1, 1), FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(!dog.stayAtPetBed(visitor, bed), "Another player gave the stay order");
+
+        CompanionRoster.tamed(owner, dog);
+        CompanionWhistleTests.equip(owner);
+        owner.setShiftKeyDown(true);
+        var hit = new BlockHitResult(Vec3.atCenterOf(bed), Direction.UP, bed, false);
+        owner.gameMode.useItemOn(owner, h.getLevel(), owner.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        owner.setShiftKeyDown(false);
+        h.assertTrue(dog.isStayingAtPetBed() && !dog.isOrderedToSit(), "Bed order did not start a standing stay");
+        var restored = CompanionTravelTests.reload(h, dog);
+        var home = GlobalPos.of(h.getLevel().dimension(), bed);
+        h.assertTrue(restored.isStayingAtPetBed() && home.equals(restored.petBed()), "Reload lost the bed stay");
+
+        owner.snapTo(h.absoluteVec(new Vec3(80.5, 1, 9.5)), 180, 0);
+        var napPosition = new Vec3[1];
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(restored.isRestingByPetBed() && restored.isFrenchieSleeping(),
+                        "Dog did not settle at its bed while ordered to stay; home=" + restored.isStayingAtPetBed()
+                                + ", bed=" + restored.petBed() + ", canRespond=" + restored.canRespondToOwner()
+                                + ", removed=" + restored.isRemoved() + ", " + CompanionPlayTests.playState(h, restored)))
+                .thenExecute(() -> napPosition[0] = restored.position())
+                .thenExecuteFor(180, () -> {
+                    double distance = restored.position().subtract(Vec3.atCenterOf(bed)).horizontalDistance();
+                    h.assertTrue(restored.isStayingAtPetBed() && distance <= FrenchieEntity.PET_BED_ROAM_RADIUS + 1,
+                            "Dog left the bed area to follow its owner");
+                })
+                .thenWaitUntil(() -> h.assertTrue(!restored.isFrenchieSleeping() && restored.isStayingAtPetBed()
+                                && restored.distanceToSqr(napPosition[0]) > 1 && restored.isWithinHome(restored.blockPosition()),
+                        "The dog did not wake and walk within its yard while the owner was away"))
+                .thenExecute(() -> {
+                    owner.snapTo(h.absoluteVec(new Vec3(9.5, 1, 9.5)), 180, 0);
+                    CompanionWhistleTests.whistle(owner, false);
+                })
+                .thenWaitUntil(() -> h.assertTrue(!restored.isStayingAtPetBed() && home.equals(restored.petBed())
+                                && restored.distanceToSqr(owner) <= 25,
+                        "Whistle failed to resume following with the same assigned bed"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner, visitor))
+                .thenSucceed();
+    }
+
+    static void dismissToBed(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 2.5, 2.5);
+        var dog = dog(h, owner);
+        var bed = new BlockPos(0, 1, 0);
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(dog.assignPetBed(owner, h.absolutePos(bed)), "Could not assign the dog bed");
+
+        var far = h.absoluteVec(new Vec3(10.5, 1, 10.5));
+        dog.snapTo(far, 45, 0);
+        dog.sitDown();
+        owner.snapTo(far.add(-1, 0, 0), 45, 0);
+        h.setBlock(bed, Blocks.AIR);
+        h.assertTrue(OwnerMenu.respond(owner, dog.getUUID(), OwnerMenu.Action.STAY) == 0
+                        && dog.isOrderedToSit() && !dog.isStayingAtPetBed(),
+                "Dismiss sent the dog to a removed bed or cleared its sit order");
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(OwnerMenu.respond(owner, dog.getUUID(), OwnerMenu.Action.STAY) == 1
+                        && dog.isStayingAtPetBed() && !dog.isOrderedToSit(),
+                "Dismiss did not send a seated dog home from outside the local bed assignment radius");
+        var home = Vec3.atCenterOf(h.absolutePos(bed));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.distanceToSqr(home) < 9,
+                        "The dismissed dog never reached the assigned pet bed"))
+                .thenExecuteFor(50, () -> h.assertTrue(dog.isStayingAtPetBed()
+                                && dog.isWithinHome(dog.blockPosition()),
+                        "The dismissed dog left the yard to follow its owner"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner))
+                .thenSucceed();
+    }
+
+    static void brokenStayBed(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 4.5);
+        var dog = dog(h, owner);
+        var bed = new BlockPos(4, 1, 4);
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(dog.stayAtPetBed(owner, h.absolutePos(bed)), "Owner could not start the bed stay");
+        h.setBlock(bed, Blocks.AIR);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(!dog.isStayingAtPetBed() && dog.canRespondToOwner(),
+                        "Removing the bed left a stale stay order"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner))
+                .thenSucceed();
+    }
+
     static void blockedBedRecovery(GameTestHelper h) {
         var owner = GameTestPlayers.connect(h);
         owner.snapTo(Vec3.atCenterOf(h.absolutePos(new BlockPos(4, 1, 7))), 0, 0);
@@ -69,6 +163,82 @@ final class FurnitureGameTests {
                 .thenSucceed();
     }
 
+    static void petBedWake(GameTestHelper h, boolean overnight) {
+        var owner = CompanionTravelTests.player(h, 5.5, 3.5);
+        var dog = CompanionTravelTests.dog(h, owner);
+        var nap = settleAtPetBed(h, owner, dog, overnight)
+                .thenExecuteFor(20, () -> h.assertTrue(dog.isFrenchieSleeping(), "Dog woke before the nap could settle"));
+        if (overnight) {
+            nap.thenExecute(() -> {
+                var level = h.getLevel();
+                level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 1000);
+            }).thenExecuteAfter(15, () -> {
+                h.assertTrue(!dog.isPlayerSleepTime(), "The clock change did not end the nighttime sleep window");
+                h.assertTrue(!dog.isFrenchieSleeping(), "Dog stayed asleep at dawn");
+            });
+        } else {
+            nap.thenWaitUntil(() -> h.assertTrue(!dog.isFrenchieSleeping(), "Daytime nap never ended"));
+        }
+        nap.thenExecuteFor(15, () -> h.assertTrue(!dog.isFrenchieSleeping() && dog.petBed() != null,
+                        "Dog fell asleep again or lost its assigned bed after waking"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner))
+                .thenSucceed();
+    }
+
+    static void fetchFromPetBed(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 3.5);
+        owner.setOnGround(true);
+        var dog = CompanionTravelTests.dog(h, owner);
+        var hand = InteractionHand.MAIN_HAND;
+        var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        toy.set(DataComponents.CUSTOM_NAME, Component.literal("Pocket squeaker"));
+        var yard = owner.getBoundingBox().inflate(10);
+        var thrown = new ItemEntity[1];
+        var napping = settleAtPetBed(h, owner, dog, false)
+                .thenExecute(() -> {
+                    owner.setItemInHand(hand, toy.copy());
+                    owner.setXRot(45);
+                });
+        ToyThrowTests.charge(napping, h, owner, hand, toy, 4)
+                .thenExecute(() -> h.assertTrue(dog.isFrenchieSleeping() && !dog.toyPlay().hasJob(),
+                        "The dog woke to fetch before the toy landed"))
+                .thenWaitUntil(() -> {
+                    thrown[0] = ToyThrowTests.landedToy(h, yard, toy);
+                    h.assertTrue(owner.getInventory().isEmpty() && dog.getOffhandItem().isEmpty()
+                                    && dog.toyPlay().hasJob(),
+                            "The toy landing should wake the dog and start its fetch");
+                })
+                .thenWaitUntil(() -> h.assertTrue(!dog.isFrenchieSleeping() && ItemStack.matches(dog.getOffhandItem(), toy),
+                        "The dog did not wake and collect the named toy; " + CompanionPlayTests.playState(h, dog)))
+                .thenExecute(() -> h.assertTrue(owner.getInventory().isEmpty() && thrown[0].isRemoved(),
+                        "The owner or ground retained a copy after the dog collected the toy"))
+                .thenWaitUntil(() -> h.assertTrue(dog.distanceToSqr(owner) <= 1.8 * 1.8,
+                        "The dog did not return within handoff distance; " + CompanionPlayTests.playState(h, dog)))
+                .thenExecute(() -> {
+                    owner.interactOn(dog, hand, Vec3.ZERO);
+                    h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy)
+                                    && owner.getInventory().countItem(toy.getItem()) == 1
+                                    && dog.getOffhandItem().isEmpty()
+                                    && h.getLevel().getEntitiesOfClass(ItemEntity.class, yard,
+                                            item -> item.getItem().is(toy.getItem())).isEmpty(),
+                            "The handoff should leave exactly one named toy with its owner");
+                    CompanionTravelTests.disconnect(owner);
+                })
+                .thenSucceed();
+    }
+
+    private static GameTestSequence settleAtPetBed(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog, boolean overnight) {
+        var pos = new BlockPos(6, 1, 5);
+        h.setBlock(pos, FrenchieRegistry.DOG_BED.get());
+        return h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(dog.isPlayerSleepTime() == overnight,
+                        "The test clock did not reach the selected sleep window"))
+                .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "The new dog did not land in the yard"))
+                .thenExecute(() -> h.assertTrue(dog.assignPetBed(owner, h.absolutePos(pos)), "Could not assign the dog's bed"))
+                .thenWaitUntil(() -> h.assertTrue(dog.isFrenchieSleeping() && dog.isRestingByPetBed(),
+                        "Dog did not settle at its assigned bed; " + CompanionPlayTests.playState(h, dog)));
+    }
+
     static void villageHomeAdoption(GameTestHelper h) {
         var dog = h.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 2, 1, 2);
         var bed = h.absolutePos(new BlockPos(2, 1, 2));
@@ -81,6 +251,10 @@ final class FurnitureGameTests {
         dog.tame(owner);
         h.assertTrue(dog.petBed() == null && !dog.hasHome(), "Adoption retained the unowned village home");
         h.succeed();
+    }
+
+    static void feedingStationMoment(GameTestHelper h) {
+        bowlMoment(h, FrenchieRegistry.FEEDING_STATION.get());
     }
 
     static void foodBowlMoment(GameTestHelper h) {
@@ -106,6 +280,10 @@ final class FurnitureGameTests {
     static void basketMoment(GameTestHelper h) {
         var owner = GameTestPlayers.connect(h);
         var dog = furnitureDog(h, owner, FrenchieRegistry.TOY_BASKET.get());
+        owner.setGameMode(GameType.SURVIVAL);
+        var pos = h.absolutePos(new BlockPos(4, 1, 4));
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()));
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
         owner.getInventory().add(new ItemStack(Items.BONE));
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BASKET_CARRY,
                         "Frenchie did not carry the basket toy"))
@@ -122,6 +300,79 @@ final class FurnitureGameTests {
                 .thenSucceed();
     }
 
+    static void basketCustody(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 5.5);
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.getInventory().clearContent();
+        var hand = InteractionHand.MAIN_HAND;
+        var relative = new BlockPos(4, 1, 4);
+        var pos = h.absolutePos(relative);
+        h.setBlock(relative, FrenchieRegistry.TOY_BASKET.get());
+        var basket = (ToyBasketBlockEntity) h.getLevel().getBlockEntity(pos);
+        var ball = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        var bubbles = new ItemStack(FrenchieRegistry.BUBBLE_TOY.get());
+        ball.set(DataComponents.CUSTOM_NAME, Component.literal("Pip's ball"));
+        bubbles.set(DataComponents.CUSTOM_NAME, Component.literal("Bubble bottle"));
+        h.assertTrue(!basket.hasToy(0) && !basket.hasToy(1), "A new basket invented a toy");
+        owner.setItemInHand(hand, ball.copy());
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BUBBLES);
+        h.assertTrue(ItemStack.matches(owner.getMainHandItem(), ball) && !basket.hasToy(1), "Wrong slot accepted the ball");
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
+        h.assertTrue(owner.getMainHandItem().isEmpty() && ItemStack.matches(ball, basket.getToy(0)),
+                "Putting the ball away changed its name or count");
+        owner.setItemInHand(hand, bubbles.copy());
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BUBBLES);
+        h.assertTrue(owner.getMainHandItem().isEmpty() && ItemStack.matches(bubbles, basket.getToy(1))
+                        && basket.getBlockState().getValue(ToyBasketBlock.HAS_BALL)
+                        && basket.getBlockState().getValue(ToyBasketBlock.HAS_BUBBLES), "Stocked basket render state did not match its slots");
+        var registries = h.getLevel().registryAccess();
+        var restored = (ToyBasketBlockEntity) net.minecraft.world.level.block.entity.BlockEntity.loadStatic(
+                pos, basket.getBlockState(), basket.saveWithFullMetadata(registries), registries);
+        h.assertTrue(restored != null && ItemStack.matches(ball, restored.getToy(0))
+                        && ItemStack.matches(bubbles, restored.getToy(1)), "Saving and reloading changed the basket's two named toys");
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
+        h.assertTrue(ItemStack.matches(owner.getMainHandItem(), ball) && !basket.hasToy(0)
+                        && ItemStack.matches(bubbles, basket.getToy(1)), "Taking the ball also disturbed the bottle");
+        useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
+        h.getLevel().destroyBlock(pos, true);
+        var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1));
+        h.assertTrue(drops.stream().filter(e -> ItemStack.matches(e.getItem(), ball)).count() == 1
+                        && drops.stream().filter(e -> ItemStack.matches(e.getItem(), bubbles)).count() == 1
+                        && owner.getMainHandItem().isEmpty(), "Breaking the basket lost or duplicated a stored toy");
+        CompanionTravelTests.disconnect(owner);
+        h.succeed();
+    }
+
+    static void basketBedPlay(GameTestHelper h) {
+        var owner = GameTestPlayers.connect(h);
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.getInventory().clearContent();
+        var dog = furnitureDog(h, owner, FrenchieRegistry.TOY_BASKET.get());
+        var bed = new BlockPos(6, 1, 4);
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        var pos = h.absolutePos(new BlockPos(4, 1, 4));
+        var toy = new ItemStack(FrenchieRegistry.BUBBLE_TOY.get());
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
+                .thenExecute(() -> {
+                    h.assertTrue(dog.stayAtPetBed(owner, h.absolutePos(bed)), "Fixture dog could not stay near its bed");
+                    owner.setItemInHand(InteractionHand.MAIN_HAND, toy.copy());
+                    useBasket(h, owner, pos, ToyBasketBlockEntity.BUBBLES);
+                }).thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BUBBLE_NOSE, "Dog did not play with its only toy"))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.NONE, "Basket play failed to finish"))
+                .thenExecute(() -> {
+                    var basket = (ToyBasketBlockEntity) h.getLevel().getBlockEntity(pos);
+                    h.assertTrue(dog.isStayingAtPetBed() && dog.isWithinHome(dog.blockPosition())
+                            && ItemStack.matches(toy, basket.getToy(1)), "Basket play changed the stay order or consumed its toy");
+                    CompanionTravelTests.disconnect(owner);
+                }).thenSucceed();
+    }
+
+    private static void useBasket(GameTestHelper h, ServerPlayer owner, BlockPos pos, int slot) {
+        var hit = new BlockHitResult(Vec3.atLowerCornerOf(pos).add(slot == ToyBasketBlockEntity.BALL ? 0.25 : 0.75, 0.4, 0.5),
+                Direction.UP, pos, false);
+        owner.gameMode.useItemOn(owner, h.getLevel(), owner.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+    }
+
     private static FrenchieEntity furnitureDog(GameTestHelper h, ServerPlayer owner, Block furniture) {
         for (int x = 3; x <= 7; x++) {
             for (int z = 3; z <= 7; z++) {
@@ -136,26 +387,25 @@ final class FurnitureGameTests {
         return dog;
     }
 
-    static void tetherOwnerRelease(GameTestHelper h) {
-        var owner = GameTestPlayers.connect(h);
-        owner.snapTo(Vec3.atCenterOf(h.absolutePos(new BlockPos(2, 1, 5))), 0, 0);
+    static void leadOnFence(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 2.5, 5.5);
         var dog = dog(h, owner);
-        var post = h.absolutePos(new BlockPos(3, 1, 3));
-        h.getLevel().setBlock(post, FrenchieRegistry.TETHER_POST.get().defaultBlockState(), Block.UPDATE_CLIENTS);
-        dog.setLeashedTo(owner, true);
-        var hit = new BlockHitResult(Vec3.atCenterOf(post), Direction.UP, post, false);
-        owner.gameMode.useItemOn(owner, h.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND, hit);
-        h.assertTrue(dog.getLeashHolder() instanceof LeashFenceKnotEntity, "Lead interaction did not transfer dog to tether post");
-        h.assertTrue(!dog.canRespondToOwner(), "Tethered dog remained command-responsive");
-        h.startSequence().thenExecuteAfter(55, () -> {
-            h.assertTrue(dog.isTetheredToPost() && dog.getHomePosition().equals(post) && dog.distanceToSqr(Vec3.atCenterOf(post)) < 36,
-                    "Tethered dog left its post or lost the vanilla leash radius");
-            dog.sitDown();
-            h.assertTrue(dog.isOrderedToSit() && dog.isTetheredToPost(), "Sit order released the tether");
-            dog.cancelForWhistle();
-            h.assertTrue(dog.getLeashHolder() == null && !dog.isOrderedToSit() && dog.respondingToWhistle(),
-                    "Whistle did not release the tether and interrupt the sit order");
-        }).thenSucceed();
+        var fence = new BlockPos(3, 1, 3);
+        h.setBlock(fence, Blocks.OAK_FENCE);
+        var hand = InteractionHand.MAIN_HAND;
+        owner.setItemInHand(hand, new ItemStack(Items.LEAD));
+        GameTestPlayers.interact(owner, dog, hand);
+        h.assertTrue(dog.getLeashHolder() == owner, "Using a vanilla lead did not leash the Frenchie");
+        var pos = h.absolutePos(fence);
+        var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        owner.gameMode.useItemOn(owner, h.getLevel(), owner.getMainHandItem(), hand, hit);
+        h.assertTrue(dog.getLeashHolder() instanceof LeashFenceKnotEntity, "Fence did not take the lead");
+        h.assertTrue(dog.petBed() == null && !dog.isStayingAtPetBed(), "An ordinary fence created a bed order");
+        h.setBlock(fence, Blocks.AIR);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.getLeashHolder() == null,
+                        "Removing the vanilla fence failed to release the Frenchie"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner))
+                .thenSucceed();
     }
 
     static void jumpCourse(GameTestHelper h) {

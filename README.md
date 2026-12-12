@@ -19,31 +19,33 @@
 
 ## Install Frenchies
 
-**Standalone Fabric and NeoForge mod for Minecraft Java 26.1, 26.1.1, 26.1.2, and 26.3.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.19.5 or later and Fabric API for your Minecraft version.
+**Standalone Fabric and NeoForge mod for Minecraft Java 1.21.1, 26.1, 26.1.1, 26.1.2, 26.3, and 26.4.** Install the same Frenchies jar on the client and server. For either 26.1 hotfix, choose the 26.1 jar for your loader. Fabric requires Loader 0.20.1 or later on 26.4 and Loader 0.19.5 or later on earlier targets. Install Fabric API for your Minecraft version.
 
-| Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested with Loader 0.19.5 |
+| Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested |
 | --- | --- | --- | --- |
+| 1.21.1 | 1.21.1 | 21.1.243 | 0.116.12+1.21.1 |
 | 26.1 | 26.1 | 26.1.0.19-beta | 0.145.1+26.1 |
 | 26.1.1 | 26.1 | 26.1.1.15-beta | 0.145.4+26.1.1 |
 | 26.1.2 | 26.1 | 26.1.2.129 | 0.148.0+26.1.2 |
 | 26.3 | 26.3 | 26.3.0.101 | 0.165.2+26.3 |
+| 26.4 | 26.4 | 26.4.0.16-beta | 0.169.3+26.4 |
 
 ## Meet your Frenchie
 
-Frenchies come in fawn and brindle. To meet one in Creative, use the Frenchie Spawn Egg. Offer a bone to tame it, then right-click with an empty hand to switch between sitting and following. Feed two adult Frenchies glow berries to breed a pup.
+Frenchies come in fawn and brindle. To meet one in Creative, use the Frenchie Spawn Egg. Offer a bone to tame it, then right-click with an empty hand to switch between sitting and following. Feed two standing adult Frenchies vanilla wolf food, such as raw beef or cooked chicken, to breed a pup.
 
 Use `/summon frenchies:frenchie` or `/give @s frenchies:frenchie_spawn_egg` to meet one by command. Worlds saved with the earlier `florafauna` IDs need a separate migration to retain their existing dogs, equipment and courier data.
 
 Tamed Frenchies stay healthy through ordinary hazards and never need healing. They react to danger, try to get clear, and can return to you for safety. A following dog catches up after ordinary separation. A dog you ask to sit waits there until called or until it needs rescuing.
 
-Taming your first dog gives you a **Frenchie Whistle**. Right-click to call your selected Frenchie, or crouch and right-click to dismiss it until next time. Type `/frenchie select` and click a name to choose among your dogs, even while they are away. Use `/frenchie whistle` for a free replacement. Calls work across dimensions and interrupt jobs. A recalled courier keeps its parcel for you to collect with an empty hand. Move to open, dry ground if your dog can't land. Active dogs rejoin you after respawn. Dismissed dogs wait for your whistle.
+Taming your first dog gives you a **Frenchie Whistle**. Right-click to call your selected Frenchie, or crouch and right-click to dismiss it until next time. Type `/frenchie select` and click a name to choose among your dogs, even while they are away. The whistle shows the selected dog’s name and updates when you rename it with a name tag. Use `/frenchie whistle` for a free replacement. A nearby Frenchie runs to a spot about three blocks in front of you and turns to face you. Leave the space ahead clear to try it. Calls also work across dimensions and interrupt jobs. A recalled courier keeps its parcel for you to collect with an empty hand. Move to open, dry ground if your dog can't land. Active dogs rejoin you after respawn. Dismissed dogs wait for your whistle.
 
-- **Play fetch.** Craft a squeaky toy with orange wool and a slimeball. Hold it in either hand near your Frenchie. With room to play, your dog runs around you, bounces up on its hind legs twice, then waits a couple of blocks in front of you, panting with its tongue out. Right-click to squeak and draw a small audience, or crouch and right-click any time to throw. Throw it into a pond and your Frenchie swims out in its life jacket, switching to scuba gear for a deeper dive. It brings the toy back to you on shore or in the water. When your dog brings it back, right-click with an empty hand to take the toy and play again.
-- **Blow bubbles.** Craft a bubble toy with a glass bottle, a slimeball and a stick in any arrangement. Right-click to blow a small fan of bubbles. Up to three nearby Frenchies can join in. A sitting dog watches from its spot, and a lucky hunter might catch one on its nose. You can blow another group after two seconds.
-- **Watch a Frenchie tease a slime.** Give an idle dog and a tiny slime a little room on level ground. The dog cocks its head, barks, bows and hops from side to side, then circles for another invitation. The slime can go about its business the whole time.
+- **Play fetch.** Craft a squeaky toy with orange wool and a slimeball. Hold it in either hand near your Frenchie. With room to play, your dog runs a quick circle, bounces on its hind legs twice, then waits in front of you with its tongue out. Tap right-click for a squeak. Hold right-click for at least four ticks (about 0.2 seconds) and release to throw. The ball arcs farther the longer you hold, up to 20 blocks. The bar below the crosshair turns green at full charge. A Frenchie can reach a visible ball from about two blocks away when it lands beside a slab or under a low opening. A nearby throw can wake your Frenchie from its pet-bed nap. Throw it into a pond and your Frenchie swims out in its life jacket, switching to scuba gear for a deeper dive. When your dog brings the toy back, right-click with an empty hand to take it.
+- **Blow bubbles.** Craft a bubble toy with a glass bottle, a slimeball and a stick in any arrangement. Right-click to blow a close group of bubbles that bob and drift. Up to three Frenchies within 32 blocks can spot them and join in. A sitting dog watches from its spot, and a lucky hunter might catch one on its nose. You can blow another group after two seconds.
+- **Watch a Frenchie tease a slime.** Give an idle dog and a tiny slime a little room on level ground. The dog cocks its head, barks, bows and hops from side to side, then circles for another invitation. Squeak or throw the ball, or blow bubbles, to draw your Frenchie away from the slime.
 - **Share a little celebration.** A completed fetch or delivery, a reunion, or reaching a destination can earn a brief bow. The dog is still free to follow you.
-- **Ask for a trick.** Crouch and use a bone on your Frenchie to see its ambitious attempt at a backflip. Give it room for the victory lap.
-- **Offer belly rubs.** Crouch beside an idle Frenchie with empty hands for a moment, then use an empty hand to rub its belly. Walk away or give a command when playtime is over.
+- **Open your dog's menu.** With your main hand empty, crouch and right-click your Frenchie. Your offhand can hold a torch, shield, or tool. To use an item's shortcut while crouching, hold it in your main hand. Choose **Follow**, **Sit**, or **Dismiss to bed**. Assign a dog bed by using the selected dog's whistle on it while your dog is nearby. Dismiss returns your dog to that bed in the same dimension. There it can wander and nap within eight blocks. Blow the whistle to call it back. Clicking your Frenchie with an unrelated item, such as cobblestone, leaves its order alone. The menu shows the current coat and lets you switch between Fawn and Brindle. You can also manage equipped packs and the dog's current job here.
+- **Let your Frenchie ask for affection.** Pause near your idle dog and look at it. When it leans toward you or rolls onto its back, right-click with your main hand empty to pet it or rub its belly. If you pass on a belly rub, it rolls upright on its own. After a good play session it can celebrate with a backflip attempt and a little victory lap on clear ground.
 - **Watch the drying routine.** After a real swim, a Frenchie shakes off and may roll on nearby grass or moss before dragging its belly forward.
 - **Play in snow.** On safe, shallow snow, a Frenchie may briefly dive and plow. A nearby snowball landing can also catch its attention.
 - **Bring a digging assistant.** Dig nearby dirt or sand with a shovel and an available Frenchie may dig beside you, then proudly carry its reusable toy stick. Its digging leaves the ground untouched.
@@ -64,22 +66,29 @@ In falling snow, a dusting spreads across your Frenchie's head and back over abo
 - **Bring home a stick.** After you chop a log, your dog may pick up one freshly dropped stick once nearby players step away. It brings the stick to your inventory and leaves saplings for replanting. If your inventory is full, take the stick from its mouth with an empty hand.
 - **Take a breather.** Watch a standing Frenchie closely and you can see its ribs rise and an ear twitch. Stay still for a while and your dog may sit beside you, then stretch out. It favors a sheltered spot. Start walking and it gets up on its own.
 - **Explore a ravine.** If a fall costs you at least two hearts, a Frenchie within 24 blocks may come check on you. If it can't find safe footing down, it looks toward you from where it stands. At an exposed lava edge, it looks for room to back away and can wait back while you mine.
+- **Warp with Waystones.** Waystones' `transportPets` setting defaults to `disabled`. Set it to `same_dimension` for pet travel within a dimension or `enabled` to allow travel between dimensions. Nearby following Frenchies can warp with you. Seated Frenchies, Frenchies on a job, and Frenchies riding separately stay behind. Leads use Waystones' `transportLeashed` setting.
 
 ## Adventure outfits
 
 Frenchies automatically dress for the trip. The captain wears a cap and life jacket at the bow. When you dive with enough water overhead, a following Frenchie can enter from a nearby bank and swim to you in a clear rectangular helmet, four flippers, and a small air tank. It returns to surface swimming when you come up.
 
-In dark caves a Frenchie puts on a hard hat, keeps close, and sometimes looks at ore or watches you use a pickaxe. For the lamp to illuminate nearby terrain, install the matching [LambDynamicLights](https://modrinth.com/mod/lambdynamiclights) client mod on Fabric or NeoForge. The server needs only Frenchies. The lamp provides constant level-11 point light and makes no changes to world blocks.
+In an Overworld cave, stay within 18 blocks of your Frenchie. The hard hat comes on after about two seconds when block light at its eyes is 7 or lower, skylight is 4 or lower, and the surface overhead is at least four blocks above its eyes. The hat stays on through block light 10. The dog keeps close and sometimes looks at ore or watches you use a pickaxe. For the lamp to illuminate nearby terrain, install the matching [LambDynamicLights](https://modrinth.com/mod/lambdynamiclights) client mod on Fabric or NeoForge. The server needs only Frenchies. The lamp provides constant level-11 point light and makes no changes to world blocks.
 
 A snowy biome brings out boots and a scarf wrapped around the shoulders. Exposed snowfall gradually collects on the coat and melts under cover or in warmer surroundings. Frenchies sometimes shake off snow or rain, and a nearby thunderclap can send them back to their owner with a soft whimper. A dog asked to stay keeps its place.
 
-In the Nether, the backpack fan speeds up near lava and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit during Elytra or Happy Ghast flight and keeps its goggles on for a moment after landing.
+In the Nether, Frenchies pant silently, even in a front pack. The tongue moves while the muzzle stays still. The backpack fan speeds up near lava, and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit while gliding with elytra or riding a Happy Ghast on 26.x and keeps its goggles on for a moment after landing.
+
+With Create Adapted 1.31 on NeoForge, attach a lead to your Frenchie and right-click a Create seat beside the train controls while the dog is leashed. Open the Track Station, enter assembly mode if needed and click **Assemble Train**. Right-click the seated Frenchie with a filled Create Schedule to send the train on its route. The dog wears a conductor cap. Right-click it with an empty hand to retrieve the schedule.
 
 ![A Frenchie in a white spacesuit stands on the End island with obsidian towers and Endermen behind it.](docs/images/frenchie-astronaut.png)
 
 ## Send a special delivery
 
-Use a bundle on your Frenchie, choose an online player or **Your bed**, check the arrival estimate, and select **Send**. A trip of 160 blocks takes about 17 seconds at normal server speed. Couriers can cross dimensions without loading terrain along the route.
+On 1.21.1, craft a bundle in ordinary survival by placing one string directly above one leather. Picking up leather unlocks the recipe.
+
+Use a bundle on your Frenchie, choose a destination, check the arrival estimate, and select **Send**. Choose a player for a hand delivery, their mailbox to leave the whole bundle for later, or **Your bed** for a delivery home. Choose **Send package** in the dog's menu for instructions. If you already hold a bundle in your offhand, the same button opens the destination list directly. A trip of 160 blocks takes about 17 seconds at normal server speed. Couriers can cross dimensions without loading terrain along the route.
+
+Craft a **Mailbox** by stacking an iron nugget, a barrel, and a wooden fence vertically in that order. Place it to register your delivery address. Your most recently placed mailbox receives mail, including while you are offline. It has 27 slots and only you can open it. If a mailbox is full or removed before delivery, the courier brings the bundle back to the sender.
 
 At the recipient's feet, the Frenchie sits with the parcel on display. Right-click with a free inventory slot to accept it. The dog looks up for a moment. A glow berry earns a happy bounce, and it heads home either way. For a bed delivery, the dog waits at your bed until you collect the bundle with an empty hand.
 
@@ -87,7 +96,7 @@ Use `/frenchie recall` anywhere to call back traveling or waiting dogs, includin
 
 ## Carry your copilot
 
-Craft a Frenchie Front Pack with string in the left and right squares of one row and three leather in the row below. Right-click the air with the pack to equip it on your chest. Crouch and right-click your adult Frenchie to pick it up, then crouch and right-click the air to set it down. Carrying pauses its current job.
+Craft a Frenchie Front Pack with string in the left and right squares of one row and three leather in the row below. Right-click the air with the pack to equip it on your chest. Open your adult dog's owner menu and choose the carry action. While carrying your dog, empty your main hand, crouch and right-click the air. Choose **Put down** to set your Frenchie on safe ground, or close the menu to keep carrying it. The pack looks for safe ground if the space ahead is blocked. Pickup and release each have their own sound. You can also call your selected dog out of the pack with the whistle.
 
 On a quiet nighttime walk, your passenger can close its eyes, lower its head, and let out an occasional soft snore. It perks up if you sprint, take flight, or it spots a creeper.
 
@@ -95,7 +104,37 @@ On a quiet nighttime walk, your passenger can close its eyes, lower its head, an
 
 **Give it wings.** Combine a front pack and an elytra anywhere in the crafting grid. Wear the winged pack on your chest to glide with your dog's head peeking out in front. The recipe keeps the dye, remaining wing durability, and enchantments from both items, taking the higher level for matching enchantments. You can still dye the pouch and repair the wings with a phantom membrane at an anvil.
 
-**Wear it with armor.** A regular pack also fits the **Cape** slot in Trinkets Updated. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby. For NeoForge 26.1.0.19-beta, use Trinkets Updated 4.0.0-alpha.9+26.1.
+**Wear it with armor.** On Fabric 1.21.1 a regular pack fits the **Cape** slot in Trinkets. On 26.x it fits the same slot in Trinkets Updated. On NeoForge through Minecraft 26.3 it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby. For NeoForge 26.1.0.19-beta, use Trinkets Updated 4.0.0-alpha.9+26.1.
+
+## Let your Frenchie wear a backpack
+
+With [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) and [Sophisticated Core](https://modrinth.com/mod/sophisticated-core) installed on NeoForge, use a backpack on your tamed Frenchie. It wears a miniature of that exact tier and color. The contents and installed upgrades travel with the backpack.
+
+- Crouch and right-click your dog with your main hand empty. Choose **Open Backpack** to access the Sophisticated Backpacks screen, even while wearing your own front pack.
+- Choose **Remove Backpack** in the same menu to return the equipped pack and its contents to your inventory.
+- You can use the pack's inventory, settings and upgrade tabs. Upgrades that run automatically when a player wears or carries a backpack resume when that player takes it back.
+
+The integration was built against Sophisticated Backpacks 3.26.23 and Sophisticated Core 1.5.44 for Minecraft 26.1.2 and 26.3.
+
+![A Frenchie wearing a dyed gold backpack](docs/images/frenchie-sophisticated-backpack.png)
+
+## Give your workshop a helper
+
+With Create: Adapted installed, select your Frenchie with its whistle and use the whistle on a crafted exercise wheel. The dog runs a small native Create power source and takes regular breaks. Use the wheel again or recall your dog to stop.
+
+For local deliveries, crouch-right-click your dog with Create’s wrench. Stand up, then use the wrench on the pickup block, the receiving face of the destination inventory, and finally the dog to confirm. Drop a stack on the pickup block. Your Frenchie wears brass goggles and carries the stack to storage. Crouch-use the wrench on the dog to pause or resume. The whistle pauses work and recalls the dog.
+
+![A Frenchie running its wooden exercise wheel](docs/images/frenchie-exercise-wheel.png)
+
+[Wheel gameplay loop](docs/media/frenchie-exercise-wheel.gif) · [Logistics gameplay loop](docs/media/frenchie-create-logistics.gif)
+
+## Cook a reward
+
+With Farmer's Delight installed, bake bone-shaped Homemade Dog Biscuits from wheat, egg and carrot, prepare Chicken Training Treats from cooked chicken cuts and carrot, or cook Hearty Dog Stew from cooked beef, carrot and potato in a heated Cooking Pot. Serve the stew into a bowl.
+
+Use a treat on your own tamed Frenchie for a happy reaction, even at full health. Stew returns its bowl. These are rewards, with no new hunger or training system.
+
+See the [optional integration matrix, controls and verification record](docs/optional-integrations.md) for exact providers and tested behavior, and [workshop logistics](docs/create-logistics.md) for the experimental Create wrench workflow.
 
 ## A place for your Frenchie
 
@@ -103,10 +142,10 @@ Look for a small kennel off a village road in plains, taiga, savanna, snowy, and
 
 Getting a Frenchie Whistle unlocks the furniture and agility recipes in your recipe book.
 
-- **Dog bed.** Use a Frenchie Whistle on a dog bed while your selected Frenchie is within 12 blocks. Use it on the same bed again to clear the assignment. Your dog can nap there while you're nearby and still joins you for your usual bedtime.
-- **Bowls and toy baskets.** A Frenchie may stop for a sip or a bite, or carry a toy from the basket over to you. The blocks stay stocked after each visit.
+- **Dog bed.** Use a Frenchie Whistle on a dog bed while your selected Frenchie is within 12 blocks. Use it on the same bed again to clear the assignment. Your dog can nap there while you're nearby. To leave your Frenchie at home, crouch and use the whistle on the bed. Your dog can wander within eight blocks and sleep there while you're away. Blow the whistle in the air to call it back and keep the bed assigned.
+- **Feeding station and toy basket.** Place the feeding station to set out food and water together. Right-click the basket with a squeaky ball or bubble toy to put it away. With an empty hand, aim at the toy you see and right-click to take it out. Leave a stocked basket near the assigned bed and choose **Dismiss to bed**. Your Frenchie can pick a toy on its own between naps. To play together, take out the ball and throw it, or use the bubble toy to blow bubbles.
 - **Agility.** Use an Agility Baton on a hurdle, hoop, weave poles, ramp, or tunnel to add it to the course. Crouch and use the baton on an obstacle to start a new course there. Space the obstacles up to 12 blocks apart, with level ground and clear approaches on both sides. The course runs in the direction you faced when placing each obstacle. Use the baton on your standing Frenchie near the first obstacle and run alongside. Use it on your dog again to stop.
-- **Tether post.** Lead your Frenchie to the post and use the post to tie the lead. Your dog can move around the post and still takes sit orders. Use the knot to take the lead back, or call your Frenchie with its whistle to release it.
+- **Leads.** Right-click your Frenchie with a lead, then use a fence to tie it there.
 
 ## Companion settings
 
@@ -129,7 +168,12 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 | `villageDoghouses` | Add Frenchie doghouses to newly generated villages |
 | `toyBasketInteractions` | Occasional play with toy baskets |
 | `agilityEquipment` | Record and run agility courses |
-| `tetherPost` | Tethering at the craftable post |
+
+## Manual playtest
+
+Open **Frenchie Field Day - Open Yard** in the Minecraft 26.1.2 NeoForge profile. Adopt Biscuit at the northwest kennel, run the five-obstacle course, or throw a ball down the marked fetch lane and into the pond. The southwest Create Yard has a train to drive between Kennel Depot and Pond Halt, a copper delivery station, and an exercise wheel. HOME buttons in the Nether and End bring you back to spawn. The original **Frenchie Field Day** is a separate save.
+
+[Create Yard quick start and manual checklist](docs/manual-playtest.md#create-yard-quick-start) · [Rebuild the fixture](scripts/field_day/README.md)
 
 ## Development
 
@@ -165,15 +209,15 @@ Open and save the editable `.bbmodel` files directly in the Frenchies checkout. 
 | `client` | The Frenchie model, animations, and render layers |
 | `frontpack` | Equipment, crafting, attachments, and accessory integration. Its `client` package owns rendering, HUD, and client input. |
 
-Use Java 25 and this checkout's Gradle wrapper. The four Gradle projects use the form `:<minecraft-version>-<loader>`. For example, run `./gradlew :26.1-fabric:build :26.1-fabric:runGameTestServer` to build and test Fabric, or `./gradlew :26.3-neoforge:runClient` for a NeoForge development client. Run all four targets before a release. The spawn egg models and other runtime resources are checked in. Jars are under `versions/<minecraft-version>-<loader>/build/libs/`.
+Run this checkout's Gradle wrapper with Java 25. Minecraft 1.21.1 uses a Java 21 toolchain. The Gradle projects use the form `:<minecraft-version>-<loader>` for 1.21.1, 26.1, 26.1.2, 26.3 and 26.4. For example, run `./gradlew :26.1.2-fabric:build :26.1.2-fabric:runGameTestServer` to build and test Fabric against the 26.1.2 dependencies, or `./gradlew :26.3-neoforge:runClient` for a NeoForge development client. Run all ten targets before a release. The spawn egg models and other runtime resources are checked in. Jars are under `versions/<minecraft-version>-<loader>/build/libs/`.
 
-For the NeoForge scripted clients on Windows with PowerShell 7, run `./scripts/test_dev_world.ps1 -Target 26.1 -All -SourceWorld <closed-save-directory>` to check sleep, front-pack persistence, status icons and delivery with a real client. Use `-Target 26.3` for that version. Run `./scripts/test_delivery_multiplayer.ps1 -Target 26.1` to verify courier handoff between two real clients and a dedicated server, or `./scripts/test_playful_interactions.ps1 -Target 26.1` to inspect playful poses. These scripts accept either target and keep disposable worlds, logs and captures under `versions/<target>-neoforge/.tmp/`. Their default target is 26.1.
+For the NeoForge scripted clients on Windows with PowerShell 7, run `./scripts/test_dev_world.ps1 -Target 26.1 -All -SourceWorld <closed-save-directory>` to check sleep, front-pack persistence, status icons and delivery with a real client. Use a save from the matching game version. Run `./scripts/test_delivery_multiplayer.ps1 -Target 26.1` to verify courier handoff between two real clients and a dedicated server, or `./scripts/test_playful_interactions.ps1 -Target 26.1` to inspect playful poses. All three scripts accept 1.21.1, 26.1, 26.1.2, 26.3 and 26.4. They default to 26.1 and keep disposable worlds, logs and captures under `versions/<target>-neoforge/.tmp/`.
 
-To play with FloraFauna, Hammer and Frenchies together, run `./gradlew -PdevMods=all :26.1-neoforge:runClient` or `:26.3-neoforge:runClient` from a matching FloraFauna checkout. [FloraFauna development setup](https://github.com/jeremyepling/florafauna#play-with-the-hammer-and-frenchies)
+To play with FloraFauna, Hammer and Frenchies together, run `./gradlew -PdevMods=all :26.1-neoforge:runClient`, `:1.21.1-neoforge:runClient`, or `:26.3-neoforge:runClient` from a matching FloraFauna checkout. [FloraFauna development setup](https://github.com/jeremyepling/florafauna#play-with-the-hammer-and-frenchies)
 
 For companion reactions, run the NeoForge GameTests with `-PgameTestFilter=frenchies:companion_reaction_*`. The scripted client accepts `-Scenario weather` to capture the same dog as its snow coat builds, shakes off, and begins to build again.
 
-Use `-PgameTestFilter=frenchies:adventure_*` for outfit and traversal GameTests. The scripted client accepts `-Scenario adventure` for outfits and cave light, `-Scenario adventureend` for the spacesuit and dragon flyover, and `-Scenario adventureflight` for a packed Frenchie on a Happy Ghast.
+Use `-PgameTestFilter=frenchies:adventure_*` for outfit and traversal GameTests. The scripted client accepts `-Scenario adventure` for outfits and cave light, `-Scenario adventureend` for the spacesuit and dragon flyover, and `-Scenario adventureflight` for a packed Frenchie on a Happy Ghast in 26.x.
 
 Use `-Scenario rest` to see the standing idle and both sleep poses beside a bed, then watch the packed dog doze, snore, and wake for a creeper or daylight. The shared GameTest `frenchies:frenchie_sleep_pose_save` covers saved poses and older worlds.
 

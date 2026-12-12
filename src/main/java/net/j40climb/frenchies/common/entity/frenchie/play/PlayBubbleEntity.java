@@ -13,7 +13,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+//? if >=26.1 {
 import net.minecraft.world.entity.InterpolationHandler;
+//?}
 //? if >=26.3 {
 /*import net.minecraft.world.entity.LinearInterpolationHandler;
 *///?}
@@ -26,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 public final class PlayBubbleEntity extends Entity {
     private static final EntityDataAccessor<Integer> NOSE_DOG =
             SynchedEntityData.defineId(PlayBubbleEntity.class, EntityDataSerializers.INT);
-    //? if <26.3 {
+    //? if >=26.1 && <26.3 {
     private final InterpolationHandler interpolation = new InterpolationHandler(this, 2);
     //?}
     private final long expiresAt;
@@ -35,7 +37,7 @@ public final class PlayBubbleEntity extends Entity {
 
     public PlayBubbleEntity(EntityType<? extends PlayBubbleEntity> type, Level level) {
         super(type, level);
-        expiresAt = level.getGameTime() + 78 + getRandom().nextInt(23);
+        expiresAt = level.getGameTime() + 100 + getRandom().nextInt(21);
     }
 
     @Override
@@ -59,6 +61,16 @@ public final class PlayBubbleEntity extends Entity {
         if (noseDogId() != -1) pop(false);
     }
 
+    public static boolean basketBubble(FrenchieEntity dog) {
+        var level = dog.level();
+        if (!(level instanceof ServerLevel)
+                || level.getEntitiesOfClass(PlayBubbleEntity.class, dog.getBoundingBox().inflate(16)).size() >= 6) return false;
+        var bubble = new PlayBubbleEntity(net.j40climb.frenchies.setup.FrenchieRegistry.PLAY_BUBBLE.get(), level);
+        bubble.claim(dog);
+        bubble.settleOn(dog);
+        return level.noBlockCollision(bubble, bubble.getBoundingBox()) && level.addFreshEntity(bubble);
+    }
+
     void settleOn(FrenchieEntity dog) {
         landedAt = level().getGameTime();
         entityData.set(NOSE_DOG, dog.getId());
@@ -69,7 +81,7 @@ public final class PlayBubbleEntity extends Entity {
     // Match the scale and limited head yaw of the rendered adult and puppy muzzles.
     static Vec3 nosePosition(FrenchieEntity dog) {
         double scale = dog.isBaby() ? 0.5 : 1.0;
-        float yaw = dog.yBodyRot + Mth.clamp(Mth.wrapDegrees(dog.getYHeadRot() - dog.yBodyRot), -30F, 30F);
+        float yaw = dog.yBodyRot + Math.clamp(Mth.wrapDegrees(dog.getYHeadRot() - dog.yBodyRot), -30F, 30F);
         Vec3 forward = Vec3.directionFromRotation(0, yaw);
         return dog.position().add(forward.scale(0.47 * scale)).add(0, 0.48 * scale, 0);
     }
@@ -77,7 +89,7 @@ public final class PlayBubbleEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        //? if <26.3 {
+        //? if >=26.1 && <26.3 {
         if (level().isClientSide()) {
             interpolation.interpolate();
             return;
@@ -95,14 +107,15 @@ public final class PlayBubbleEntity extends Entity {
             pop(false);
         } else {
             Vec3 velocity = getDeltaMovement();
-            // The initial puff spreads into a fan, slows, then settles towards nose height.
-            double flutter = Math.sin((tickCount + getId() * 3) * 0.14) * 0.005;
-            Vec3 drift = velocity.add(0, flutter, 0);
+            // The puff slows while each bubble bobs and circles gently on its way down.
+            double phase = tickCount * 0.12 + getId() * 0.6;
+            Vec3 drift = velocity.add(Math.cos(phase) * 0.019,
+                    Math.sin(phase * 1.35) * 0.018, Math.sin(phase) * 0.019);
             if (!level().noBlockCollision(this, getBoundingBox().move(drift)) || isInWater()) {
                 pop(false);
             } else {
                 setPos(position().add(drift));
-                setDeltaMovement(velocity.x * 0.974, Math.max(-0.011, velocity.y - 0.00065), velocity.z * 0.974);
+                setDeltaMovement(velocity.x * 0.974, Math.max(-0.008, velocity.y * 0.96 - 0.00065), velocity.z * 0.974);
             }
         }
     }
@@ -115,15 +128,27 @@ public final class PlayBubbleEntity extends Entity {
         discard();
     }
 
-    //? if <26.3 {
+    //? if >=26.1 && <26.3 {
     @Override public InterpolationHandler getInterpolation() { return interpolation; }
-    //?} else {
+    //?} else if >=26.3 {
     /*@Override
     protected InterpolationHandler createInterpolationHandler() {
         return LinearInterpolationHandler.create(this, 2);
     }
     *///?}
+    //? if >=26.1 {
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) { return false; }
+    //?} else {
+    /*@Override public boolean hurt(DamageSource source, float damage) { return false; }
+    *///?}
+    //? if >=26.1 {
     @Override protected void readAdditionalSaveData(ValueInput input) {}
+    //?} else {
+    /*@Override protected void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {}
+    *///?}
+    //? if >=26.1 {
     @Override protected void addAdditionalSaveData(ValueOutput output) {}
+    //?} else {
+    /*@Override protected void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {}
+    *///?}
 }

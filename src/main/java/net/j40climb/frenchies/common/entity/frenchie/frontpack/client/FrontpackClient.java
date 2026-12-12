@@ -2,12 +2,12 @@ package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipment;
-import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+//? if >=26.1 {
 import net.minecraft.client.renderer.RenderPipelines;
+//?}
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
@@ -31,9 +31,8 @@ public final class FrontpackClient {
         gui.blitSprite(RenderPipelines.GUI_TEXTURED, CREEPER_SPRITE, gui.guiWidth() / 2 - 8, gui.guiHeight() - 51, 16, 16);
     }
 
-    public static boolean shouldPutDown(Player player) {
-        if (!player.isShiftKeyDown() || player.getOffhandItem().is(FrontpackEquipment.PACKS)
-                || player.getOffhandItem().is(FrenchieRegistry.FRENCHIE_WHISTLE.get())) return false;
+    public static boolean shouldOpenPackedMenu(Player player) {
+        if (!player.isShiftKeyDown() || !player.getMainHandItem().isEmpty() || player.isSpectator()) return false;
         var pack = FrontpackAttachments.packOrNull(player);
         return pack != null && pack.hasCarriedFrenchie();
     }

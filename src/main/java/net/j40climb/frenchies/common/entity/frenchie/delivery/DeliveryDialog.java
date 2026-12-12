@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.delivery;
 
+import net.j40climb.frenchies.common.block.MailboxDirectory;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -32,6 +33,7 @@ public final class DeliveryDialog {
     private final long expires;
     private final @Nullable GlobalPos offeredBed;
     private final Map<String, Component> destinations = new LinkedHashMap<>();
+    private final Map<String, MailboxDirectory.Address> offeredMailboxes = new HashMap<>();
     private @Nullable String selected;
 
     DeliveryDialog(FrenchieEntity dog, ServerPlayer owner, InteractionHand hand) {
@@ -45,6 +47,11 @@ public final class DeliveryDialog {
         level.getServer().getPlayerList().getPlayers().stream().filter(p -> eligiblePlayer(owner, p))
                 .sorted(Comparator.comparing(p -> p.getName().getString(), String.CASE_INSENSITIVE_ORDER))
                 .forEach(p -> destinations.put(p.getStringUUID(), p.getName()));
+        for (var mailbox : MailboxDirectory.get(level.getServer()).addresses()) {
+            String address = "mailbox " + mailbox.id();
+            offeredMailboxes.put(address, mailbox);
+            destinations.put(address, label("mailbox", mailbox.name()));
+        }
         var choices = destinations.entrySet().stream()
                 .map(entry -> new DeliveryPopupPayload.Choice(entry.getKey(), entry.getValue())).toList();
         FrenchieNetworking.sendPopup(owner, new DeliveryPopupPayload(dog.getUUID(), choices, Optional.empty()));
@@ -55,9 +62,15 @@ public final class DeliveryDialog {
     }
 
     public static @Nullable GlobalPos ownerBed(ServerPlayer owner) {
+        //? if >=26.1 {
         var respawn = owner.getRespawnConfig();
         if (respawn == null || respawn.forced()) return null;
         var address = respawn.respawnData().globalPos();
+        //?} else {
+        /*var pos = owner.getRespawnPosition();
+        if (pos == null || owner.isRespawnForced()) return null;
+        var address = GlobalPos.of(owner.getRespawnDimension(), pos);
+        *///?}
         var level = owner.level().getServer().getLevel(address.dimension());
         if (level == null) return null;
         // Vanilla saves the position for beds and anchors alike. The HOME POI indexes bed heads
@@ -77,6 +90,8 @@ public final class DeliveryDialog {
         for (String action : List.of("choose", "send")) {
             dogId.then(Commands.literal(action)
                     .then(Commands.literal("home").executes(ctx -> reply(ctx, action, "home")))
+                    .then(Commands.literal("mailbox").then(Commands.argument("id", UuidArgument.uuid())
+                            .executes(ctx -> reply(ctx, action, "mailbox " + UuidArgument.getUuid(ctx, "id")))))
                     .then(Commands.argument("player", UuidArgument.uuid()).executes(ctx ->
                             reply(ctx, action, UuidArgument.getUuid(ctx, "player").toString()))));
         }
@@ -107,17 +122,21 @@ public final class DeliveryDialog {
         ServerPlayer recipient = null;
         ServerLevel targetLevel;
         Vec3 target;
-        if (destination.equals("home")) {
-            targetLevel = offeredBed == null ? null : owner.level().getServer().getLevel(offeredBed.dimension());
-            if (targetLevel == null || !offeredBed.equals(ownerBed(owner))) {
+        var mailbox = offeredMailboxes.get(destination);
+        GlobalPos fixedAddress = mailbox == null ? offeredBed : mailbox.location();
+        if (mailbox != null || destination.equals("home")) {
+            targetLevel = fixedAddress == null ? null : owner.level().getServer().getLevel(fixedAddress.dimension());
+            boolean stillOffered = mailbox == null ? Objects.equals(fixedAddress, ownerBed(owner))
+                    : MailboxDirectory.get(owner.level().getServer()).find(mailbox.owner()).filter(mailbox::equals).isPresent();
+            if (targetLevel == null || !stillOffered) {
                 dog.delivery().closeDialog();
-                tell(owner, "home_changed");
+                tell(owner, mailbox == null ? "home_changed" : "mailbox_changed");
                 return true;
             }
             //? if <26.3 {
-            target = offeredBed.pos().getBottomCenter();
+            target = fixedAddress.pos().getBottomCenter();
             //?} else {
-            /*target = Vec3.atBottomCenterOf(offeredBed.pos());
+            /*target = Vec3.atBottomCenterOf(fixedAddress.pos());
             *///?}
         } else {
             recipient = owner.level().getServer().getPlayerList().getPlayer(UUID.fromString(destination));
@@ -136,7 +155,8 @@ public final class DeliveryDialog {
         } else {
             if (!destination.equals(selected)) return false;
             dog.delivery().closeDialog();
-            dog.delivery().start(owner, hand, recipient, recipient == null ? offeredBed : null);
+            if (mailbox != null) dog.delivery().startMailbox(owner, hand, mailbox);
+            else dog.delivery().start(owner, hand, recipient, recipient == null ? offeredBed : null);
             dog.syncCompanionJob();
         }
         return true;

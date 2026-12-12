@@ -7,11 +7,17 @@ import net.j40climb.frenchies.common.entity.frenchie.weather.AmbientSnowGameTest
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
+//? if >=26.1 {
 import net.minecraft.gametest.framework.GameTestInstance;
+//?}
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
+//? if >=26.1 {
 import net.minecraft.gametest.framework.TestData;
+//?}
+//? if >=26.1 {
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+//?}
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -20,15 +26,46 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 
+//? if >=26.1 {
 public record CompanionTests(
         BiFunction<Identifier, TestEnvironmentDefinition<?>, Holder<TestEnvironmentDefinition<?>>> addEnvironment,
         BiConsumer<Identifier, GameTestInstance> addTest) {
+//?} else {
+/*public record CompanionTests(Consumer<net.minecraft.gametest.framework.TestFunction> addTest) {
+    enum Weather { CLEAR, RAIN }
+*///?}
     private static final Identifier EMPTY_STRUCTURE = Identifier.withDefaultNamespace("empty");
 
+    //? if <26.1 {
+    /*public static final class Generator {
+        @net.minecraft.gametest.framework.GameTestGenerator
+        public java.util.Collection<net.minecraft.gametest.framework.TestFunction> functions() {
+            var report = System.getProperty("frenchies.legacyGameTestReport");
+            if (report != null) {
+                try {
+                    net.minecraft.gametest.framework.GlobalTestReporter.replaceWith(
+                            new net.minecraft.gametest.framework.JUnitLikeTestReporter(new java.io.File(report)));
+                } catch (javax.xml.parsers.ParserConfigurationException error) {
+                    throw new IllegalStateException("Could not initialize the GameTest XML reporter", error);
+                }
+            }
+            var functions = new java.util.ArrayList<net.minecraft.gametest.framework.TestFunction>();
+            new CompanionTests(functions::add).register();
+            var selector = System.getProperty("frenchies.gameTestFilter", "frenchies:*");
+            functions.removeIf(test -> !org.apache.commons.io.FilenameUtils.wildcardMatch(test.testName(), selector));
+            return functions;
+        }
+    }
+    *///?}
+
     public void register() {
+        //? if >=26.1 {
         Holder<TestEnvironmentDefinition<?>> defaultEnv = addEnvironment.apply(
                 Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "default"),
                 new TestEnvironmentDefinition.AllOf());
+        //?} else {
+        /*var defaultEnv = Weather.CLEAR;
+        *///?}
         var yard = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "companion_yard");
         registerPlayTest(yard, "village_doghouse_generation", 200, VillageDoghouseGenerationTests::generation);
         registerPlayTest(yard, "companion_reaction_snow", 1400, TestEnvironmentDefinition.Weather.Type.RAIN,
@@ -38,7 +75,8 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_reaction_thunder", 720, CompanionReactionTests::thunder);
         registerPlayTest(yard, "companion_reaction_fall", 250, CompanionReactionTests::fall);
         registerPlayTest(yard, "companion_reaction_ravine", 250, CompanionReactionTests::ravine);
-        registerPlayTest(yard, "companion_reaction_quiet", 1700, CompanionReactionTests::quiet);
+        registerPlayTest(yard, "companion_reaction_quiet", 1700, TestEnvironmentDefinition.Weather.Type.CLEAR,
+                true, CompanionReactionTests::quiet);
         registerPlayTest(yard, "companion_reaction_lava", 180, CompanionReactionTests::lava);
         registerPlayTest(yard, "companion_reaction_herd_cow", 200, h -> CompanionReactionTests.herd(h, false));
         registerPlayTest(yard, "companion_reaction_herd_sheep", 200, h -> CompanionReactionTests.herd(h, true));
@@ -52,6 +90,10 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_whistle_suffocation", 250, h -> CompanionSafetyTests.contact(h, Blocks.STONE));
         registerPlayTest(yard, "companion_whistle_drowning", 350, h -> CompanionSafetyTests.contact(h, Blocks.WATER));
         registerPlayTest(yard, "companion_whistle_freezing", 250, h -> CompanionSafetyTests.contact(h, Blocks.POWDER_SNOW));
+        registerPlayTest(yard, "companion_whistle_front", 75, h -> CompanionWhistleTests.front(h, false));
+        registerPlayTest(yard, "companion_whistle_front_blocked", 85, h -> CompanionWhistleTests.front(h, true));
+        registerPlayTest(yard, "frenchie_wolf_food_breeding", 250, FrenchieGameTests::wolfFoodBreeding);
+        registerPlayTest(yard, "companion_whistle_named_selection", 180, CompanionWhistleTests::namedSelection);
         registerPlayTest(yard, "companion_whistle_selection", 650, CompanionWhistleTests::selection);
         registerPlayTest(yard, "companion_whistle_dimension", 4000, CompanionWhistleTests::dimension);
         registerPlayTest(yard, "companion_whistle_damage", 650, CompanionSafetyTests::damage);
@@ -65,12 +107,18 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_whistle_transit_dismiss", 650, h -> CompanionWhistleTests.courier(h, true, false));
         registerPlayTest(yard, "companion_whistle_boat_call", 650, h -> CompanionWhistleTests.boat(h, false));
         registerPlayTest(yard, "companion_whistle_boat_dismiss", 650, h -> CompanionWhistleTests.boat(h, true));
+        var toyThrowLane = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "toy_throw_lane");
+        registerPlayTest(toyThrowLane, "play_bubble_distant_chase", 145, BubblePlayTests::distantChase);
+        registerPlayTest(yard, "play_bubble_compact_puff", 60, BubblePlayTests::compactPuff);
         registerPlayTest(yard, "play_bubble_toy", 230, BubblePlayTests::toy);
         registerPlayTest(yard, "play_bubble_audience", 230, BubblePlayTests::audience);
         registerPlayTest(yard, "play_bubble_pops", 200, BubblePlayTests::pops);
         registerPlayTest(yard, "play_bubble_delivery", 150, BubblePlayTests::delivery);
         registerPlayTest(yard, "play_bubble_nose", 230, BubblePlayTests::nose);
         registerPlayTest(yard, "play_bubble_unreachable", 230, BubblePlayTests::unreachable);
+        registerPlayTest(yard, "play_priority_squeak", 190, SlimePlayTests::squeakDuringSlimePlay);
+        registerPlayTest(toyThrowLane, "play_priority_throw", 270, SlimePlayTests::throwDuringSlimePlay);
+        registerPlayTest(toyThrowLane, "play_priority_bubbles", 190, SlimePlayTests::bubblesDuringSlimePlay);
         registerPlayTest(yard, "play_slime_sequence", 420, SlimePlayTests::sequence);
         registerPlayTest(yard, "play_slime_damage", 230, SlimePlayTests::damage);
         registerPlayTest(yard, "play_slime_warning", 200, SlimePlayTests::warning);
@@ -88,14 +136,63 @@ public record CompanionTests(
                 AdventureOutfitGameTests::scubaFromShore);
         registerPlayTest(yard, "adventure_thunder", 1200, AdventureOutfitGameTests::thunder);
         registerPlayTest(yard, "adventure_snow", 1150, TestEnvironmentDefinition.Weather.Type.RAIN, true, AdventureOutfitGameTests::snow);
+        registerPlayTest(yard, "owner_menu_coat", 100, TrickBellyTests::menuCoat);
+        registerPlayTest(yard, "owner_menu_orders", 100, TrickBellyTests::menuOrders);
+        registerPlayTest(yard, "owner_menu_dismiss_to_bed", 400, FurnitureGameTests::dismissToBed);
         registerPlayTest(yard, "play_trick_backflop", 200, TrickBellyTests::trick);
-        registerPlayTest(yard, "play_belly_rub", 200, TrickBellyTests::belly);
+        registerPlayTest(yard, "play_belly_rub", 500, h -> TrickBellyTests.belly(h, true));
+        registerPlayTest(yard, "play_belly_offer_ignored", 500, h -> TrickBellyTests.belly(h, false));
+        registerPlayTest(yard, "play_petting", 240, TrickBellyTests::pet);
+        registerPlayTest(yard, "play_affection_orders", 150, TrickBellyTests::orders);
         registerPlayTest(yard, "play_whistle_interruptions", 400, PlayInterruptionGameTests::whistleDuringPlay);
         registerPlayTest(yard, "companion_fetch", 550, CompanionTravelTests::fetch);
+        registerPlayTest(yard, "companion_fetch_partial_block", 220, CompanionTravelTests::fetchPartialBlock);
         registerPlayTest(yard, "companion_fetch_water_surface", 450, h -> CompanionTravelTests.fetchWater(h, false));
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
         registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);
+        registerPlayTest(yard, "companion_fetch_from_pet_bed", 420, FurnitureGameTests::fetchFromPetBed);
+        registerStructureTest(defaultEnv, "companion_fetch_charged_trajectory", toyThrowLane, 220, ToyThrowTests::trajectory);
+        registerStructureTest(defaultEnv, "companion_fetch_charge_wall", yard, 120, h -> ToyThrowTests.impact(h, false));
+        registerStructureTest(defaultEnv, "companion_fetch_charge_entity", yard, 120, h -> ToyThrowTests.impact(h, true));
+        registerStructureTest(defaultEnv, "companion_fetch_charge_cancel", yard, 100, ToyThrowTests::cancel);
         registerStructureTest(defaultEnv, "companion_captain", yard, 550, CompanionTravelTests::captain);
+        //? if neoforge && >=26.1 {
+        if (net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
+            registerStructureTest(defaultEnv, "create_logistics_chest", yard, 500, CreateLogisticsGameTests::chest);
+            registerStructureTest(defaultEnv, "create_logistics_chute_to_depot", yard, 650, CreateLogisticsGameTests::chuteToDepot);
+            registerStructureTest(defaultEnv, "create_logistics_recovery", yard, 650, CreateLogisticsGameTests::recovery);
+            registerStructureTest(defaultEnv, "create_logistics_reserved_and_obstructed", yard, 650,
+                    CreateLogisticsGameTests::reservedAndObstructed);
+            registerStructureTest(defaultEnv, "create_logistics_belt", yard, 500, CreateLogisticsGameTests::belt);
+            registerStructureTest(defaultEnv, "create_logistics_unloaded_destination", yard, 900, CreateLogisticsGameTests::unloadedDestination);
+            if (net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) {
+                registerStructureTest(defaultEnv, "create_logistics_activity_exclusivity", yard, 500, CreateLogisticsGameTests::activityExclusivity);
+            }
+        }
+        //?}
+        registerTest(defaultEnv, "dog_treat_registration", DogTreatGameTests::registration);
+        //? if neoforge && >=26.1 {
+        if (DogTreatGameTests.hasFarmersDelight()
+                && net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
+            registerTest(defaultEnv, "create_delight_recipes", CreateDelightRecipeGameTests::verify);
+        }
+        //?}
+        if (DogTreatGameTests.hasFarmersDelight()) {
+            registerStructureTest(defaultEnv, "dog_treat_feeding", yard, 60, DogTreatGameTests::feeding);
+            registerStructureTest(defaultEnv, "dog_treat_cooking", yard, 650, DogTreatGameTests::cooking);
+        }
+        //? if >=26.1 {
+        if (Boolean.getBoolean("frenchies.gameTestWaystones")) {
+            registerStructureTest(defaultEnv, "companion_waystones", yard, 1500, WaystonesGameTest::travel);
+        }
+        //?}
+        //? if neoforge && >=26.1 {
+        if (net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) {
+            registerStructureTest(defaultEnv, "sophisticated_backpack_custody", yard, 60, SophisticatedBackpackGameTests::custody);
+            registerStructureTest(defaultEnv, "sophisticated_backpack_menu", yard, 60, SophisticatedBackpackGameTests::menu);
+            registerStructureTest(defaultEnv, "sophisticated_backpack_persistence", yard, 60, SophisticatedBackpackGameTests::persistence);
+        }
+        //?}
         registerPlayTest(yard, "companion_audience", 550, CompanionPlayTests::audience);
         registerPlayTest(yard, "frenchie_warning_sight", 160, FrenchieAwarenessGameTests::warningSight);
         registerPlayTest(yard, "frenchie_explorer_maps", 100, ExplorerFrenchieGameTests::maps);
@@ -110,11 +207,19 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_pet_bed_assignment", yard, 100, FurnitureGameTests::bedAssignment);
         registerPlayTest(yard, "frenchie_pet_bed_blocked_recovery", 300,
                 TestEnvironmentDefinition.Weather.Type.CLEAR, false, 14000, FurnitureGameTests::blockedBedRecovery);
+        registerPlayTest(yard, "frenchie_pet_bed_daytime_wake", 280, h -> FurnitureGameTests.petBedWake(h, false));
+        registerPlayTest(yard, "frenchie_pet_bed_dawn_wake", 200, TestEnvironmentDefinition.Weather.Type.CLEAR,
+                false, 18000, h -> FurnitureGameTests.petBedWake(h, true));
         registerStructureTest(defaultEnv, "frenchie_village_home_adoption", yard, 100, FurnitureGameTests::villageHomeAdoption);
         registerPlayTest(yard, "frenchie_furniture_food_bowl", 900, FurnitureGameTests::foodBowlMoment);
         registerPlayTest(yard, "frenchie_furniture_water_bowl", 900, FurnitureGameTests::waterBowlMoment);
+        registerPlayTest(yard, "frenchie_furniture_basket_custody", 100, FurnitureGameTests::basketCustody);
+        registerPlayTest(yard, "frenchie_furniture_basket_bed_play", 1600, FurnitureGameTests::basketBedPlay);
         registerPlayTest(yard, "frenchie_furniture_basket", 900, FurnitureGameTests::basketMoment);
-        registerPlayTest(yard, "frenchie_tether_owner_release", 180, FurnitureGameTests::tetherOwnerRelease);
+        registerPlayTest(yard, "frenchie_home_yard_stay_recall", 650, FurnitureGameTests::stayAtBedAndRecall);
+        registerPlayTest(yard, "frenchie_home_yard_broken_bed", 180, FurnitureGameTests::brokenStayBed);
+        registerPlayTest(yard, "frenchie_home_yard_vanilla_lead", 240, FurnitureGameTests::leadOnFence);
+        registerPlayTest(yard, "frenchie_home_yard_feeding_station", 900, FurnitureGameTests::feedingStationMoment);
         registerPlayTest(yard, "frenchie_agility_course_success", 320, FurnitureGameTests::jumpCourse);
         registerPlayTest(yard, "frenchie_agility_weave_ramp", 320, FurnitureGameTests::weaveAndRampCourse);
         registerPlayTest(yard, "frenchie_agility_tunnel", 200, FurnitureGameTests::tunnelCourse);
@@ -127,6 +232,9 @@ public record CompanionTests(
                 FrenchiePen.STRUCTURE, 3000, FrenchieRecallGameTests::recallParkedDog);
         registerStructureTest(defaultEnv, "frenchie_home_bed_interaction", yard, 100, FrenchieRecallGameTests::sendUsingBed);
         registerStructureTest(defaultEnv, "frenchie_delivery_packed_cancel", yard, 100, FrenchieDeliveryGameTests::packAndCancel);
+        registerStructureTest(defaultEnv, "mailbox_offline_delivery", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "offline"));
+        registerStructureTest(defaultEnv, "mailbox_full_return", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "full"));
+        registerStructureTest(defaultEnv, "mailbox_removed_return", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "removed"));
         registerStructureTest(defaultEnv, "frenchie_delivery_recipient_full",
                 FrenchiePen.STRUCTURE, 900, FrenchieDeliveryGameTests::fullRecipient);
         registerStructureTest(defaultEnv, "frenchie_delivery_recipient_disconnect",
@@ -136,10 +244,12 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_delivery_blocked_departure",
                 FrenchiePen.STRUCTURE, 650, FrenchieDeliveryGameTests::blockedDeparture);
         registerTest(defaultEnv, "frenchie_delivery_legacy_bed_pickup", FrenchieDeliveryGameTests::legacyBedPickup);
-        registerTest(defaultEnv, "frenchie_delivery_respawn_preview", FrenchieBedPreviewGameTest::respawnPreview);
+        registerStructureTest(defaultEnv, "frenchie_delivery_respawn_preview", yard, 100, FrenchieBedPreviewGameTest::respawnPreview);
         registerStructureTest(defaultEnv, "frenchie_delivery_unloaded_bed",
                 FrenchiePen.STRUCTURE, 4000, FrenchieDeliveryGameTests::unloadedHomeBed);
-        registerTest(defaultEnv, "frenchie_frontpack_respawn_release", FrenchieGameTests::frontpackRespawnRelease);
+        registerStructureTest(defaultEnv, "frenchie_frontpack_respawn_release", yard, 100, FrenchieGameTests::frontpackRespawnRelease);
+        registerStructureTest(defaultEnv, "frenchie_frontpack_blocked_release", yard, 100,
+                FrenchieGameTests::frontpackBlockedRelease);
         registerTest(defaultEnv, "frenchie_frontpack_unequip_release", FrenchieDeliveryGameTests::unequipPackedCourier);
         registerTest(defaultEnv, "frenchie_frontpack_appearance", FrenchieGameTests::frontpackAppearance);
         registerTest(defaultEnv, "frenchie_frontpack_right_click_equip", FrontpackEquipGameTest::equipFromHand);
@@ -165,6 +275,7 @@ public record CompanionTests(
     private void registerPlayTest(Identifier yard, String name, int ticks,
                                   TestEnvironmentDefinition.Weather.Type weather, boolean skyAccess, int time,
                                   Consumer<GameTestHelper> test) {
+        //? if >=26.1 {
         var environment = addEnvironment.apply(Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name),
                 new TestEnvironmentDefinition.Weather(weather));
         registerStructureTest(environment, name, yard, ticks, skyAccess, h -> {
@@ -180,6 +291,16 @@ public record CompanionTests(
             });
             test.accept(h);
         });
+        //?} else {
+        /*var testId = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name).toString();
+        addTest.accept(new net.minecraft.gametest.framework.TestFunction(testId, testId, yard.toString(), Rotation.NONE, ticks,
+                20, true, false, 1, 1, skyAccess, helper -> {
+                    var level = helper.getLevel();
+                    level.setWeatherParameters(weather == Weather.CLEAR ? ticks + 1200 : 0, ticks + 1200, weather == Weather.RAIN, false);
+                    helper.setDayTime(time);
+                    test.accept(new LegacyGameTestHelper(helper));
+                }));
+        *///?}
     }
 
     private void registerStructureTest(
@@ -194,6 +315,7 @@ public record CompanionTests(
 
     private void registerStructureTest(Holder<TestEnvironmentDefinition<?>> env, String name, Identifier structure,
                                        int maxTicks, boolean skyAccess, Consumer<GameTestHelper> testFunction) {
+        //? if >=26.1 {
         Identifier testId = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name);
 
         TestData<Holder<TestEnvironmentDefinition<?>>> testData = new TestData<>(
@@ -208,6 +330,11 @@ public record CompanionTests(
         );
 
         addTest.accept(testId, new SimpleGameTestInstance(testData, testFunction));
+        //?} else {
+        /*var id = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name).toString();
+        addTest.accept(new net.minecraft.gametest.framework.TestFunction(id, id, structure.toString(), Rotation.NONE,
+                maxTicks, 20, true, false, 1, 1, skyAccess, helper -> testFunction.accept(new LegacyGameTestHelper(helper))));
+        *///?}
     }
 
     /**
@@ -218,6 +345,7 @@ public record CompanionTests(
             String name,
             Consumer<GameTestHelper> testFunction
     ) {
+        //? if >=26.1 {
         Identifier testId = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, name);
 
         TestData<Holder<TestEnvironmentDefinition<?>>> testData = new TestData<>(
@@ -230,5 +358,8 @@ public record CompanionTests(
 
         // Create a SimpleGameTestInstance wrapper
         addTest.accept(testId, new SimpleGameTestInstance(testData, testFunction));
+        //?} else {
+        /*registerStructureTest(env, name, Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "empty"), 100, false, testFunction);
+        *///?}
     }
 }

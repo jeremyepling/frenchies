@@ -1,5 +1,8 @@
 package net.j40climb.frenchies.common.entity.frenchie.frontpack;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
+
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
@@ -10,75 +13,34 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.ProblemReporter;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.vehicle.DismountHelper;
-import net.minecraft.world.level.storage.TagValueInput;
-import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Event handler for Frenchie frontpack pickup/putdown interactions.
  *
- * Pickup: Shift-right-click on tamed Frenchie (owned by you)
- * Put down: Shift-right-click air, or remove the last equipped front pack.
+ * Pickup: Carry from the owner menu.
+ * Put down: Choose Put down in the packed dog menu, or remove the last equipped front pack.
  */
 public class FrontpackEvents {
 
-    private static boolean isHandlingTool(ItemStack stack) {
-        return stack.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || stack.is(FrenchieRegistry.AGILITY_BATON.get());
+    public static boolean canCarry(ServerPlayer player, FrenchieEntity frenchie) {
+        return frenchie.canOwnerInteract(player) && !frenchie.isBaby() && !frenchie.isPassenger()
+                && !frenchie.isBellyRubPose() && !FrontpackEquipment.wornBy(player).isEmpty()
+                && !FrontpackAttachments.pack(player).hasCarriedFrenchie();
     }
 
-    /**
-     * Handle shift-right-click on Frenchie to pick it up.
-     */
-    public static InteractionResult interact(Player player, Entity target, InteractionHand hand) {
-        if (isHandlingTool(player.getItemInHand(hand))
-                || player.getMainHandItem().isEmpty() && isHandlingTool(player.getOffhandItem())) return InteractionResult.PASS;
-        // Pickup conditions
-        if (!player.isShiftKeyDown()) return InteractionResult.PASS;
-        if (!(target instanceof FrenchieEntity frenchie)) return InteractionResult.PASS;
-        if (!frenchie.isTame()) return InteractionResult.PASS;
-        if (!frenchie.isOwnedBy(player)) return InteractionResult.PASS;
-        var heldItem = player.getItemInHand(hand);
-        if (frenchie.isBaby() || frenchie.isPassenger() || frenchie.isBellyRubPose()
-                || heldItem.is(net.minecraft.world.item.Items.BONE)
-                || heldItem.is(FrenchieRegistry.SQUEAKY_TOY.get())
-                || heldItem.is(FrenchieRegistry.BUBBLE_TOY.get())) return InteractionResult.PASS;
-        if (FrontpackEquipment.wornBy(player).isEmpty()) {
-            var held = player.getItemInHand(hand);
-            if (held.isEmpty() || held.is(FrontpackEquipment.PACKS)) {
-                // Keep a failed pickup from toggling Sit or canceling the dog's current job.
-                if (!player.level().isClientSide()) {
-                    player.sendOverlayMessage(Component.translatable("frenchie.frenchies.frontpack.equip_first"));
-                }
-                return InteractionResult.SUCCESS;
-            }
-            return InteractionResult.PASS;
-        }
-
-        // Check if already carrying a Frenchie
-        FrontpackData currentData = FrontpackAttachments.pack(player);
-        if (currentData.hasCarriedFrenchie()) return InteractionResult.PASS;
-
-        // Client: just cancel event and return success
-        if (player.level().isClientSide()) {
-            return InteractionResult.SUCCESS;
-        }
+    public static boolean carry(ServerPlayer player, FrenchieEntity frenchie) {
+        if (!canCarry(player, frenchie)) return false;
 
         // Server: serialize Frenchie to NBT and store in attachment
-        TagValueOutput output = TagValueOutput.createWithContext(
-            ProblemReporter.DISCARDING,
-            player.level().registryAccess()
-        );
+        frenchie.leaveExerciseWheel();
         CompanionRoster.packing(frenchie);
-        frenchie.saveWithoutId(output);
-        CompoundTag frenchieNBT = output.buildResult();
+        frenchie.logistics().pause();
+        CompoundTag frenchieNBT = CompanionNbt.save(frenchie);
 
         FrontpackData newData = new FrontpackData(
             true,
@@ -87,16 +49,17 @@ public class FrontpackEvents {
         );
 
         FrontpackAttachments.setPack(player, newData);
-        if (frenchie.hasCompanionJob()) player.sendOverlayMessage(Component.translatable("frenchie.frenchies.order.packed"));
+        Component hint = FrontpackEquipment.releaseHint();
+        CompanionMessages.overlay(player, frenchie.hasCompanionJob()
+                ? Component.translatable("frenchie.frenchies.order.packed", hint) : hint);
 
         // Despawn the entity
         CourierTrips.forget(frenchie);
         frenchie.discard();
 
-        // Play pickup sound
-        player.playSound(SoundEvents.ITEM_PICKUP, 1.0f, 1.0f);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.PLAYERS, 0.9F, 1.0F);
 
-        return InteractionResult.SUCCESS;
+        return true;
     }
 
     public static void releaseWhenUnequipped(ServerPlayer player) {
@@ -110,7 +73,7 @@ public class FrontpackEvents {
         if (data.releasePending() && player.tickCount % 10 != 0) return;
         if (!releaseNearby(player, data) && !data.releasePending()) {
             FrontpackAttachments.setPack(player, data.withReleasePending(true));
-            player.sendOverlayMessage(Component.translatable("frenchie.frenchies.frontpack.wait_for_ground"));
+            CompanionMessages.overlay(player, Component.translatable("frenchie.frenchies.frontpack.wait_for_ground"));
         }
     }
 
@@ -119,30 +82,35 @@ public class FrontpackEvents {
         return position != null && releaseAt(player, player.level(), data, position);
     }
 
-    public static void putDown(Player player) {
-        if (!(player.level() instanceof ServerLevel level)) return;
-        FrontpackData data = FrontpackAttachments.pack(player);
-        if (!data.hasCarriedFrenchie()) return;
+    public static boolean putDown(Player player) {
+        if (!(player instanceof ServerPlayer owner)) return false;
+        FrontpackData data = FrontpackAttachments.packOrNull(owner);
+        if (data == null || !data.hasCarriedFrenchie()) return false;
 
+        ServerLevel level = owner.level();
         var type = FrenchieRegistry.FRENCHIE.get();
         // Use yaw for the ground target so looking down never puts the dog inside the floor.
-        Vec3 forward = Vec3.directionFromRotation(0, player.getYRot());
-        BlockPos target = BlockPos.containing(player.position().add(forward.scale(2)));
-        if (!level.isInWorldBounds(target)) return;
-        Vec3 position = DismountHelper.findSafeDismountLocation(type, level, target, true);
-        if (position != null) releaseAt(player, level, data, position);
+        Vec3 forward = Vec3.directionFromRotation(0, owner.getYRot());
+        BlockPos target = BlockPos.containing(owner.position().add(forward.scale(2)));
+        if (level.isInWorldBounds(target) && level.hasChunkAt(target) && level.getFluidState(target).isEmpty()) {
+            Vec3 position = DismountHelper.findSafeDismountLocation(type, level, target, true);
+            if (position != null && releaseAt(owner, level, data, position)) return true;
+        }
+        if (releaseNearby(owner, data)) return true;
+        CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.frontpack.no_safe_ground"));
+        return false;
     }
 
     private static boolean releaseAt(Player player, ServerLevel level, FrontpackData data, Vec3 position) {
         var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.TRIGGERED);
         if (dog == null) return false;
-        dog.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), data.frenchieNBT()));
+        CompanionNbt.load(dog, data.frenchieNBT());
         dog.snapTo(position, player.getYRot(), 0);
         if (!level.noCollision(dog, dog.getBoundingBox()) || !level.addFreshEntity(dog)) return false;
 
         FrontpackAttachments.setPack(player, FrontpackData.DEFAULT);
-        if (dog.hasCompanionJob()) player.sendOverlayMessage(Component.translatable("frenchie.frenchies.order.resumed"));
-        player.playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.0f, 1.0f);
+        if (dog.hasCompanionJob()) CompanionMessages.overlay(player, Component.translatable("frenchie.frenchies.order.resumed"));
+        level.playSound(null, dog.blockPosition(), SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.PLAYERS, 0.9F, 1.0F);
         return true;
     }
 }

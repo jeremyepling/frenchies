@@ -16,10 +16,22 @@ abstract class CompanionAttackMixin {
     private Entity frenchies$attackThroughCompanion(Entity target) {
         if (!(target instanceof FrenchieEntity dog) || !dog.isTame()) return target;
         var player = ((Minecraft) (Object) this).player;
+        //? if >=26.1 {
         var reach = player.getAttackRangeWith(player.getMainHandItem());
         var hit = reach.getClosesetHit(player, 1F, entity -> entity.isPickable() && !entity.isSpectator()
                 && !(entity instanceof FrenchieEntity other && other.isTame()));
         if (hit instanceof EntityHitResult behind && reach.isInRange(player, behind.getLocation())) return behind.getEntity();
+        //?} else {
+        /*double range = player.entityInteractionRange();
+        var start = player.getEyePosition();
+        var ray = player.getViewVector(1.0F).scale(range);
+        var block = player.pick(range, 1.0F, false);
+        double maxDistance = start.distanceToSqr(block.getLocation());
+        var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(player, start, start.add(ray),
+                player.getBoundingBox().expandTowards(ray).inflate(1), entity -> entity.isPickable() && !entity.isSpectator()
+                        && !(entity instanceof FrenchieEntity other && other.isTame()), maxDistance);
+        if (hit != null) return hit.getEntity();
+        *///?}
         return target;
     }
 }

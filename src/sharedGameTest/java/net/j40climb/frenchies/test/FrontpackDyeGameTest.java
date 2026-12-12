@@ -70,14 +70,26 @@ final class FrontpackDyeGameTest {
             grid.get(1).set(new ItemStack(Items.RED_DYE));
             grid.get(2).set(new ItemStack(Items.BLUE_DYE));
             var mixed = takePack(h, menu, player);
+            //? if >=26.1 {
             var expected = DyedItemColor.applyDyes((DyedItemColor) null, List.of(DyeColor.RED, DyeColor.BLUE));
+            //?} else {
+            /*var expected = DyedItemColor.applyDyes(new ItemStack(Items.LEATHER_HELMET), List.of((net.minecraft.world.item.DyeItem) Items.RED_DYE,
+                    (net.minecraft.world.item.DyeItem) Items.BLUE_DYE)).get(DataComponents.DYED_COLOR);
+            *///?}
             h.assertTrue(expected.equals(mixed.get(DataComponents.DYED_COLOR)) && name.equals(mixed.get(DataComponents.CUSTOM_NAME))
                             && grid.stream().noneMatch(slot -> slot.hasItem()),
                     "Mixing two dyes should preserve the name and consume one of each ingredient");
+            //? if <26.1 {
+            /*var originalMixed = mixed.copy(); // Taking the output consumes the input stack.
+            *///?}
             grid.get(0).set(mixed);
             grid.get(1).set(new ItemStack(Items.WHITE_DYE));
             var overdyed = takePack(h, menu, player);
+            //? if >=26.1 {
             h.assertTrue(DyedItemColor.applyDyes(expected, List.of(DyeColor.WHITE)).equals(overdyed.get(DataComponents.DYED_COLOR))
+            //?} else {
+            /*h.assertTrue(DyedItemColor.applyDyes(originalMixed, List.of((net.minecraft.world.item.DyeItem) Items.WHITE_DYE)).get(DataComponents.DYED_COLOR).equals(overdyed.get(DataComponents.DYED_COLOR))
+            *///?}
                             && name.equals(overdyed.get(DataComponents.CUSTOM_NAME)) && grid.stream().noneMatch(slot -> slot.hasItem()),
                     "Re-dyeing should blend with the existing pack color and preserve the name");
             h.succeed();

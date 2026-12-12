@@ -2,4 +2,4 @@
 
 ## [Unreleased]
 
-- Build standalone Frenchies jars for Fabric and NeoForge on Minecraft 26.1 through 26.1.2 and on 26.3.
+- Build standalone Frenchies jars for Fabric and NeoForge on Minecraft 1.21.1, 26.1 through 26.1.2, 26.3 and 26.4.

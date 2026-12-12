@@ -19,7 +19,9 @@ import net.minecraft.world.entity.EntityType;
 //?} else {
 /*import net.minecraft.world.entity.EntityTypes;
 *///?}
+//? if >=26.1 {
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+//?}
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
@@ -64,8 +66,8 @@ final class AdventureOutfitGameTests {
                 .thenWaitUntil(() -> {
                     var exposedEyes = BlockPos.containing(exposed.getEyePosition());
                     var shelteredEyes = BlockPos.containing(sheltered.getEyePosition());
-                    h.assertTrue(level.precipitationAt(exposedEyes) == Precipitation.SNOW
-                                    && level.precipitationAt(shelteredEyes) == Precipitation.NONE,
+                    h.assertTrue(net.j40climb.frenchies.common.entity.frenchie.weather.WeatherPlayGoal.precipitationAt(level, exposedEyes) == Precipitation.SNOW
+                                    && net.j40climb.frenchies.common.entity.frenchie.weather.WeatherPlayGoal.precipitationAt(level, shelteredEyes) == Precipitation.NONE,
                             "Snowfall fixture did not expose one Frenchie and shelter the other");
                 })
                 .thenExecuteFor(100, () -> h.assertTrue(exposed.snowLayer() <= 2 && sheltered.snowLayer() == 0,
@@ -229,8 +231,12 @@ final class AdventureOutfitGameTests {
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 2, 1, 5);
         dog.tame(owner);
         dog.standUp();
+        //? if >=26.1 {
         var whine = dog.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
                 .getOrThrow(WolfSoundVariants.PUGLIN).value().adultSounds().whineSound().value();
+        //?} else {
+        /*var whine = net.minecraft.sounds.SoundEvents.WOLF_WHINE;
+        *///?}
         var whimper = GameTestEffects.sounds(owner, whine, owner.position(), 144);
         var stay = new Vec3[1];
         Runnable checkStay = () -> h.assertTrue(dog.isFrightened() && dog.isOrderedToSit()

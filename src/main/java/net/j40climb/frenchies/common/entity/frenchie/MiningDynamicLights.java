@@ -17,6 +17,11 @@ public final class MiningDynamicLights implements DynamicLightsInitializer {
                 registration.register(FrenchieRegistry.FRENCHIE.get(), MiningLamp.INSTANCE));
     }
 
+    //? if <26.1 {
+    /*// Required by the legacy API. Entity sources are registered by the context callback above.
+    @Override public void onInitializeDynamicLights(ItemLightSourceManager items) {}
+    *///?}
+
     private enum MiningLamp implements EntityLuminance {
         INSTANCE;
 

@@ -3,6 +3,6 @@
   "package": "net.j40climb.frenchies.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": ["BoatCaptainMixin", "CompanionEntityStorageMixin", "CompanionFallMixin", "LightningStrikeMixin", "MiningState", "LooseItemAccess", "VillageDoghouseMixin"],
-  "client": ["CompanionAttackMixin"],
+  "client": ["CompanionAttackMixin", "PackedMenuInputMixin"],
   "injectors": { "defaultRequire": 1 }
 }

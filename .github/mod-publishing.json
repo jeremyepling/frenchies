@@ -150,6 +150,119 @@
           "projectID": "393442"
         }
       ]
+    },
+    "1.21.1-fabric": {
+      "modrinth": [
+        {
+          "project_id": "P7dR8mSH",
+          "dependency_type": "required"
+        }
+      ],
+      "curseforge": [
+        {
+          "slug": "fabric-api",
+          "type": "requiredDependency",
+          "projectID": "306612"
+        }
+      ]
+    },
+    "1.21.1-neoforge": {
+      "modrinth": [],
+      "curseforge": []
+    },
+    "26.1.2-fabric": {
+      "modrinth": [
+        {
+          "project_id": "P7dR8mSH",
+          "dependency_type": "required"
+        },
+        {
+          "project_id": "XaT8sLP6",
+          "dependency_type": "optional"
+        },
+        {
+          "project_id": "yBW8D80W",
+          "dependency_type": "optional"
+        }
+      ],
+      "curseforge": [
+        {
+          "slug": "fabric-api",
+          "type": "requiredDependency",
+          "projectID": "306612"
+        },
+        {
+          "slug": "trinkets-updated",
+          "type": "optionalDependency",
+          "projectID": "1509777"
+        },
+        {
+          "slug": "lambdynamiclights",
+          "type": "optionalDependency",
+          "projectID": "393442"
+        }
+      ]
+    },
+    "26.1.2-neoforge": {
+      "modrinth": [
+        {
+          "project_id": "XaT8sLP6",
+          "dependency_type": "optional"
+        },
+        {
+          "project_id": "yBW8D80W",
+          "dependency_type": "optional"
+        },
+        {
+          "project_id": "vvuO3ImH",
+          "dependency_type": "optional"
+        },
+        {
+          "project_id": "DHpbnc1G",
+          "dependency_type": "optional"
+        }
+      ],
+      "curseforge": [
+        {
+          "slug": "trinkets-updated",
+          "type": "optionalDependency",
+          "projectID": "1509777"
+        },
+        {
+          "slug": "lambdynamiclights",
+          "type": "optionalDependency",
+          "projectID": "393442"
+        },
+        {
+          "slug": "curios",
+          "type": "optionalDependency",
+          "projectID": "309927"
+        },
+        {
+          "slug": "baubles-2",
+          "type": "optionalDependency",
+          "projectID": "1040353"
+        }
+      ]
+    },
+    "26.4-fabric": {
+      "modrinth": [
+        {
+          "project_id": "P7dR8mSH",
+          "dependency_type": "required"
+        }
+      ],
+      "curseforge": [
+        {
+          "slug": "fabric-api",
+          "type": "requiredDependency",
+          "projectID": "306612"
+        }
+      ]
+    },
+    "26.4-neoforge": {
+      "modrinth": [],
+      "curseforge": []
     }
   }
 }
