@@ -8,7 +8,6 @@ import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.Items;
 import net.minecraft.client.Screenshot;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.world.InteractionHand;
@@ -23,7 +22,7 @@ import java.nio.file.Files;
 
 @EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 public final class CompanionClient {
-    private enum Step { WAIT, TIP, ANTICIPATE, AIM, CHARGE, RELEASE, FETCH, TAKE, CELEBRATE }
+    private enum Step { WAIT, ANTICIPATE, AIM, CHARGE, RELEASE, FETCH, TAKE, CELEBRATE }
     private static Step step = Step.WAIT;
     private static int frames;
     private static PlayPose lastPose;
@@ -36,7 +35,6 @@ public final class CompanionClient {
     @SubscribeEvent
     public static void message(ClientChatReceivedEvent.System event) {
         switch (event.getMessage().getString()) {
-            case "FF fixture tip" -> step = Step.TIP;
             case "FF fixture throw" -> {
                 step = Step.ANTICIPATE;
                 lastPose = PlayPose.NONE;
@@ -61,11 +59,7 @@ public final class CompanionClient {
             chargeAndThrow(mc);
             return;
         }
-        var id = switch (step) {
-            case ANTICIPATE, FETCH, TAKE, CELEBRATE -> CompanionServer.RETRIEVER;
-            default -> DeliveryMultiplayerServer.DOG;
-        };
-        var target = mc.level.getEntity(id);
+        var target = mc.level.getEntity(CompanionServer.RETRIEVER);
         if (!(target instanceof FrenchieEntity dog)) return;
         mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
         if (step == Step.ANTICIPATE) {
@@ -74,11 +68,6 @@ public final class CompanionClient {
         }
         if (++frames < 7) return;
         switch (step) {
-            case TIP -> {
-                if (!mc.player.getOffhandItem().is(Items.GLOW_BERRIES) || !(mc.hitResult instanceof EntityHitResult hit) || hit.getEntity() != dog) return;
-                KeyMapping.click(mc.options.keyUse.getKey());
-                com.mojang.logging.LogUtils.getLogger().info("Recipient offered off-hand berries after signing");
-            }
             case FETCH -> {
                 if (!dog.getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get()) || mc.player.distanceToSqr(dog) > 8) return;
                 capture(mc, "toy");

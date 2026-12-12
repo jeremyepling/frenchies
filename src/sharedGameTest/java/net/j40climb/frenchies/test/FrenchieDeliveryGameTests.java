@@ -315,14 +315,24 @@ final class FrenchieDeliveryGameTests {
                             "Making room must not accept the parcel automatically");
                     var held = recipient.getMainHandItem().copy();
                     click(recipient, arrived);
-                    click(recipient, arrived);
                     h.assertTrue(arrived.handoffPhase() == 2 && arrived.getParcel().isEmpty(),
-                            "Expected no cargo and an optional tip window after the recipient signed");
+                            "The empty-mouthed courier should look up after the recipient signs");
+                    var berries = CompanionWhistleTests.named(new ItemStack(Items.GLOW_BERRIES, 3), "Trail berries");
+                    recipient.setItemInHand(InteractionHand.OFF_HAND, berries.copy());
+                    int berriesBefore = recipient.getInventory().countItem(Items.GLOW_BERRIES);
+                    GameTestPlayers.interact(recipient, arrived, InteractionHand.OFF_HAND);
+                    h.assertTrue(arrived.handoffPhase() == 2 && arrived.getParcel().isEmpty()
+                                    && ItemStack.matches(recipient.getOffhandItem(), berries)
+                                    && recipient.getInventory().countItem(Items.GLOW_BERRIES) == berriesBefore,
+                            "The follow-up click changed the signed handoff or the recipient's berries");
                     h.assertTrue(ItemStack.matches(recipient.getMainHandItem(), held), "Acceptance consumed the held item");
                 })
                 .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(recipient.getInventory().getItem(7), expected)
                                 && recipient.getInventory().countItem(Items.BUNDLE) == 1,
                         "A free slot should receive the original filled bundle exactly once"))
+                .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) instanceof FrenchieEntity arrived
+                                && arrived.handoffPhase() == 4,
+                        "Courier did not glance back before returning"))
                 .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) == null, "Courier never departed for home"))
                 .thenExecuteFor(80, () -> h.assertTrue(level.getEntity(id) == null, "Return journey skipped the timer"))
                 .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) instanceof FrenchieEntity returned

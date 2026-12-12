@@ -40,7 +40,7 @@ public final class DeliveryMultiplayerServer {
     static final int ETA = 13; // 96 blocks at 16 blocks per second + 3 seconds travel + 4 seconds walk-off
     private static final BlockPos START = new BlockPos(0, 200, 0);
     private static final BlockPos END = START.east(96);
-    private enum Step { JOIN, CONFIRM, DEPART, LAND, ACCEPT, TIP, RETURN, TRAVEL, EXIT }
+    private enum Step { JOIN, CONFIRM, DEPART, LAND, ACCEPT, RETURN, TRAVEL, EXIT }
     private static Step step = Step.JOIN;
     private static Step previous;
     private static Path root;
@@ -164,14 +164,7 @@ public final class DeliveryMultiplayerServer {
                 }
                 if (recipient.getInventory().countItem(Items.BUNDLE) == 0) return;
                 require(ItemStack.matches(recipient.getMainHandItem(), CourierParcel.parcel()), "The recipient's parcel changed");
-                require(dog.handoffPhase() == 2 && dog.getParcel().isEmpty(), "Signature should clear cargo and begin the optional tip");
-                recipient.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.GLOW_BERRIES, 2));
-                recipient.sendSystemMessage(Component.literal("FF fixture tip"));
-                step = Step.TIP;
-            }
-            case TIP -> {
-                if (recipient.getOffhandItem().getCount() != 1) return;
-                require(dog != null && dog.handoffPhase() == 3 && dog.getParcel().isEmpty(), "Tip changed parcel custody");
+                require(dog.handoffPhase() == 2 && dog.getParcel().isEmpty(), "Signature should clear cargo and the courier should look up");
                 step = Step.RETURN;
             }
             case RETURN -> {
