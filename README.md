@@ -11,6 +11,8 @@
 - **Send a courier across dimensions.** Hand your dog a bundle to deliver to a friend or bring home to your bed.
 - **Find your way with a friend.** Use a compass to get back to your dropped gear, or give your Frenchie an explorer map and follow it to the marked destination.
 
+[Frenchie item and interaction guide](docs/item-interactions.md)
+
 ## Frenchies in motion
 
 | Squeaky-toy excitement · [MP4](docs/media/squeaky-toy-excitement.mp4?raw=true) | Belly-rub kicks · [MP4](docs/media/belly-rub-kicks.mp4?raw=true) |
@@ -51,7 +53,7 @@ Taming your first dog gives you a **Frenchie Whistle**. Right-click to call your
 - **Open your dog's menu.** With your main hand empty, crouch and right-click your Frenchie. Your offhand can hold a torch, shield, or tool. To use an item's shortcut while crouching, hold it in your main hand. Choose **Follow**, **Sit**, or **Dismiss to bed**. Assign a dog bed by using the selected dog's whistle on it while your dog is nearby. Dismiss returns your dog to that bed in the same dimension. There it can wander and nap within eight blocks. Blow the whistle to call it back. Clicking your Frenchie with an unrelated item, such as cobblestone, leaves its order alone. The menu shows the current coat and lets you switch between Fawn and Brindle. You can also manage equipped packs and the dog's current job here.
 - **Let your Frenchie ask for affection.** Pause near your idle dog and look at it. When it leans toward you or rolls onto its back, right-click with your main hand empty to pet it or rub its belly. If you pass on a belly rub, it rolls upright on its own. After a good play session it can celebrate with a backflip attempt and a little victory lap on clear ground.
 - **Watch the drying routine.** After a real swim, a Frenchie shakes off and may roll on nearby grass or moss before dragging its belly forward.
-- **Play in snow.** On safe, shallow snow, a Frenchie may briefly dive and plow. A nearby snowball landing can also catch its attention.
+- **Play in snow.** On safe, shallow snow, a Frenchie may briefly dive and plow. A nearby snowball landing can also catch its attention. Throw a squeaky toy onto safe, shallow snow and your dog dives and plows before picking it up and bringing it back. Frenchies can walk on top of powder snow.
 - **Bring a digging assistant.** Dig nearby dirt or sand with a shovel and an available Frenchie may dig beside you, then proudly carry its reusable toy stick. Its digging leaves the ground untouched.
 - **Take the boat.** Board with your dog following and it rides at the bow, leaving the passenger seat free. Its life jacket appears automatically on the water. When you step out, it looks for a safe landing.
 - **Follow its nose.** Use an ordinary compass or a recovery compass on your dog and follow it toward your last death in this dimension. It waits if you fall behind and signals when you reach the spot.
