@@ -1,6 +1,9 @@
 package net.j40climb.frenchies.common.entity.frenchie;
 
+import net.minecraft.world.entity.Entity;
+//? if >=26.1 {
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
+//?}
 
 /** One environmental outfit at a time. Winter accessories and explorer gear use separate anchors. */
 public enum AdventureOutfit {
@@ -10,10 +13,15 @@ public enum AdventureOutfit {
         return this != NONE && this != WINTER;
     }
 
-    public static boolean isGhastFlying(HappyGhast ghast) {
+    public static boolean isGhastFlying(Entity mount) {
+        //? if >=26.1 {
+        if (!(mount instanceof HappyGhast ghast)) return false;
         // The mount can hover while parked beside a platform.
         return !ghast.onGround() && (ghast.getDeltaMovement().lengthSqr() > 0.012
                 || ghast.level().noCollision(ghast, ghast.getBoundingBox().move(0, -1.25, 0)));
+        //?} else {
+        /*return false;
+        *///?}
     }
 
     static AdventureOutfit byId(int id) {

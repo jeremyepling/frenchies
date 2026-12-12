@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "YY",
+    "PP",
+    "YY"
+  ],
+  "key": {
+    "Y": {
+      "item": "minecraft:yellow_wool"
+    },
+    "P": {
+      "item": "minecraft:purple_wool"
+    }
+  },
+  "result": {
+    "id": "frenchies:agility_hoop",
+    "count": 1
+  }
+}

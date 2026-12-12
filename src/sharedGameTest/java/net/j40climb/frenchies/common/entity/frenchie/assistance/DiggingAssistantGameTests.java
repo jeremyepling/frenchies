@@ -13,8 +13,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueOutput;
+//?}
 import net.minecraft.world.phys.Vec3;
 
 /** Server behavior and custody checks for the non-collectible stick. */
@@ -72,15 +76,35 @@ public final class DiggingAssistantGameTests {
                         "Digging pose was left active"))
                 .thenExecute(() -> {
                     h.assertTrue(!dog.requestDigging(dug), "Digging ignored its cooldown");
+                    //? if >=26.1 {
                     var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+                    //?} else {
+                    /*var output = new net.j40climb.frenchies.compat.ValueOutput(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+                    *///?}
+                    //? if >=26.1 {
                     dog.saveWithoutId(output);
+                    //?} else {
+                    /*dog.saveWithoutId(output.tag());
+                    *///?}
                     var restored = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
                     h.assertTrue(restored != null, "Could not reload Frenchie");
+                    //? if >=26.1 {
                     restored.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), output.buildResult()));
+                    //?} else {
+                    /*restored.load(output.tag());
+                    *///?}
                     h.assertTrue(restored.getMouthItem().is(Items.STICK) && restored.getOffhandItem().isEmpty(),
                             "Reload lost or duplicated the virtual stick");
+                    //? if >=26.1 {
                     var restoredOutput = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+                    //?} else {
+                    /*var restoredOutput = new net.j40climb.frenchies.compat.ValueOutput(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+                    *///?}
+                    //? if >=26.1 {
                     restored.saveWithoutId(restoredOutput);
+                    //?} else {
+                    /*restored.saveWithoutId(restoredOutput.tag());
+                    *///?}
                     long nextDigAt = restoredOutput.buildResult().getLongOr("NextDigAt", 0);
                     h.assertTrue(nextDigAt == output.buildResult().getLongOr("NextDigAt", 0) && nextDigAt > level.getGameTime(),
                             "Reload reset the digging cooldown");

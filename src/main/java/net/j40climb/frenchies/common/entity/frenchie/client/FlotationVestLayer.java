@@ -30,9 +30,17 @@ final class FlotationVestLayer extends RenderLayer<FrenchieRenderState, Frenchie
         jacket.z = -5.5F + 4.5F * jacket.zScale;
     }
 
+    //? if >=26.1 {
     @Override
     public void submit(PoseStack poses, SubmitNodeCollector collector, int light, FrenchieRenderState state,
                        float yaw, float pitch) {
+    //?} else {
+    /*@Override public void render(PoseStack poses, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
+                                 net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity entity, float walk, float speed,
+                                 float partialTick, float age, float yaw, float pitch) {
+        var state = getParentModel().state;
+        var collector = new net.j40climb.frenchies.compat.client.ModelBuffers(buffers);
+    *///?}
         if (!state.hasVest || state.isInvisible) return;
         poses.pushPose();
         getParentModel().setupAnim(state);

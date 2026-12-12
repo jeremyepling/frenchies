@@ -4,6 +4,7 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,8 +15,12 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueOutput;
+//?}
 import net.minecraft.world.phys.Vec3;
 import net.j40climb.frenchies.test.GameTestPlayers;
 
@@ -44,10 +49,8 @@ public final class PlayInterruptionGameTests {
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
                 .thenExecute(() -> {
-                    owner.setShiftKeyDown(true);
-                    owner.setItemInHand(HAND, new ItemStack(Items.BONE));
-                    dog.mobInteract(owner, HAND);
-                    owner.setShiftKeyDown(false);
+                    owner.getInventory().clearContent();
+                    GameTestPlayers.returnBallForTrick(h, owner, dog);
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.trickStage() == PlayStages.Trick.FLOP,
                         "Owner trick did not reach the back landing"))
@@ -65,21 +68,18 @@ public final class PlayInterruptionGameTests {
                 })
                 .thenExecuteAfter(65, () -> {
                     owner.setItemInHand(HAND, ItemStack.EMPTY);
-                    owner.setShiftKeyDown(true);
-                })
-                .thenExecuteFor(32, () -> {
-                    var active = current[0];
-                    active.getNavigation().stop();
-                    active.setDeltaMovement(0, active.getDeltaMovement().y, 0);
-                    owner.snapTo(active.position().add(1.5, 0, 0), 0, 0);
-                })
-                .thenWaitUntil(() -> h.assertTrue(current[0].bellyStage() == PlayStages.BellyRub.WAITING,
-                        "Owner invitation did not reach the upside-down pose"))
-                .thenExecute(() -> {
                     owner.setShiftKeyDown(false);
-                    current[0].mobInteract(owner, HAND);
-                    h.assertTrue(current[0].bellyStage() == PlayStages.BellyRub.RUBBING,
-                            "Owner interaction did not start the leg kick");
+                    owner.snapTo(current[0].position().add(1.5, 0, 0), 90, 0);
+                })
+                .thenWaitUntil(() -> {
+                    var active = current[0];
+                    owner.lookAt(Anchor.EYES, active.getBoundingBox().getCenter());
+                    active.getNavigation().stop();
+                    h.assertTrue(active.bellyStage() == PlayStages.BellyRub.LEAN_IN, "Recalled dog did not offer a pet");
+                })
+                .thenExecute(() -> {
+                    GameTestPlayers.interact(owner, current[0], HAND);
+                    h.assertTrue(current[0].bellyStage() == PlayStages.BellyRub.PETTING, "Owner failed to accept the offered pet");
                     whistle(owner, true);
                 })
                 .thenWaitUntil(() -> h.assertTrue(h.getLevel().getEntity(id) == null,
@@ -93,14 +93,26 @@ public final class PlayInterruptionGameTests {
                 .thenExecute(() -> {
                     var active = current[0];
                     checkEveryStage(h, active, mouthItem);
+                    //? if >=26.1 {
                     var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING,
                             h.getLevel().registryAccess());
+                    //?} else {
+                    /*var output = new net.j40climb.frenchies.compat.ValueOutput(new net.minecraft.nbt.CompoundTag(), h.getLevel().registryAccess());
+                    *///?}
+                    //? if >=26.1 {
                     active.saveWithoutId(output);
+                    //?} else {
+                    /*active.saveWithoutId(output.tag());
+                    *///?}
                     active.discard();
                     var restored = FrenchieRegistry.FRENCHIE.get().create(h.getLevel(), EntitySpawnReason.LOAD);
                     h.assertTrue(restored != null, "Could not reload interrupted Frenchie");
+                    //? if >=26.1 {
                     restored.load(TagValueInput.create(ProblemReporter.DISCARDING,
                             h.getLevel().registryAccess(), output.buildResult()));
+                    //?} else {
+                    /*restored.load(output.tag());
+                    *///?}
                     h.assertTrue(h.getLevel().addFreshEntity(restored) && restored.getUUID().equals(id),
                             "Reload did not restore the same Frenchie");
                     assertClear(h, restored, "save and return");
@@ -155,7 +167,7 @@ public final class PlayInterruptionGameTests {
             assertClear(h, dog, "trick stage " + stage);
             assertCustody(h, dog, mouthItem, "trick stage " + stage);
         }
-        for (int stage = PlayStages.BellyRub.ROLL_OVER; stage <= PlayStages.BellyRub.ROLL_UP; ++stage) {
+        for (int stage = PlayStages.BellyRub.ROLL_OVER; stage <= PlayStages.BellyRub.PETTING; ++stage) {
             dog.setBellyStage(stage);
             dog.cancelForWhistle();
             assertClear(h, dog, "belly stage " + stage);

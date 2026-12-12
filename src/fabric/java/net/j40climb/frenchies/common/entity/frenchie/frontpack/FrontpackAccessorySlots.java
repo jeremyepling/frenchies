@@ -6,6 +6,10 @@ import net.minecraft.world.item.ItemStack;
 
 public final class FrontpackAccessorySlots {
     public static ItemStack findEquipped(LivingEntity entity) {
+        //? if >=26.1 {
         return FabricLoader.getInstance().isModLoaded("trinkets_updated") ? TrinketSlots.find(entity) : ItemStack.EMPTY;
+        //?} else {
+        /*return FabricLoader.getInstance().isModLoaded("trinkets") ? LegacyTrinkets.find(entity) : ItemStack.EMPTY;
+        *///?}
     }
 }

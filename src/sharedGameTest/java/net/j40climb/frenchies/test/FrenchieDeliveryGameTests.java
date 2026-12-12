@@ -1,5 +1,7 @@
 package net.j40climb.frenchies.test;
 
+import net.j40climb.frenchies.common.block.MailboxBlockEntity;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -17,7 +19,9 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
+//? if >=26.1 {
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+//?}
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -33,8 +37,12 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
+//?}
+//? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueOutput;
+//?}
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.AABB;
@@ -63,7 +71,6 @@ final class FrenchieDeliveryGameTests {
         var chest = namedPack("Pip's carrier", 0x9E3145);
         var offhand = namedPack("Spare carrier", 0x497487);
         owner.setItemSlot(EquipmentSlot.CHEST, chest.copy());
-        owner.setItemInHand(InteractionHand.OFF_HAND, offhand.copy());
 
         // The embedded GameTest connection has no network tick loop to drive ServerPlayer.doTick().
         h.onEachTick(owner::doTick);
@@ -71,8 +78,9 @@ final class FrenchieDeliveryGameTests {
             confirm(owner, recipient, dog);
             h.assertTrue(dog.isDelivering() && owner.getMainHandItem().isEmpty(), "Courier did not accept the marked parcel");
             owner.setShiftKeyDown(true);
-            click(owner, dog);
+            OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
             h.assertTrue(FrontpackAttachments.pack(owner).hasCarriedFrenchie() && dog.isRemoved(), "Courier was not packed");
+            owner.setItemInHand(InteractionHand.OFF_HAND, offhand.copy());
             owner.inventoryMenu.clicked(InventoryMenu.SHIELD_SLOT, 2, ContainerInput.SWAP, owner);
         }).thenExecuteAfter(8, () -> {
             h.assertTrue(FrontpackAttachments.pack(owner).hasCarriedFrenchie() && level.getEntity(id) == null
@@ -132,10 +140,10 @@ final class FrenchieDeliveryGameTests {
             h.assertTrue(dog.isOwnedBy(owner) && dog.isOrderedToSit() && owner.getInventory().countItem(Items.BONE) == 0
                             && owner.getInventory().countItem(FrenchieRegistry.FRENCHIE_WHISTLE.get()) == 1,
                     "Using a bone should consume it, tame and sit the dog, and grant its first whistle");
-            owner.setItemInHand(HAND, new ItemStack(Items.GLOW_BERRIES));
+            owner.setItemInHand(HAND, new ItemStack(Items.COOKED_BEEF));
             click(owner, dog);
             h.assertTrue(dog.isInLove() && owner.getMainHandItem().isEmpty() && dog.isOrderedToSit(),
-                    "Glow berries should feed the dog and preserve the sit order");
+                    "Steak should feed the dog and preserve the sit order");
             var compass = new ItemStack(Items.COMPASS);
             owner.setItemInHand(HAND, compass);
             owner.setLastDeathLocation(Optional.empty());
@@ -208,7 +216,7 @@ final class FrenchieDeliveryGameTests {
             owner.setItemInHand(HAND, ItemStack.EMPTY);
             owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
             owner.setShiftKeyDown(true);
-            click(owner, dog);
+            OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
 
             h.assertTrue(FrontpackAttachments.pack(owner).hasCarriedFrenchie() && dog.isRemoved(), "Pickup left a second courier in the world");
             var release = BlockPos.containing(owner.position().add(0, 0, 2));
@@ -254,8 +262,12 @@ final class FrenchieDeliveryGameTests {
         BlockPos moved = feet.above(96).west(4);
         platform(h, address);
         platform(h, moved);
+        //? if >=26.1 {
         var bark = level.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
                 .getOrThrow(WolfSoundVariants.PUGLIN).value().adultSounds().ambientSound();
+        //?} else {
+        /*var bark = net.minecraft.core.Holder.direct(net.minecraft.sounds.SoundEvents.WOLF_AMBIENT);
+        *///?}
         //? if <26.3 {
         var barkPosition = moved.getBottomCenter();
         //?} else {
@@ -326,6 +338,90 @@ final class FrenchieDeliveryGameTests {
                 }).thenSucceed();
     }
 
+    static void mailbox(GameTestHelper h, String outcome) {
+        var sender = GameTestPlayers.connect(h);
+        var recipient = GameTestPlayers.connect(h);
+        var level = h.getLevel();
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 16, 2);
+        var id = dog.getUUID();
+        // Adjacent GameTests may share a chunk. Keep both platforms inside the bounds of this pen.
+        var feet = h.absolutePos(new BlockPos(3, 16, 5));
+        platform(h, feet);
+        dog.snapTo(feet, 0, 0);
+        var expected = prepareDelivery(sender, recipient, dog).copy();
+        var pos = feet.above(32);
+        platform(h, pos);
+        var block = FrenchieRegistry.MAILBOX.get();
+        level.removeBlock(pos, false);
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        block.setPlacedBy(level, pos, level.getBlockState(pos), recipient, new ItemStack(block));
+        var box = (MailboxBlockEntity) level.getBlockEntity(pos);
+        var address = "mailbox " + box.id();
+        sender.snapTo(pos.east(), 0, 0);
+        recipient.snapTo(pos.west(), 0, 0);
+        h.assertTrue(box.getContainerSize() == 27 && box.canOpen(recipient) && box.stillValid(recipient)
+                        && !box.canOpen(sender) && !box.stillValid(sender), "Only the nearby mailbox owner may open it");
+        for (var face : Direction.values()) {
+            h.assertTrue(box.getSlotsForFace(face).length == 0, "Hopper access exposed mailbox slots on " + face);
+        }
+        level.setBlockAndUpdate(pos.north(), Blocks.DIRT.defaultBlockState());
+        h.assertTrue(sender.gameMode.destroyBlock(pos.north()), "The nearby sender could not break the ordinary control block");
+        sender.gameMode.destroyBlock(pos);
+        h.assertTrue(level.getBlockEntity(pos) == box, "A visitor broke the mailbox through normal player block removal");
+        sender.snapTo(dog.position().add(0, 0, -1), 0, 0);
+        var previous = parcel();
+        previous.set(DataComponents.CUSTOM_NAME, Component.literal("Earlier delivery"));
+        if (!outcome.equals("removed")) box.setItem(0, previous.copy());
+        if (outcome.equals("full")) {
+            for (int slot = 1; slot < box.getContainerSize(); slot++) {
+                box.setItem(slot, new ItemStack(Items.STONE, 64));
+            }
+        }
+        if (!outcome.equals("removed")) disconnect(recipient);
+        click(sender, dog);
+        order(sender, dog, "choose " + address);
+        order(sender, dog, "send " + address);
+        h.assertTrue(dog.isDelivering() && sender.getMainHandItem().isEmpty() && ItemStack.matches(dog.getParcel(), expected),
+                "Confirming mailbox delivery did not transfer the exact bundle to the courier");
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) == null, "Courier never entered transit"))
+                .thenExecute(() -> {
+                    if (outcome.equals("removed")) {
+                        h.assertTrue(recipient.gameMode.destroyBlock(pos) && level.getBlockEntity(pos) == null,
+                                "Owner could not break the mailbox while the parcel was in transit");
+                        disconnect(recipient);
+                    }
+                })
+                .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) instanceof FrenchieEntity returned
+                                && returned.distanceToSqr(sender) < 36, "Courier never returned to its sender"))
+                .thenExecute(() -> {
+                    var returned = (FrenchieEntity) level.getEntity(id);
+                    if (outcome.equals("offline")) {
+                        h.assertTrue(!returned.isDelivering() && returned.getParcel().isEmpty()
+                                        && sender.getInventory().countItem(Items.BUNDLE) == 0
+                                        && box.countItem(Items.BUNDLE) == 2 && ItemStack.matches(box.getItem(0), previous)
+                                        && ItemStack.matches(box.getItem(1), expected),
+                                "Unexpected mailbox delivery: dog delivering=" + returned.isDelivering()
+                                        + ", dog parcel=" + returned.getParcel() + ", sender bundles=" + sender.getInventory().countItem(Items.BUNDLE)
+                                        + ", mailbox bundles=" + box.countItem(Items.BUNDLE) + ", previous matches="
+                                        + ItemStack.matches(box.getItem(0), previous) + ", delivered matches=" + ItemStack.matches(box.getItem(1), expected)
+                                        + ", mailbox at address=" + (level.getBlockEntity(pos) == box)
+                                        + ", registered=" + net.j40climb.frenchies.common.block.MailboxDirectory.get(level.getServer()).find(recipient.getUUID()));
+                    } else {
+                        if (returned.isDelivering()) click(sender, returned);
+                        h.assertTrue(ItemStack.matches(sender.getMainHandItem(), expected) && returned.getParcel().isEmpty()
+                                        && sender.getInventory().countItem(Items.BUNDLE) == 1,
+                                "Failed mailbox delivery did not return exactly the original parcel");
+                        if (outcome.equals("full")) {
+                            h.assertTrue(ItemStack.matches(box.getItem(0), previous) && box.countItem(Items.STONE) == 26 * 64,
+                                    "Full mailbox at " + pos + " changed: original matches=" + ItemStack.matches(box.getItem(0), previous)
+                                            + ", stones=" + box.countItem(Items.STONE) + ", mailbox still present=" + (level.getBlockEntity(pos) == box));
+                        }
+                    }
+                    disconnect(sender);
+                }).thenSucceed();
+    }
+
     static void disconnectedRecipient(GameTestHelper h) {
         var owner = GameTestPlayers.connect(h);
         var recipient = GameTestPlayers.connect(h);
@@ -361,6 +457,10 @@ final class FrenchieDeliveryGameTests {
         h.assertTrue(nether != null, "The test world needs a Nether");
         var address = BlockPos.containing(dog.getX() / 8, 132, dog.getZ() / 8);
         var chunk = ChunkPos.containing(address);
+        // Generate the full entity-ticking border before the accelerated arrival deadline.
+        for (var nearby : ChunkPos.rangeClosed(chunk, 2).toList()) {
+            nether.getChunk(nearby.x(), nearby.z());
+        }
         // Mock players do not acknowledge terrain loading like a game client.
         nether.getChunkSource().addTicketWithRadius(TicketType.FORCED, chunk, 2);
         for (var pos : BlockPos.betweenClosed(address.offset(-2, -1, -2), address.offset(2, -1, 2))) {
@@ -459,7 +559,9 @@ final class FrenchieDeliveryGameTests {
         owner.setGameMode(GameType.SURVIVAL);
         dog.tame(owner);
         dog.sitDown();
+        //? if >=26.1 {
         var respawn = LevelData.RespawnData.of(level.dimension(), bed, 0, 0);
+        //?}
         owner.setRespawnPosition(new ServerPlayer.RespawnConfig(respawn, false), false);
         owner.snapTo(dog.position().add(0, 0, -1), 0, 0);
         h.startSequence()
@@ -524,15 +626,27 @@ final class FrenchieDeliveryGameTests {
             level.setBlock(bed, bedState.setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_CLIENTS);
             dog.snapTo(bed.north(), 0, 0);
             var expected = parcel();
+            //? if >=26.1 {
             var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            //?} else {
+            /*var output = new net.j40climb.frenchies.compat.ValueOutput(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
+            *///?}
+            //? if >=26.1 {
             dog.saveWithoutId(output);
+            //?} else {
+            /*dog.saveWithoutId(output.tag());
+            *///?}
             output.store("FrenchieHomeBed", GlobalPos.CODEC, GlobalPos.of(level.dimension(), bed));
             output.store("FrenchieParcel", ItemStack.CODEC, expected);
             output.putBoolean("FrenchieAtHandoff", true);
             var restored = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
             h.assertTrue(restored != null, "Could not create legacy courier");
             dog.discard();
+            //? if >=26.1 {
             restored.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), output.buildResult()));
+            //?} else {
+            /*restored.load(output.tag());
+            *///?}
             h.assertTrue(level.addFreshEntity(restored) && id.equals(restored.getUUID()) && restored.isDelivering(),
                     "Loading a pre-timer bed delivery lost the courier or bundle");
             owner.snapTo(restored.position().add(0, 0, -1), 0, 0);

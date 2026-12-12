@@ -1,6 +1,6 @@
 version = mod_version
 group = mod_group_id
-java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+java.toolchain.languageVersion = JavaLanguageVersion.of(minecraft_version == '1.21.1' ? 21 : 25)
 
 repositories {
     mavenLocal()
@@ -17,16 +17,28 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.twelveiterations.com/repository/maven-public' } }
+        filter {
+            includeModule 'net.blay09.mods', 'waystones-common'
+            includeModule 'net.blay09.mods', 'balm-common'
+            includeModule 'net.blay09.mods', 'shogi-api'
+        }
+    }
 }
+
+ext.sharedVersion = findProperty('shared_target_version') ?: minecraft_version
+ext.sharedTarget = rootProject.file("versions/${sharedVersion}-${loader}/target")
 
 def loaderSources = sourceSets.create(loader)
 stonecutter.constants.put('fabric', loader == 'fabric')
 stonecutter.constants.put('neoforge', loader == 'neoforge')
 sourceSets.main.java.source(loaderSources.java)
 sourceSets.main.resources.source(loaderSources.resources)
-sourceSets.main.java.srcDir 'target/java'
-sourceSets.main.resources.srcDir 'target/resources'
-sourceSets.main.resources.srcDir rootProject.file("versions/${minecraft_version}/resources")
+sourceSets.main.java.srcDir new File(sharedTarget, 'java')
+sourceSets.main.java.srcDir rootProject.file("versions/${sharedVersion}/java")
+sourceSets.main.resources.srcDir new File(sharedTarget, 'resources')
+sourceSets.main.resources.srcDir rootProject.file("versions/${sharedVersion == '26.4' ? '26.3' : sharedVersion}/resources")
 
 sourceSets.create('sharedGameTest')
 sourceSets.test {
@@ -34,20 +46,45 @@ sourceSets.test {
     runtimeClasspath += sourceSets.main.runtimeClasspath
 }
 dependencies {
-    // Trinkets Updated ships a universal Fabric and NeoForge jar.
-    compileOnly "maven.modrinth:XaT8sLP6:${minecraft_version == '26.1' ? 'CFk62USu' : 'lVR1OKgV'}"
-    def dynamicLightsVersion = minecraft_version == '26.1' ? '4.10.0+26.1' : '4.13.0+26.3'
-    compileOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${dynamicLightsVersion}"
+    if (minecraft_version == '1.21.1') {
+        compileOnly 'dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:4.8.11+1.21.1:mojmap'
+    } else {
+        compileOnly("net.blay09.mods:waystones-common:${sharedVersion == '26.1' ? '26.1.2.18' : '26.3.0.3'}") { transitive = false }
+        compileOnly("net.blay09.mods:balm-common:${sharedVersion == '26.1' ? '26.1.2.15' : '26.3.0.3'}") { transitive = false }
+        compileOnly("net.blay09.mods:shogi-api:${sharedVersion == '26.1' ? '26.1.2.12' : '26.3.0.3'}") { transitive = false }
+        // Trinkets Updated ships a universal Fabric and NeoForge jar.
+        compileOnly "maven.modrinth:XaT8sLP6:${['26.1': 'CFk62USu', '26.3': 'lVR1OKgV', '26.4': 'vL6jFN3i'][sharedVersion]}"
+        def dynamicLightsVersion = ['26.1': '4.10.0+26.1', '26.3': '4.13.0+26.3', '26.4': '4.14.0+26.4'][sharedVersion]
+        compileOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${dynamicLightsVersion}"
+    }
     testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.named('processResources') {
+    if (minecraft_version == '1.21.1') {
+        exclude 'datapacks/create_farmers_delight/**', 'assets/frenchies/train_hat_info/**',
+                'assets/frenchies/**/exercise_wheel*', 'data/frenchies/**/exercise_wheel.json'
+        def overlayRoot = rootProject.file('versions/1.21.1/resources').toPath()
+        def loaderOverlay = file('target/resources').toPath()
+        eachFile { entry ->
+            if (entry.file.toPath().startsWith(loaderOverlay)) return
+            if (loaderOverlay.resolve(entry.path).toFile().isFile()) { entry.exclude(); return }
+            if (entry.file.toPath().startsWith(overlayRoot)) return
+            if (overlayRoot.resolve(entry.path).toFile().isFile()
+                    || entry.path in ['data/frenchies/recipe/front_pack_dyed.json', 'data/frenchies/recipe/winged_front_pack_dyed.json']) entry.exclude()
+        }
+        filesMatching('*.mixins.json') { filter { it.replace('JAVA_25', 'JAVA_21') } }
+    }
 }
 tasks.named('test') { useJUnitPlatform() }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
+if (minecraft_version == '1.21.1') apply from: rootProject.file('gradle/minecraft-1.21.1.gradle')
+
 stonecutter {
     replacements {
         string {
-            direction = project.minecraft_version == '26.3'
+            direction = project.minecraft_version in ['26.3', '26.4']
             replace('BlockPos.withinManhattan(', 'BlockPos.withinBoxByManhattanDistance(')
             replace('mc.screen', 'mc.gui.screen()')
             replace('mc.setScreen(', 'mc.gui.setScreen(')
@@ -64,8 +101,35 @@ stonecutter {
             replace('Blocks.RED_BED', 'Blocks.BED.red()')
             replace('Blocks.BLUE_BED', 'Blocks.BED.blue()')
         }
+        if (project.minecraft_version == '26.4') {
+            string {
+                direction = true
+                replace('net.minecraft.client.renderer.RenderPipelines;', 'net.minecraft.client.gui.GuiPipeline;')
+                replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
+                replace('extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a)', 'extractContents(GuiGraphicsExtractor g)')
+                replace('extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a)', 'extractBackground(GuiGraphicsExtractor g)')
+                replace('draw(GuiGraphicsExtractor gui, DeltaTracker delta)', 'draw(GuiGraphicsExtractor gui)')
+                replace('drawWarning(GuiGraphicsExtractor gui, DeltaTracker delta)', 'drawWarning(GuiGraphicsExtractor gui)')
+                replace('net.minecraft.world.level.block.SoundType;', 'net.minecraft.world.level.block.sounds.BlockSoundSets;\nimport net.minecraft.world.level.block.sounds.BlockSoundSet;')
+                replace('SoundType.WOOD', 'BlockSoundSets.WOOD')
+                replace('SoundEvents.WOOL_HIT', 'SoundEvents.WOOL.hitSound().orElseThrow().value()')
+                replace('SoundType.WOOL', 'BlockSoundSets.WOOL')
+                replace('String name, SoundType sound', 'String name, ResourceKey<BlockSoundSet> sound')
+                replace('RegisterGuiLayersEvent', 'RegisterHudLayersEvent')
+                replace('properties.spawnEgg(', 'properties.spawns(')
+                replace('adultSounds().whineSound().value()', 'adultSounds().whineSound().orElseThrow().value()')
+                replace('adultSounds().ambientSound().value()', 'adultSounds().ambientSound().orElseThrow().value()')
+                replace('sounds(recipient, bark.value()', 'sounds(recipient, bark.orElseThrow().value()')
+                replace('existsAtPosition(PoiTypes.HOME,', 'existsAtPosition(PoiTypes.HOME.unwrapKey().orElseThrow(),')
+            }
+            regex {
+                direction = true
+                replace(/([\w.]+)\.getTextureDiffuseColor\(\)/, 'net.minecraft.util.CommonColors.TEXTURE_TINT_COLORS.pick($1)',
+                        /net\.minecraft\.util\.CommonColors\.TEXTURE_TINT_COLORS\.pick\(([\w.]+)\)/, '$1.getTextureDiffuseColor()')
+            }
+        }
         regex {
-            direction = project.minecraft_version == '26.3'
+            direction = project.minecraft_version in ['26.3', '26.4']
             replace(/(?<![\w.])EntityType\.(?=[A-Z_]+\b)/, 'EntityTypes.',
                     /(?<![\w.])EntityTypes\.(?=[A-Z_]+\b)/, 'EntityType.')
         }

@@ -19,7 +19,11 @@ import net.minecraft.resources.Identifier;
  * Uses variant-specific textures for fawn and brindle Frenchies.
  * The texture for this model is the same as the frenchie entity
  */
+//? if >=26.1 {
 public class FrontpackLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
+//?} else {
+/*public class FrontpackLayer extends RenderLayer<net.minecraft.client.player.AbstractClientPlayer, PlayerModel<net.minecraft.client.player.AbstractClientPlayer>> {
+*///?}
     private final AdventureOutfitModels clothes = new AdventureOutfitModels();
 
     static final Identifier FABRIC = Identifier.withDefaultNamespace("textures/block/white_wool.png");
@@ -36,7 +40,11 @@ public class FrontpackLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             Identifier.fromNamespaceAndPath(Frenchies.MOD_ID,
                     "textures/entity/frenchie/frenchie_brindle_texture.png");
 
+    //? if >=26.1 {
     public FrontpackLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, EntityModelSet modelSet) {
+    //?} else {
+    /*public FrontpackLayer(RenderLayerParent<net.minecraft.client.player.AbstractClientPlayer, PlayerModel<net.minecraft.client.player.AbstractClientPlayer>> parent, EntityModelSet modelSet) {
+    *///?}
         super(parent);
 
         // Bake the frontpack model from registered layer definition
@@ -47,8 +55,15 @@ public class FrontpackLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     }
 
     @Override
+    //? if >=26.1 {
     public void submit(PoseStack poseStack, SubmitNodeCollector nodeCollector,
                       int packedLight, AvatarRenderState renderState, float yRot, float xRot) {
+    //?} else {
+    /*public void render(PoseStack poseStack, net.minecraft.client.renderer.MultiBufferSource buffers, int packedLight,
+                       net.minecraft.client.player.AbstractClientPlayer player, float walk, float speed, float partialTick, float age, float yaw, float pitch) {
+        var renderState = new AvatarRenderState(player, partialTick);
+        var nodeCollector = new net.j40climb.frenchies.compat.client.ModelBuffers(buffers);
+    *///?}
 
         var pack = FrontpackRenderData.get(renderState);
         if (pack == null || renderState.isInvisible) return;
@@ -65,6 +80,7 @@ public class FrontpackLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         poseStack.translate(0.0, -0.8, 0.0);
 
         // Render the frontpack model with the variant-specific texture
+        //? if >=26.1 {
         renderColoredCutoutModel(
                 this.frontpackModel,
                 texture,
@@ -81,6 +97,14 @@ public class FrontpackLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             renderColoredCutoutModel(dyedFabricModel, FABRIC, poseStack, nodeCollector, packedLight,
                     renderState, tint, renderState.outlineColor);
         }
+        //?} else {
+        /*frontpackModel.setupAnim(renderState);
+        renderColoredCutoutModel(frontpackModel, texture, poseStack, buffers, packedLight, player, -1);
+        if (pack.tint() != null) {
+            dyedFabricModel.setupAnim(renderState);
+            renderColoredCutoutModel(dyedFabricModel, FABRIC, poseStack, buffers, packedLight, player, pack.tint());
+        }
+        *///?}
         if (pack.aviator()) {
             frontpackModel.setupAnim(renderState);
             var clothesCollector = nodeCollector.order(2);

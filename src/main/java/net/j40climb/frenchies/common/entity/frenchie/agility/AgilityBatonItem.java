@@ -1,5 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.agility;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
+
 import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.minecraft.core.BlockPos;
@@ -110,6 +112,6 @@ public final class AgilityBatonItem extends Item {
     }
 
     static void tell(ServerPlayer player, String key, Object... args) {
-        player.sendOverlayMessage(Component.translatable("frenchie.frenchies.agility." + key, args));
+        CompanionMessages.overlay(player, Component.translatable("frenchie.frenchies.agility." + key, args));
     }
 }

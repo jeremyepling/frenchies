@@ -1,3 +1,4 @@
+//? if >=26.1 {
 package net.j40climb.frenchies.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -27,3 +28,4 @@ abstract class AvatarRendererMixin {
         FrontpackAppearance.drawLabel(state, pose, collector, camera);
     }
 }
+//?}

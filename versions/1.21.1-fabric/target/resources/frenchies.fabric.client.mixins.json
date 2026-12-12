@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "net.j40climb.frenchies.mixin.client",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "WingedPackLayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

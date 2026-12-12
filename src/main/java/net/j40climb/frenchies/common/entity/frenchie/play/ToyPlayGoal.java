@@ -4,7 +4,9 @@ import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieSwimNavigation;
 
+import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.UUID;
 import net.j40climb.frenchies.common.item.SqueakyToyItem;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -18,11 +20,14 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /** A loose toy stays a normal pickup until a dog actually reaches it. Only the equipped stack is durable. */
 public class ToyPlayGoal extends Goal {
+    private static final double GROUND_TOY_REACH_SQR = 4.0;
     private static final double RETURN_RANGE_SQR = 24 * 24;
     private final FrenchieEntity dog;
     private final TreeStickSearch treeSticks;
@@ -31,6 +36,7 @@ public class ToyPlayGoal extends Goal {
     private boolean running;
     private boolean steeringInWater;
     private ItemEntity thrown;
+    private Vec3 pickupStand;
     private boolean fetchingStick;
     private long returnStickUntil;
     private long offerStickAgain;
@@ -40,6 +46,31 @@ public class ToyPlayGoal extends Goal {
     private long reactAgainAt;
     private long lastPlayerSqueak;
     private UUID lastPlayer;
+    private final Goal playerAttention = new Goal() {
+        { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
+
+        @Override public boolean canUse() {
+            return directedAttention() && soundInRange() && canNoticePlayer();
+        }
+
+        @Override public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override public void start() {
+            dog.getNavigation().stop();
+            dog.getMoveControl().setWantedPosition(dog.getX(), dog.getY(), dog.getZ(), 0);
+            pathTicks = 0;
+        }
+
+        @Override public void tick() {
+            // The projectile may have landed since the selector's last eligibility check.
+            if (directedAttention() && soundInRange()) watchSound();
+        }
+
+        @Override public void stop() {
+            dog.getNavigation().stop();
+            if (directedAttention()) clearAudience();
+        }
+    };
     private boolean audience;
     private boolean squeaked;
     private int pathTicks;
@@ -50,6 +81,32 @@ public class ToyPlayGoal extends Goal {
         treeSticks = new TreeStickSearch(dog);
         anticipation = new FetchAnticipation(dog);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    Goal playerAttention() { return playerAttention; }
+
+    private boolean directedAttention() {
+        return soundSource instanceof Player || soundSource instanceof SqueakyToyProjectile;
+    }
+
+    private boolean soundInRange() {
+        int range = soundSource instanceof SqueakyToyProjectile ? 34 : 12;
+        return soundSource != null && soundSource.isAlive() && dog.distanceToSqr(soundSource) <= range * range
+                && dog.level().getGameTime() < watchUntil;
+    }
+
+    private boolean canNoticePlayer() {
+        return !dog.isFrenchieSleeping() && !dog.isOrderedToSit() && !dog.isSitting()
+                && dog.play().canWatch(true);
+    }
+
+    public boolean noticeThrow(SqueakyToyProjectile ball) {
+        if (!canNoticePlayer() || !dog.getOffhandItem().isEmpty()) return false;
+        soundSource = ball;
+        watchUntil = dog.level().getGameTime() + 60;
+        audience = false;
+        dog.perkToyEars();
+        return true;
     }
 
     boolean carrying() {
@@ -77,14 +134,17 @@ public class ToyPlayGoal extends Goal {
 
     private boolean available(boolean allowWater) {
         return !dog.play().interruptedByOtherActivity() && dog.isAlive() && !dog.hasCompanionJob() && !dog.isOrderedToSit() && !dog.isPassenger()
-                && !dog.isFrenchieSleeping() && !dog.isInLove() && !dog.isOnFire() && dog.hurtTime == 0
+                && !dog.isNoAi() && !dog.isInLove() && !dog.isOnFire() && dog.hurtTime == 0
                 && dog.getTarget() == null && !dog.isInLava() && (allowWater || !dog.isInWater());
     }
 
     public boolean fetch(ItemEntity toy) {
-        if (!available(true) || (liveThrow() && !fetchingStick) || !dog.getOffhandItem().isEmpty()) return false;
+        if (!available(true) || dog.play().dangerNearby() || dog.isLeashed() || dog.isFullyFrozen()
+                || dog.delivery().isDialogOpen() || (dog.isFrenchieSleeping() && !dog.isRestingByPetBed())
+                || (liveThrow() && !fetchingStick) || !dog.getOffhandItem().isEmpty()) return false;
         treeSticks.clear();
         beginFetch(toy, false);
+        dog.setFrenchieSleeping(false);
         return true;
     }
 
@@ -96,6 +156,7 @@ public class ToyPlayGoal extends Goal {
         clearAnticipation();
         fetchingStick = stick;
         thrown = toy;
+        pickupStand = null;
         fetchUntil = dog.level().getGameTime() + 240;
         clearAudience();
         pathTicks = 0;
@@ -109,7 +170,14 @@ public class ToyPlayGoal extends Goal {
     /** Returns true only when filling a new audience place. Dog squeaks can turn heads, never recruit. */
     public boolean hear(Entity source, boolean space) {
         long now = dog.level().getGameTime();
-        if (!available(false) || carrying() || liveThrow() || now < reactAgainAt) return false;
+        if (dog.isFrenchieSleeping() || !available(false) || hasJob()) return false;
+        // An incidental dog squeak cannot mute a player's next cue.
+        if (now < reactAgainAt && !(source instanceof Player && soundSource instanceof FrenchieEntity)) return false;
+        if (source instanceof Player) {
+            if (!canNoticePlayer() || soundSource instanceof SqueakyToyProjectile && soundInRange()) return false;
+        } else if (liveThrow() || directedAttention() && soundInRange()) {
+            return false;
+        }
         boolean alreadyWatching = watching(source);
         if (audience && now < watchUntil && !alreadyWatching) return false;
         boolean recruit = source instanceof Player && space && source.getUUID().equals(lastPlayer)
@@ -137,13 +205,14 @@ public class ToyPlayGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        if (!available(hasJob())) {
+        if (dog.isFrenchieSleeping() || !available(hasJob())) {
             thrown = null;
             clearAudience();
             clearAnticipation();
             return false;
         }
         if (!liveThrow()) thrown = null;
+        if (playerAttention.canUse()) return false;
         if (thrown == null && canAnticipate()) return true;
         clearAnticipation();
         if (thrown == null && !carrying()) {
@@ -152,8 +221,7 @@ public class ToyPlayGoal extends Goal {
         }
         return thrown != null || ((carrying() || returningStick()) && dog.getOwner() instanceof Player p && p.isAlive() && !p.isSpectator()
                 && dog.distanceToSqr(p) < RETURN_RANGE_SQR)
-                || (soundSource != null && soundSource.isAlive() && !soundSource.isRemoved()
-                && dog.distanceToSqr(soundSource) <= 12 * 12 && dog.level().getGameTime() < watchUntil);
+                || (!directedAttention() && soundInRange());
     }
 
     private boolean returningStick() {
@@ -197,8 +265,11 @@ public class ToyPlayGoal extends Goal {
                 return;
             }
             BlockPos water = fetchingStick ? null : waterAt(thrown);
-            if (dog.distanceToSqr(thrown) < 2.25 && (thrown.onGround() || water != null) && dog.hasLineOfSight(thrown)
-                    && dog.getOffhandItem().isEmpty()) {
+            boolean groundToy = !fetchingStick && thrown.onGround() && water == null && !dog.isInWater();
+            boolean inReach = groundToy
+                    ? dog.distanceToSqr(thrown) <= GROUND_TOY_REACH_SQR && seesToyFrom(dog.getEyePosition(), thrown)
+                    : dog.distanceToSqr(thrown) < 2.25 && (thrown.onGround() || water != null) && dog.hasLineOfSight(thrown);
+            if (inReach && dog.getOffhandItem().isEmpty()) {
                 ItemStack stack = thrown.getItem();
                 dog.setItemSlot(EquipmentSlot.OFFHAND, stack.split(1));
                 dog.setGuaranteedDrop(EquipmentSlot.OFFHAND);
@@ -294,8 +365,20 @@ public class ToyPlayGoal extends Goal {
             resetSwim();
             pathTicks = 0;
         }
+        // Ground navigation can finish within waypoint tolerance, just outside the toy's reach.
+        if (pickupStand != null && target == thrown && water == null && dog.onGround()
+                && dog.position().distanceToSqr(pickupStand) <= 1.25 * 1.25
+                && pickupStand.distanceToSqr(thrown.position()) <= GROUND_TOY_REACH_SQR
+                && seesToyFrom(pickupStand.add(0, dog.getEyeHeight(), 0), thrown)
+                && PlaySafety.clearGroundSegment(dog, dog.position(), pickupStand)) {
+            dog.getNavigation().stop();
+            dog.getMoveControl().setWantedPosition(pickupStand.x, pickupStand.y, pickupStand.z, speed);
+            return;
+        }
         if (pathTicks-- <= 0) {
-            if (water == null) {
+            if (water == null && !fetchingStick && target instanceof ItemEntity toy && toy.onGround() && !dog.isInWater()) {
+                approachGroundToy(toy, speed);
+            } else if (water == null) {
                 dog.getNavigation().moveTo(target.getX(), target.getY(), target.getZ(), speed);
             } else {
                 var route = dog.getNavigation().createPath(water, 0);
@@ -309,16 +392,57 @@ public class ToyPlayGoal extends Goal {
         }
     }
 
+    private boolean seesToyFrom(Vec3 eyes, ItemEntity toy) {
+        return dog.level().clip(new ClipContext(eyes, toy.getBoundingBox().getCenter(),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, dog)).getType() == HitResult.Type.MISS;
+    }
+
+    private void approachGroundToy(ItemEntity toy, double speed) {
+        var navigation = dog.getNavigation();
+        pickupStand = null;
+        var direct = navigation.createPath(toy.blockPosition(), 0);
+        // A path can end on the far side of a partial block even when it reports the target reached.
+        if (direct != null && direct.canReach() && !direct.isDone()) {
+            Vec3 end = direct.getEntityPosAtNode(dog, direct.getNodeCount() - 1);
+            if (end.distanceToSqr(toy.position()) <= GROUND_TOY_REACH_SQR
+                    && seesToyFrom(end.add(0, dog.getEyeHeight(), 0), toy)) {
+                pickupStand = end;
+                navigation.moveTo(direct, speed);
+                return;
+            }
+        }
+        var stands = new HashSet<BlockPos>();
+        var level = (ServerLevel) dog.level();
+        BlockPos center = toy.blockPosition();
+        for (var pos : BlockPos.betweenClosed(center.offset(-2, -2, -2), center.offset(2, 2, 2))) {
+            if (Vec3.atBottomCenterOf(pos).distanceToSqr(toy.position()) > GROUND_TOY_REACH_SQR) continue;
+            Vec3 feet = CompanionRoster.safeAt(level, pos, dog);
+            if (feet != null && feet.distanceToSqr(toy.position()) <= GROUND_TOY_REACH_SQR
+                    && seesToyFrom(feet.add(0, dog.getEyeHeight(), 0), toy)) stands.add(pos.immutable());
+        }
+        if (!stands.isEmpty()) {
+            var route = navigation.createPath(stands, 0);
+            if (route != null && route.canReach()) {
+                pickupStand = route.getEntityPosAtNode(dog, route.getNodeCount() - 1);
+                navigation.moveTo(route, speed);
+                return;
+            }
+        }
+        navigation.stop();
+    }
+
     @Override
     public void stop() {
         running = false;
         resetSwim();
         dog.getNavigation().stop();
-        clearAudience();
+        // The selector stops passive toy play before starting a newly accepted player cue.
+        if (!directedAttention()) clearAudience();
         clearAnticipation();
         treeSticks.clear();
         thrown = null;
         fetchingStick = false;
+        pickupStand = null;
         pathTicks = 0;
     }
 }

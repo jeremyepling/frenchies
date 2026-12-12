@@ -12,9 +12,17 @@ final class FrenchieMouthLayer extends RenderLayer<FrenchieRenderState, Frenchie
         super(parent);
     }
 
+    //? if >=26.1 {
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, FrenchieRenderState state,
                        float yaw, float pitch) {
+    //?} else {
+    /*@Override public void render(PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
+                                 net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity entity, float walk, float speed,
+                                 float partialTick, float age, float yaw, float pitch) {
+        var state = getParentModel().state;
+        var collector = new net.j40climb.frenchies.compat.client.ModelBuffers(buffers);
+    *///?}
         if (state.isInvisible || (state.mouthItem.isEmpty() && state.noseBubbleFacing == null)) return;
         pose.pushPose();
         getParentModel().setupAnim(state);
@@ -23,7 +31,12 @@ final class FrenchieMouthLayer extends RenderLayer<FrenchieRenderState, Frenchie
             // Use the animated muzzle for position, retaining the same camera-facing film as a free bubble.
             pose.translate(0, -4.25 / 16, -0.65 / 16);
             var center = pose.last().pose().getTranslation(new org.joml.Vector3f());
+            //? if >=26.1 {
             pose.last().set(state.noseBubbleFacing);
+            //?} else {
+            /*pose.last().pose().set(state.noseBubbleFacing.pose());
+            pose.last().normal().set(state.noseBubbleFacing.normal());
+            *///?}
             pose.last().pose().setTranslation(center);
             PlayBubbleRenderer.submitFilm(pose, collector, light, state.isBaby ? 0.04F : 0.08F);
         } else {
@@ -43,7 +56,13 @@ final class FrenchieMouthLayer extends RenderLayer<FrenchieRenderState, Frenchie
             } else {
                 pose.scale(0.72F, 0.72F, 0.72F);
             }
+            //? if >=26.1 {
             state.mouthItem.submit(pose, collector, light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            //?} else {
+            /*net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(state.mouthItem,
+                    net.minecraft.world.item.ItemDisplayContext.GROUND, light, OverlayTexture.NO_OVERLAY, pose, buffers,
+                    entity.level(), entity.getId());
+            *///?}
         }
         pose.popPose();
     }

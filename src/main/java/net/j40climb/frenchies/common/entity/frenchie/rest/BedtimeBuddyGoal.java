@@ -1,5 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.rest;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
+
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.network.chat.Component;
@@ -33,12 +35,12 @@ public final class BedtimeBuddyGoal extends Goal {
                         && dog.isFrenchieSleeping() && besideBed(dog, owner.getSleepingPos().orElseThrow())).isEmpty();
         if (hasBuddy) {
             owner.addEffect(new MobEffectInstance(FrenchieRegistry.WELL_RESTED, 20 * 120, 0, false, false, true));
-            owner.sendOverlayMessage(Component.translatable("frenchie.frenchies.bedtime.rested"));
+            CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.bedtime.rested"));
         }
     }
 
     public static @Nullable BlockPos ownerBed(FrenchieEntity dog) {
-        if (dog.hasCompanionJob() || dog.isInWater() || dog.isTetheredToPost()
+        if (dog.hasCompanionJob() || dog.isInWater() || dog.mayBeLeashed() || dog.isStayingAtPetBed()
                 || !(dog.getOwner() instanceof Player owner)) return null;
         var bed = owner.getSleepingPos().orElse(null);
         if (bed == null || dog.distanceToSqr(owner) > 100) return null;

@@ -20,7 +20,9 @@ import java.util.List;
 
 @Mixin(targets = "net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement$Placer")
 abstract class VillageDoghouseMixin {
+    //? if <26.4 {
     @Shadow @Final private Registry<StructureTemplatePool> pools;
+    //?}
     @Shadow @Final private List<? super PoolElementStructurePiece> pieces;
     @Unique private StructurePoolElement frenchies$doghouse;
     @Unique private boolean frenchies$doghousePlaced;
@@ -30,10 +32,18 @@ abstract class VillageDoghouseMixin {
     @WrapOperation(method = "tryPlacingChildren", at = @At(value = "INVOKE", ordinal = 0,
             target = "Lnet/minecraft/world/level/levelgen/structure/pools/StructureTemplatePool;getShuffledTemplates(Lnet/minecraft/util/RandomSource;)Ljava/util/List;"))
     private List<StructurePoolElement> frenchies$offerDoghouse(StructureTemplatePool pool, RandomSource random,
-                                                               Operation<List<StructurePoolElement>> original) {
+                                                               Operation<List<StructurePoolElement>> original
+                                                               //? if >=26.4 {
+                                                               /*, @com.llamalad7.mixinextras.sugar.Local net.minecraft.resources.ResourceKey<StructureTemplatePool> poolName
+                                                               *///?}
+    ) {
         List<StructurePoolElement> candidates = original.call(pool, random);
         if (frenchies$doghousePlaced || !CompanionSettings.villageDoghouses()) return candidates;
+        //? if <26.4 {
         Identifier key = pools.getKey(pool);
+        //?} else {
+        /*Identifier key = poolName.identifier();
+        *///?}
         if (key == null || !key.getNamespace().equals("minecraft")) return candidates;
         String style = switch (key.getPath()) {
             case "village/plains/houses" -> "plains";

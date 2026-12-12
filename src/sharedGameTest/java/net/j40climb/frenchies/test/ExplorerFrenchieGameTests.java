@@ -132,6 +132,8 @@ final class ExplorerFrenchieGameTests {
         var owner = player(h, 1.5, 5.5);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 2, 1, 5);
         dog.tame(owner);
+        // Keep unrelated idle wandering from moving the dog during the arrival-bow measurement.
+        dog.goalSelector.removeAllGoals(goal -> goal instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
         var farMap = map(h, h.absolutePos(new BlockPos(60, 1, 5)), MapDecorationTypes.PLAINS_VILLAGE);
         BlockPos pillar = new BlockPos(10, 1, 5);
         fill(h, pillar, pillar.above(2), Blocks.OBSIDIAN);

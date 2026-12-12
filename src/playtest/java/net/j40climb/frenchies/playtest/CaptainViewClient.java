@@ -9,7 +9,9 @@ import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.EntityHitResult;
+//? if >=26.1 {
 import net.minecraft.world.entity.player.Input;
+//?}
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -45,11 +47,25 @@ public final class CaptainViewClient {
 
     @SubscribeEvent
     public static void input(MovementInputUpdateEvent event) {
+        //? if >=26.1 {
         switch (step) {
             case BASELINE, SOLO, STRAIGHT, GLANCE, RIGHT, LEFT ->
                     event.getInput().keyPresses = new Input(true, false, step == Step.LEFT, step == Step.RIGHT, false, false, false);
             case LEAVE -> event.getInput().keyPresses = new Input(false, false, false, false, false, true, false);
         }
+        //?} else {
+        /*var input = event.getInput();
+        switch (step) {
+            case BASELINE, SOLO, STRAIGHT, GLANCE, RIGHT, LEFT -> {
+                input.up = true;
+                input.left = step == Step.LEFT;
+                input.right = step == Step.RIGHT;
+                input.forwardImpulse = 1;
+                input.leftImpulse = input.left ? 1 : input.right ? -1 : 0;
+            }
+            case LEAVE -> input.shiftKeyDown = true;
+        }
+        *///?}
     }
 
     @SubscribeEvent

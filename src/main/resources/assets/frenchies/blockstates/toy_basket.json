@@ -1,7 +1,25 @@
 {
-  "variants": {
-    "": {
-      "model": "frenchies:block/toy_basket"
+  "multipart": [
+    {
+      "apply": {
+        "model": "frenchies:block/toy_basket"
+      }
+    },
+    {
+      "when": {
+        "ball": "true"
+      },
+      "apply": {
+        "model": "frenchies:block/toy_basket_ball"
+      }
+    },
+    {
+      "when": {
+        "bubbles": "true"
+      },
+      "apply": {
+        "model": "frenchies:block/toy_basket_bubbles"
+      }
     }
-  }
+  ]
 }

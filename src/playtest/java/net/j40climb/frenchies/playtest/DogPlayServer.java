@@ -12,7 +12,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Entity;
 //? if <26.3 {
@@ -63,7 +65,7 @@ final class DogPlayServer {
     *///?}
 
     static boolean finished(ServerPlayer owner, ServerPlayer visitor, Path root, int phase) {
-        var level = owner.level();
+        var level = PlaytestLevel.of(owner);
         var dog = (FrenchieEntity) level.getEntity(DOG);
         switch (step) {
             case JOIN -> {
@@ -254,9 +256,9 @@ final class DogPlayServer {
 
     private static void placePlayers(ServerPlayer owner, ServerPlayer visitor) {
         owner.setGameMode(GameType.CREATIVE);
-        owner.teleportTo(owner.level(), YARD.getX() + 0.5, YARD.getY(), YARD.getZ() - 3.0, Set.of(), 0, 12, true);
+        owner.teleportTo(PlaytestLevel.of(owner), YARD.getX() + 0.5, YARD.getY(), YARD.getZ() - 3.0, Set.of(), 0, 12, true);
         visitor.setGameMode(GameType.SPECTATOR);
-        visitor.teleportTo(visitor.level(), YARD.getX() + 3.0, YARD.getY() - 0.65, YARD.getZ() - 1.4, Set.of(), 0, 0, true);
+        visitor.teleportTo(PlaytestLevel.of(visitor), YARD.getX() + 3.0, YARD.getY() - 0.65, YARD.getZ() - 1.4, Set.of(), 0, 0, true);
     }
 
     private static void cue(ServerPlayer player, String message) {

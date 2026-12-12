@@ -10,7 +10,9 @@ import net.minecraft.client.Screenshot;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+//? if >=26.1 {
 import net.minecraft.world.entity.animal.wolf.WolfSoundVariants;
+//?}
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
@@ -45,8 +47,12 @@ public final class DeliveryMultiplayerClient {
         if (!"Visitor".equals(ROLE)) return;
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
+        //? if >=26.1 {
         var expected = mc.level.registryAccess().lookupOrThrow(Registries.WOLF_SOUND_VARIANT)
                 .getOrThrow(WolfSoundVariants.PUGLIN).value().adultSounds().ambientSound().value().location();
+        //?} else {
+        /*var expected = net.minecraft.sounds.SoundEvents.WOLF_AMBIENT.getLocation();
+        *///?}
         var sound = event.getSound();
         if (sound.getIdentifier().equals(expected)
                 && mc.player.distanceToSqr(sound.getX(), sound.getY(), sound.getZ()) < 25) {

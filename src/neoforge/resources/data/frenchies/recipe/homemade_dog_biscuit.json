@@ -1,0 +1,19 @@
+{
+  "category": "misc",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "farmersdelight"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "frenchies:homemade_dog_biscuit"
+  },
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:wheat",
+    "#minecraft:eggs",
+    "minecraft:carrot"
+  ]
+}

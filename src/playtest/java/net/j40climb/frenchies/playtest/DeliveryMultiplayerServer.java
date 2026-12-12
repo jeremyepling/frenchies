@@ -9,7 +9,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+//? if >=26.1 {
 import net.minecraft.world.clock.ClockTimeMarkers;
+//?}
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -113,7 +115,7 @@ public final class DeliveryMultiplayerServer {
     }
 
     private static void advance(ServerPlayer owner, ServerPlayer recipient) throws IOException {
-        var level = owner.level();
+        var level = PlaytestLevel.of(owner);
         var dog = (FrenchieEntity) level.getEntity(DOG);
         switch (step) {
             case JOIN -> {
@@ -192,7 +194,7 @@ public final class DeliveryMultiplayerServer {
         player.setGameMode(GameType.SURVIVAL);
         player.getInventory().clearContent();
         player.getInventory().setSelectedSlot(0);
-        player.teleportTo(player.level(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, Set.of(), 180, 15, true);
+        player.teleportTo(PlaytestLevel.of(player), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, Set.of(), 180, 15, true);
     }
 
     private static void finish(ServerPlayer owner, ServerPlayer recipient, String result) throws IOException {

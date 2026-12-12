@@ -2,26 +2,31 @@
 # Run Minecraft clients against fresh copies of a closed save. Each scenario has its own copy.
 [CmdletBinding(DefaultParameterSetName = 'Selected')]
 param(
-    [ValidateSet('26.1', '26.3')]
+    [ValidateSet('1.21.1', '26.1', '26.1.2', '26.3', '26.4')]
     [string]$Target = '26.1',
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'workshop', 'kitchen', 'exercisewheel')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
     [string]$SourceWorld,
     [Alias('CuriosJar')][string[]]$AccessoryJar,
+    [string]$CreateAssetsJar,
     [switch]$Offline
 )
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if ($All) {
-    $Scenario = @('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight')
+    $Scenario = @('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'toycharge', 'ownermenu')
 } elseif (!$Scenario) {
     throw 'Choose a client scenario, e.g. -Scenario delivery, or use -All for the full gameplay suite.'
 }
 $checkout = Split-Path $PSScriptRoot -Parent
+if ($Target -eq '1.21.1') {
+    if ($All) { $Scenario = @($Scenario | Where-Object { $_ -ne 'adventureflight' }) }
+    elseif ('adventureflight' -in $Scenario) { throw 'The Happy Ghast flight scenario requires Minecraft 26.1 or later.' }
+}
 $targetDir = Join-Path $checkout "versions/${Target}-neoforge"
 $project = ":${Target}-neoforge"
 if (!$SourceWorld) {
@@ -29,6 +34,10 @@ if (!$SourceWorld) {
 }
 $world = (Resolve-Path -LiteralPath $SourceWorld).Path
 $accessories = @($AccessoryJar | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
+if ($Scenario -contains 'workshop' -or $Scenario -contains 'exercisewheel') {
+    if (!$CreateAssetsJar) { throw 'The workshop scenario needs -CreateAssetsJar pointing to the official Create 1.21.1 asset jar.' }
+    $CreateAssetsJar = (Resolve-Path -LiteralPath $CreateAssetsJar).Path
+}
 $level = Join-Path $world 'level.dat'
 if (!(Test-Path -LiteralPath $level -PathType Leaf)) { throw "Missing level.dat in $world" }
 if (@($Scenario | Sort-Object -Unique).Count -ne $Scenario.Count) { throw 'Select each scenario only once.' }
@@ -64,12 +73,15 @@ try {
             if ($accessories.Count) {
                 $mods = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'mods'))
                 Copy-Item -LiteralPath $accessories -Destination $mods.FullName
-                if ($Target -eq '26.3') {
-                    # Older provider metadata can show a modal warning before Quick Play.
-                    # Preserve the warnings in the log while keeping the scripted launch unattended.
-                    $config = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'config'))
-                    Set-Content -LiteralPath (Join-Path $config.FullName 'neoforge-client.toml') -Value 'showLoadWarnings = false'
-                }
+            }
+            if ($name -in 'workshop', 'exercisewheel') {
+                $assets = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'create_original'))
+                Copy-Item -LiteralPath $CreateAssetsJar -Destination $assets.FullName
+            }
+            if (($accessories.Count -and $Target -eq '26.3') -or $name -in 'workshop', 'exercisewheel') {
+                # Preserve provider warnings in the log while keeping Quick Play unattended.
+                $config = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'config'))
+                Set-Content -LiteralPath (Join-Path $config.FullName 'neoforge-client.toml') -Value 'showLoadWarnings = false'
             }
             & robocopy $world $copy /E /XJ /XF session.lock /R:0 /W:0 /NFL /NDL /NJH /NJS /NP | Out-Null
             if ($LASTEXITCODE -ge 8) { throw "Could not copy $world into $copy (robocopy exit $LASTEXITCODE)." }
@@ -85,11 +97,20 @@ try {
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
-        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend') { @(1) } else { @(1, 2) }
+        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
+        $scenarioOptions = @($options)
+        if ($name -in 'backpack', 'workshop') {
+            $scenarioOptions += '-PwithSophisticatedBackpacks'
+        }
+        if ($name -in 'workshop', 'exercisewheel') { $scenarioOptions += '-PwithCreate=true' }
+        if ($name -eq 'kitchen') { $scenarioOptions += '-PfarmersDelight=true' }
+        if ($name -in 'backpack', 'workshop', 'kitchen') {
+            if ($Target -eq '26.1') { $scenarioOptions += '-Pneo_version=26.1.2.129' }
+        }
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."
             $log = Join-Path $gameDir "phase-$phase.log"
-            & .\gradlew.bat @options "-PplaytestId=$runId" "-PplaytestScenario=$name" "-PplaytestPhase=$phase" "${project}:runWorldPlaytest" *> $log
+            & .\gradlew.bat @scenarioOptions "-PplaytestId=$runId" "-PplaytestScenario=$name" "-PplaytestPhase=$phase" "${project}:runWorldPlaytest" *> $log
             $exitCode = $LASTEXITCODE
             $resultPath = Join-Path $gameDir "phase-$phase.result"
             $result = if (Test-Path -LiteralPath $resultPath) { (Get-Content -Raw -LiteralPath $resultPath).Trim() } else { 'Missing client result' }

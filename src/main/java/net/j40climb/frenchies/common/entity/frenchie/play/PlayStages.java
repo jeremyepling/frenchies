@@ -12,6 +12,11 @@ public final class PlayStages {
     public static final class BellyRub {
         private BellyRub() {}
         public static final int NONE = 0, ROLL_OVER = 1, WAITING = 2, RUBBING = 3, ROLL_UP = 4;
+        public static final int LEAN_IN = 5, PETTING = 6;
+
+        public static boolean acceptsTouch(int stage) {
+            return stage == WAITING || stage == RUBBING || stage == LEAN_IN || stage == PETTING;
+        }
     }
 
     public static final class Digging {

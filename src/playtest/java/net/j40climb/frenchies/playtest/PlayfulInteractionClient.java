@@ -3,6 +3,7 @@ package net.j40climb.frenchies.playtest;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
+import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages.BellyRub;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
@@ -18,11 +19,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Captures actual tracked poses from a second client, while the owner drives the two click gestures. */
+/** Captures tracked poses from a second client while the owner drives the gestures. */
 @EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 public final class PlayfulInteractionClient {
     private static final String ROLE = System.getProperty("frenchies.playfulTest.client");
-    private enum OwnerStep { IDLE, TRICK, BELLY, RUB, EXIT }
+    private enum OwnerStep { IDLE, TRICK, BELLY, PET_LOOK, PET, EXIT }
     private static OwnerStep ownerStep = OwnerStep.IDLE;
     private static int ownerTicks;
     private static final Set<String> captured = new HashSet<>();
@@ -31,6 +32,7 @@ public final class PlayfulInteractionClient {
     private static boolean exit;
     private static boolean rejoined;
     private static boolean stickPortrait;
+    private static boolean petPortrait;
     private static int portraitTicks;
 
     private PlayfulInteractionClient() {}
@@ -47,10 +49,13 @@ public final class PlayfulInteractionClient {
         } else if (text.equals(PlayfulInteractionServer.STICK)) {
             stickPortrait = true;
             portraitTicks = 0;
+        } else if (text.equals(PlayfulInteractionServer.PET_LOOK)) {
+            petPortrait = true;
+            if ("Owner".equals(ROLE)) ownerStep = OwnerStep.PET_LOOK;
         } else if ("Owner".equals(ROLE)) {
             if (text.equals(PlayfulInteractionServer.TRICK)) ownerStep = OwnerStep.TRICK;
             else if (text.equals(PlayfulInteractionServer.BELLY)) ownerStep = OwnerStep.BELLY;
-            else if (text.equals(PlayfulInteractionServer.RUB)) ownerStep = OwnerStep.RUB;
+            else if (text.equals(PlayfulInteractionServer.PET)) ownerStep = OwnerStep.PET;
             ownerTicks = 0;
         }
     }
@@ -64,7 +69,8 @@ public final class PlayfulInteractionClient {
             mc.stop();
             return;
         }
-        if (mc.level == null || mc.player == null || mc.gameMode == null || mc.screen != null) return;
+        if (mc.level == null || mc.player == null || mc.gameMode == null) return;
+        if (mc.screen != null) return;
         if (!(mc.level.getEntity(PlayfulInteractionServer.DOG) instanceof FrenchieEntity dog)) return;
         if ("Owner".equals(ROLE)) owner(mc, dog);
         else if ("Visitor".equals(ROLE)) observer(mc, dog);
@@ -72,24 +78,22 @@ public final class PlayfulInteractionClient {
 
     private static void owner(Minecraft mc, FrenchieEntity dog) {
         switch (ownerStep) {
-            case TRICK -> {
-                if (!mc.player.getMainHandItem().is(Items.BONE)) return;
-                mc.options.keyShift.setDown(true);
+            case TRICK, BELLY -> {
+                if (!mc.player.getMainHandItem().isEmpty()) return;
+                mc.options.keyShift.setDown(false);
                 mc.player.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
-                if (++ownerTicks < 8) return;
+                boolean offered = ownerStep == OwnerStep.TRICK
+                        ? dog.getOffhandItem().is(net.j40climb.frenchies.setup.FrenchieRegistry.SQUEAKY_TOY.get())
+                        : dog.bellyStage() == BellyRub.WAITING;
+                if (!offered || ++ownerTicks < 4) return;
                 mc.gameMode.interact(mc.player, dog,
                         new EntityHitResult(dog, dog.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND);
-                mc.options.keyShift.setDown(false);
                 ownerStep = OwnerStep.IDLE;
             }
-            case BELLY -> {
-                if (!mc.player.getMainHandItem().isEmpty()) return;
-                mc.options.keyShift.setDown(true);
-                mc.player.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
-            }
-            case RUB -> {
+            case PET_LOOK, PET -> {
                 mc.options.keyShift.setDown(false);
-                if (dog.bellyStage() != 2 || ++ownerTicks < 6) return;
+                mc.player.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
+                if (ownerStep == OwnerStep.PET_LOOK || dog.bellyStage() != BellyRub.LEAN_IN) return;
                 mc.gameMode.interact(mc.player, dog,
                         new EntityHitResult(dog, dog.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND);
                 ownerStep = OwnerStep.IDLE;
@@ -105,6 +109,7 @@ public final class PlayfulInteractionClient {
         if (!(mc.getEntityRenderDispatcher().getRenderer(dog) instanceof FrenchieRenderer)) return;
         mc.player.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
         String stem = pose(dog);
+        if (stem == null && petPortrait && !captured.contains("pet-neutral")) stem = "pet-neutral";
         if (stem != null && (stem.equals("dig-stick") || stem.equals("reload-upright-stick"))
                 && ++portraitTicks < 6) return;
         if (stem == null || captured.contains(stem)) {
@@ -122,10 +127,13 @@ public final class PlayfulInteractionClient {
             case "dry-roll" -> 12;
             case "belly-kick-high" -> 2;
             case "belly-kick-low" -> 6;
+            case "pet-neutral" -> 0;
+            case "pet-lean" -> 8;
+            case "pet-nuzzle" -> 3;
             default -> 2;
         };
         long stageAge = stem.startsWith("trick-") ? dog.level().getGameTime() - dog.trickStageStart()
-                : stem.startsWith("belly-") ? dog.level().getGameTime() - dog.bellyStageStart()
+                : stem.startsWith("belly-") || stem.startsWith("pet-") ? dog.level().getGameTime() - dog.bellyStageStart()
                 : stem.startsWith("dry-") || stem.startsWith("snow-") ? (long) dog.weatherAge(0)
                 : (long) dog.digStageAge(0);
         if (stageAge < age || ++frames < (stem.startsWith("belly-kick-") ? 1 : 2)) return;
@@ -148,9 +156,11 @@ public final class PlayfulInteractionClient {
             case 5 -> "trick-roll-up";
             case 6 -> "trick-lap";
             default -> switch (dog.bellyStage()) {
-                case 2 -> "belly-up";
-                case 3 -> dog.level().getGameTime() - dog.bellyStageStart() < 5
+                case BellyRub.ROLL_OVER, BellyRub.WAITING -> "belly-up";
+                case BellyRub.RUBBING -> dog.level().getGameTime() - dog.bellyStageStart() < 5
                         ? "belly-kick-high" : "belly-kick-low";
+                case BellyRub.LEAN_IN -> "pet-lean";
+                case BellyRub.PETTING -> "pet-nuzzle";
                 default -> switch (dog.weatherStage()) {
                     case 1 -> "dry-shake";
                     case 3 -> "dry-shoulder";

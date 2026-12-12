@@ -5,8 +5,10 @@ import io.netty.channel.ChannelOutboundHandlerAdapter;
 import io.netty.channel.ChannelPipeline;
 import io.netty.channel.ChannelPromise;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.Vec3;
@@ -19,9 +21,20 @@ final class GameTestEffects extends ChannelOutboundHandlerAdapter implements Aut
     private int count;
 
     static GameTestEffects sounds(ServerPlayer player, SoundEvent sound, Vec3 position, double radiusSquared) {
+        return sounds(player, sound, position, radiusSquared, packet -> true);
+    }
+
+    static GameTestEffects sounds(ServerPlayer player, SoundEvent sound, Vec3 position, double radiusSquared,
+                                  Predicate<ClientboundSoundPacket> properties) {
         return observe(player, message -> message instanceof ClientboundSoundPacket packet
                 && packet.getSound().value() == sound
-                && position.distanceToSqr(packet.getX(), packet.getY(), packet.getZ()) < radiusSquared);
+                && position.distanceToSqr(packet.getX(), packet.getY(), packet.getZ()) < radiusSquared
+                && properties.test(packet));
+    }
+
+    static GameTestEffects actionBar(ServerPlayer player, Component expected) {
+        return observe(player, message -> message instanceof ClientboundSystemChatPacket packet
+                && packet.overlay() && expected.equals(packet.content()));
     }
 
     static GameTestEffects particles(ServerPlayer player, ParticleType<?> type, Vec3 position, double radiusSquared) {

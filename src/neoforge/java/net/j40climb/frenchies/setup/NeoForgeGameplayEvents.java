@@ -62,15 +62,6 @@ public final class NeoForgeGameplayEvents {
     }
 
     @SubscribeEvent
-    public static void interact(PlayerInteractEvent.EntityInteract event) {
-        var result = FrontpackEvents.interact(event.getEntity(), event.getTarget(), event.getHand());
-        if (result != InteractionResult.PASS) {
-            event.setCancellationResult(result);
-            event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
     public static void useBed(PlayerInteractEvent.RightClickBlock event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         var result = FrenchieCommands.useBed(player, event.getHand(), event.getPos());

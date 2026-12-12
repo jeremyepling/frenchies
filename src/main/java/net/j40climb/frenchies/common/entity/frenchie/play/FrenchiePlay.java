@@ -41,14 +41,21 @@ public final class FrenchiePlay {
     }
 
     public void registerGoals(GoalSelector selector) {
+        selector.addGoal(3, toy.playerAttention());
         selector.addGoal(4, toy);
-        selector.addGoal(4, trick);
+        selector.addGoal(3, trick);
         selector.addGoal(4, bellyRub);
         selector.addGoal(5, digging);
         selector.addGoal(5, new HerdLivestockGoal(dog));
         selector.addGoal(6, weather);
-        selector.addGoal(6, bubbles);
+        selector.addGoal(3, bubbles);
         selector.addGoal(7, slime);
+    }
+
+    boolean ambientPlayActive() { return slime.active() || weather.active(); }
+
+    public boolean respondingToPlayerToy() {
+        return bubbles.engaged() || toy.playerAttention().canUse() || toy.hasJob();
     }
 
     public ToyPlayGoal toy() { return toy; }
@@ -56,9 +63,9 @@ public final class FrenchiePlay {
     public boolean requestDigging(BlockPos broken) { return digging.request(broken); }
     public void inviteSnowball(Vec3 impact) { weather.inviteSnowball(impact); }
 
-    public void requestTrick() { trick.request(); }
-    public void rubBelly(ServerPlayer owner) { bellyRub.rub(owner); }
-    public void cancelBellyRub() { bellyRub.command(); }
+    public void finishedToyPlay() { trick.afterToyPlay(); }
+    public boolean affectionClick(ServerPlayer owner) { return bellyRub.ownerClick(owner); }
+    public void cancelAffection() { bellyRub.command(); }
     public boolean bellyInvitationPending() { return bellyRub.invitationPending(); }
 
     public void tick() {
@@ -99,12 +106,16 @@ public final class FrenchiePlay {
                 || dog.isPassenger() || dog.isLeashed() || dog.isInLove()
                 || dog.isInWater() || dog.isInLava() || dog.isOnFire() || dog.isFullyFrozen() || dog.hurtTime > 0 || dog.getTarget() != null
                 || dog.delivery().isDialogOpen()) return false;
+        return !dangerNearby();
+    }
+
+    boolean dangerNearby() {
         long now = dog.level().getGameTime();
         if (now >= nextDangerCheck) {
             dangerNearby = PlaySafety.dangerNearby(dog);
             nextDangerCheck = now + 4;
         }
-        return !dangerNearby;
+        return dangerNearby;
     }
 
     private boolean stopsOnSleep(Goal goal) {
@@ -119,9 +130,10 @@ public final class FrenchiePlay {
     }
 
     public void interrupt(GoalSelector selector) {
-        stopRunning(selector, goal -> goal == toy || goal == dog.reactions().ownerConcern() || stopsOnSleep(goal));
+        stopRunning(selector, goal -> goal == toy || goal == toy.playerAttention() || goal == dog.reactions().ownerConcern() || stopsOnSleep(goal));
 
         // A thrown toy, invitation or sleeping spectator can be pending outside the selector.
+        toy.playerAttention().stop();
         toy.stop();
         bubbles.stop();
         digging.stop();

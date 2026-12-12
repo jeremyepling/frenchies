@@ -7,7 +7,9 @@ import net.j40climb.frenchies.common.entity.frenchie.reaction.DangerReaction;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
+//? if >=26.1 {
 import net.minecraft.client.animation.KeyframeAnimation;
+//?}
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -16,7 +18,11 @@ import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
+//? if >=26.1 {
 public class FrenchieModel extends EntityModel<FrenchieRenderState> {
+//?} else {
+/*public class FrenchieModel extends net.j40climb.frenchies.compat.client.AnimatedModel<net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity> {
+*///?}
 
     public static final ModelLayerLocation FRENCHIE = new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "frenchie"), "frenchie"); // is path is folder under textures/entity?
@@ -34,8 +40,8 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     private final ModelPart root;
     private final ModelPart body;
     private final ModelPart head;
+    private final ModelPart tail;
     private final ModelPart tongue;
-    private final ModelPart openMouth;
     private final ModelPart[] feet;
 
     public FrenchieModel(ModelPart root) {
@@ -43,8 +49,8 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         this.root = root.getChild("root");
         this.body = this.root.getChild("body");
         this.head = this.body.getChild("head");
+        this.tail = this.body.getChild("chest").getChild("tail");
         this.tongue = head.getChild("tongue");
-        this.openMouth = head.getChild("open_mouth");
         this.feet = new ModelPart[]{body.getChild("leg_front_left"), body.getChild("leg_front_right"),
                 body.getChild("leg_back_left"), body.getChild("leg_back_right")};
 
@@ -80,11 +86,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         earL.addOrReplaceChild("earL_behind_r1", CubeListBuilder.create().texOffs(1, 21).addBox(0.0F, -2.8377F, 2.9587F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F))
                 .texOffs(1, 24).addBox(0.0F, -2.8377F, 2.9087F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.2618F));
 
-        FrenchieTravelGesture.addTongue(head);
-        // Use the dark muzzle colors already present in both coat textures.
-        head.addOrReplaceChild("open_mouth", CubeListBuilder.create().texOffs(48, 3)
-                        .addBox(-1.65F, -0.2F, -1.3F, 3.3F, 0.85F, 1.3F),
-                PartPose.offset(0.017F, 2.55F, -4.04F));
+        FrenchieTravelGesture.addMouthParts(head);
 
         PartDefinition chest = body.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(1, 1).addBox(-3.5F, -4.25F, -5.5F, 7.0F, 7.0F, 11.0F, new CubeDeformation(0.0F)), PartPose.offset(0.5F, 1.25F, 1.5F));
 
@@ -101,11 +103,27 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         return LayerDefinition.create(meshdefinition, 64, 64);
     }
 
+    //? if >=26.1 {
     @Override
     public void setupAnim(FrenchieRenderState renderState) {
         super.setupAnim(renderState);
+    //?} else {
+    /*FrenchieRenderState state;
+    @Override public void setupAnim(net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity entity, float walk,
+                                    float speed, float age, float yaw, float pitch) {
+        state.walkAnimationPos = walk;
+        state.walkAnimationSpeed = speed;
+        state.ageInTicks = age;
+        state.yRot = yaw;
+        state.xRot = pitch;
+        setupAnim(state);
+    }
+
+    public void setupAnim(FrenchieRenderState renderState) {
+        root().getAllParts().forEach(ModelPart::resetPose);
+    *///?}
         tongue.visible = renderState.captain;
-        openMouth.visible = false;
+        if (renderState.inNether) FrenchieTravelGesture.applyPant(head, renderState.ageInTicks);
         if (renderState.outfit == AdventureOutfit.CAPTAIN) head.zScale = 1.4F;
 
         if (renderState.dangerReaction != DangerReaction.NONE) {
@@ -115,6 +133,10 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         }
         if (renderState.trickStage != PlayStages.Trick.NONE) {
             applyTrick(renderState);
+            return;
+        }
+        if (renderState.bellyStage == PlayStages.BellyRub.LEAN_IN || renderState.bellyStage == PlayStages.BellyRub.PETTING) {
+            applyPetting(renderState);
             return;
         }
         if (renderState.bellyStage != PlayStages.BellyRub.NONE) {
@@ -210,7 +232,9 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
 
         // Apply walk animation (swimming uses its own animation state below)
         if (!renderState.isSwimming) {
-            this.walkingAnimation.applyWalk(renderState.walkAnimationPos, renderState.walkAnimationSpeed, 2.5F, 2.5F);
+            float phase = renderState.walkAnimationPos;
+            if (!renderState.isSitting && !renderState.isSleeping) phase += renderState.extraRunPhase;
+            this.walkingAnimation.applyWalk(phase, renderState.walkAnimationSpeed, 2.5F, 2.5F);
         }
 
         // Apply swim animation when in water
@@ -233,7 +257,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         this.idlingAnimation.apply(renderState.idleAnimationState, renderState.ageInTicks, 1.0F);
         float celebration = renderState.isSleeping || renderState.isSwimming || renderState.presenting ? 0f : renderState.celebrationBow;
         if (celebration > 0f) {
-            float bow = celebration * (1f - Mth.clamp(renderState.walkAnimationSpeed * 10f, 0f, 1f));
+            float bow = celebration * (1f - Math.clamp(renderState.walkAnimationSpeed * 10f, 0f, 1f));
             head.xRot -= 0.25F * celebration;
             if (!renderState.isSitting && renderState.playPose == PlayPose.NONE) {
                 body.xRot += 0.32F * bow;
@@ -257,7 +281,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
             head.xRot -= 0.14F;
         }
         if (renderState.playPose == PlayPose.BUBBLE_WATCH && (renderState.isSleeping || renderState.isSitting)) {
-            head.yRot += Mth.clamp(renderState.yRot, -25F, 25F) * Mth.DEG_TO_RAD;
+            head.yRot += Math.clamp(renderState.yRot, -25F, 25F) * Mth.DEG_TO_RAD;
             head.xRot -= 0.1F;
         }
         if (attention > 0 && !renderState.isSleeping && !renderState.isSitting) {
@@ -274,7 +298,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     private void applyAdventurePose(FrenchieRenderState state) {
         if (state.adventureFlying) FrenchieTravelGesture.flattenEars(head, 1F);
         if (state.dragonDuckTime > 0 && !state.isSleeping && !state.isSwimming) {
-            float duck = Mth.clamp(Math.min(22F - state.dragonDuckTime, state.dragonDuckTime) / 4F, 0F, 1F);
+            float duck = Math.clamp(Math.min(22F - state.dragonDuckTime, state.dragonDuckTime) / 4F, 0F, 1F);
             head.xRot += 0.47F * duck;
             head.y += 0.95F * duck;
             body.y += (state.isSitting ? 0.2F : 0.85F) * duck;
@@ -290,7 +314,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         if (state.playPose == PlayPose.FETCH_RUN) {
             walkingAnimation.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 3F, 2.5F);
         } else if (state.playPose == PlayPose.FETCH_REAR) {
-            float progress = Mth.clamp(state.playPoseAge / PlayPose.FETCH_REAR_TICKS, 0F, 1F);
+            float progress = Math.clamp(state.playPoseAge / PlayPose.FETCH_REAR_TICKS, 0F, 1F);
             float lift = Mth.sin(Mth.PI * progress);
             float pitch = -0.94F * lift;
             // Rotate around the hind leg joints so the forepaws come up together.
@@ -305,7 +329,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         } else {
             // One small weight shift every few seconds, with the forepaws and gaze held steady.
             float cycle = Math.max(0F, state.playPoseAge) % 76F;
-            float scoot = Mth.sin(Mth.PI * Mth.clamp((cycle - 36F) / 15F, 0F, 1F));
+            float scoot = Mth.sin(Mth.PI * Math.clamp((cycle - 36F) / 15F, 0F, 1F));
             float side = ((int) (state.playPoseAge / 76F) & 1) == 0 ? 1F : -1F;
             body.x += 0.65F * scoot * side;
             body.y += 0.4F * scoot;
@@ -317,12 +341,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
             feet[2].z += 0.47F * scoot * side;
             feet[3].z -= 0.47F * scoot * side;
         }
-        float pant = 0.5F + 0.5F * Mth.sin(state.ageInTicks * 0.9F);
-        openMouth.visible = true;
-        openMouth.xRot = 0.10F + 0.17F * pant;
-        tongue.visible = true;
-        tongue.y += 0.27F + 0.17F * pant;
-        tongue.xRot += 0.12F * pant;
+        if (!state.inNether) FrenchieTravelGesture.applyPant(head, state.ageInTicks);
         head.getChild("earL").zRot -= 0.15F;
         head.getChild("earR").zRot += 0.15F;
     }
@@ -494,6 +513,26 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         }
     }
 
+    private void applyPetting(FrenchieRenderState state) {
+        float time = state.bellyAge;
+        boolean beingPetted = state.bellyStage == PlayStages.BellyRub.PETTING;
+        float progress = beingPetted ? 1F : Math.clamp(time / 7F, 0F, 1F);
+        float lean = progress * progress * (3F - 2F * progress);
+        body.xRot = -0.08F * lean;
+        body.z -= 0.45F * lean;
+        applyHeadRotation(state.yRot, state.xRot * 0.45F);
+        head.y -= 0.8F * lean;
+        head.z -= 1.25F * lean;
+        head.xRot -= 0.22F * lean;
+        head.zRot = 0.13F * lean;
+        if (beingPetted) {
+            float nuzzle = Mth.sin(time * 0.55F);
+            head.zRot += nuzzle * 0.12F;
+            head.y -= 0.24F * nuzzle;
+            tail.yRot = Mth.sin(time * 1.15F) * 0.65F;
+        }
+    }
+
     private void applyBellyRub(FrenchieRenderState state) {
         float t = state.bellyAge;
         float progress = state.bellyStage == PlayStages.BellyRub.ROLL_OVER ? Math.clamp(t / 10F, 0F, 1F)
@@ -542,8 +581,8 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     }
 
     private void applyHeadRotation(float headYaw, float headPitch) {
-        headYaw = Mth.clamp(headYaw, -30f, 30f);
-        headPitch = Mth.clamp(headPitch, -32.5f, 45f);
+        headYaw = Math.clamp(headYaw, -30f, 30f);
+        headPitch = Math.clamp(headPitch, -32.5f, 45f);
 
         this.head.yRot = headYaw * ((float)Math.PI / 180f);
         this.head.xRot = headPitch *  ((float)Math.PI / 180f);

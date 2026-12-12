@@ -32,6 +32,7 @@ final class SlimeTeaseGoal extends Goal {
     private double circleAngle;
     private boolean barkedDuringTease;
 
+    boolean active() { return slime != null; }
     long cooldown() { return nextSlimePlayAt; }
     void loadCooldown(long tick) { nextSlimePlayAt = tick; }
 

@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:single",
+      "resource": "frenchies:item/squeaky_toy",
+      "sprite": "frenchies:block/basket_ball"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "frenchies:item/bubble_toy",
+      "sprite": "frenchies:block/basket_bubbles"
+    }
+  ]
+}

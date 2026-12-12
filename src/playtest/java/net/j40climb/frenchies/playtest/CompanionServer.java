@@ -29,7 +29,7 @@ final class CompanionServer {
     private static Stage stage = Stage.CAPTAIN;
 
     static boolean finished(ServerPlayer owner, ServerPlayer visitor, Path root) {
-        var level = owner.level();
+        var level = PlaytestLevel.of(owner);
         var courier = (FrenchieEntity) level.getEntity(DeliveryMultiplayerServer.DOG);
         switch (stage) {
             case CAPTAIN -> {
@@ -63,7 +63,9 @@ final class CompanionServer {
                 if (!dog.getOffhandItem().isEmpty() || !frameExists(root, "fetch-celebration")) return false;
                 require(frameExists(root, "courier-arrival") && frameExists(root, "toy")
                                 && frameExists(root, "fetch-run") && frameExists(root, "fetch-rear-1")
-                                && frameExists(root, "fetch-rear-2") && frameExists(root, "fetch-ready"), "Missing companion frame");
+                                && frameExists(root, "fetch-rear-2") && frameExists(root, "fetch-ready")
+                                && frameExists(root, "toy-charge-partial") && frameExists(root, "toy-charge-full")
+                                && frameExists(root, "toy-charge-released"), "Missing companion frame");
                 require(visitor.getInventory().countItem(FrenchieRegistry.SQUEAKY_TOY.get()) == 1
                         && Component.literal("The pocket squeaker").equals(visitor.getMainHandItem().get(DataComponents.CUSTOM_NAME)),
                         "Toy handoff lost, changed or duplicated the named toy");
@@ -107,12 +109,12 @@ final class CompanionServer {
     }
 
     static FrenchieEntity spawn(ServerPlayer owner, BlockPos pos, UUID id) {
-        var dog = FrenchieRegistry.FRENCHIE.get().create(owner.level(), EntitySpawnReason.COMMAND);
+        var dog = FrenchieRegistry.FRENCHIE.get().create(PlaytestLevel.of(owner), EntitySpawnReason.COMMAND);
         require(dog != null, "Frenchie spawn failed");
         dog.setUUID(id);
         dog.snapTo(pos, 180, 0);
         dog.tame(owner);
-        require(owner.level().addFreshEntity(dog), "Could not add Frenchie to world");
+        require(PlaytestLevel.of(owner).addFreshEntity(dog), "Could not add Frenchie to world");
         return dog;
     }
 

@@ -7,12 +7,37 @@ import net.j40climb.frenchies.common.entity.frenchie.reaction.DangerReaction;
 import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+//? if >=26.1 {
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+//?}
+//? if >=26.1 {
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+//?}
 import net.minecraft.world.entity.AnimationState;
 
+import java.util.function.Predicate;
+
+//? if >=26.1 {
 public class FrenchieRenderState extends LivingEntityRenderState {
+//?} else {
+/*public class FrenchieRenderState {
+    public net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity dog;
+    public boolean isBaby, isInvisible;
+    public float ageInTicks, xRot, yRot, bodyRot, walkAnimationSpeed, walkAnimationPos;
+*///?}
+    private static Predicate<FrenchieRenderState> conductorHatCheck = state -> false;
+
+    public static void setConductorHatCheck(Predicate<FrenchieRenderState> check) {
+        conductorHatCheck = check;
+    }
+
+    public boolean hasConductorHat() {
+        return conductorHatCheck.test(this);
+    }
+
+    public float extraRunPhase;
     public boolean captain;
+    public boolean logisticsAssigned;
     public int travelOwnerId;
     public boolean hasVest;
     public ExplorerOutfit explorerOutfit = ExplorerOutfit.NONE;
@@ -20,10 +45,16 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public float endermanLook;
     public AdventureOutfit outfit = AdventureOutfit.NONE;
     public boolean adventureFlying;
+    public boolean inNether;
     public float fanAngle;
     public float dragonDuckTime;
     public float turnLean;
+    //? if >=26.1 {
     public final ItemStackRenderState mouthItem = new ItemStackRenderState();
+    public final ItemStackRenderState backpack = new ItemStackRenderState();
+    //?} else {
+    /*public net.minecraft.world.item.ItemStack mouthItem;
+    *///?}
     public boolean toyStick;
     public boolean presenting;
     public float toyEarLift;
@@ -47,13 +78,45 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public float sideSleepAmount;
     public boolean isSwimming;
     public boolean isSitting;
+    //? if >=26.1 {
     public final AnimationState idleAnimationState = new AnimationState();
+    //?} else {
+    /*public AnimationState idleAnimationState;
+    *///?}
+    //? if >=26.1 {
     public final AnimationState sleepAnimationState = new AnimationState();
+    //?} else {
+    /*public AnimationState sleepAnimationState;
+    *///?}
+    //? if >=26.1 {
     public final AnimationState swimAnimationState = new AnimationState();
+    //?} else {
+    /*public AnimationState swimAnimationState;
+    *///?}
+    //? if >=26.1 {
     public final AnimationState standToSitAnimationState = new AnimationState();
+    //?} else {
+    /*public AnimationState standToSitAnimationState;
+    *///?}
+    //? if >=26.1 {
     public final AnimationState sitToStandAnimationState = new AnimationState();
+    //?} else {
+    /*public AnimationState sitToStandAnimationState;
+    *///?}
+    //? if >=26.1 {
     public final AnimationState sitPoseAnimationState = new AnimationState();
+    //?} else {
+    /*public AnimationState sitPoseAnimationState;
+    *///?}
+    //? if >=26.1 {
     public final AnimationState standToSleepAnimationState = new AnimationState();
+    //?} else {
+    /*public AnimationState standToSleepAnimationState;
+    *///?}
+    //? if >=26.1 {
     public final AnimationState sleepToStandAnimationState = new AnimationState();
+    //?} else {
+    /*public AnimationState sleepToStandAnimationState;
+    *///?}
 
 }
