@@ -112,8 +112,11 @@ final class CompanionSnowTests {
         });
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog did not settle on the starting bank"))
-                .thenExecute(() -> h.assertTrue(dog.getNavigation().moveTo(destination.x, destination.y, destination.z, 1),
-                        "Navigator rejected the powder-snow crossing"))
+                .thenExecute(() -> {
+                    // The default one-block arrival radius includes the last square of powder.
+                    var path = dog.getNavigation().createPath(BlockPos.containing(destination), 0);
+                    h.assertTrue(dog.getNavigation().moveTo(path, 1), "Navigator rejected the powder-snow crossing");
+                })
                 .thenWaitUntil(() -> {
                     var pos = h.relativeVec(dog.position());
                     h.assertTrue(pos.x >= 4 && pos.x <= 6 && pos.z > 4 && pos.z < 7 && dog.onGround()
