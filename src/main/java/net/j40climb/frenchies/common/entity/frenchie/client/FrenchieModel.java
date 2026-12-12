@@ -179,6 +179,17 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
             return;
         }
 
+        float bubbleLift = renderState.playPose.bubbleLift(renderState.playPoseAge);
+        if (bubbleLift > 0) {
+            // Pitch the entire torso, keeping the hind paws under the hips and the nose above the chest.
+            body.xRot = -1.02F * bubbleLift;
+            body.z -= 1.2F * bubbleLift;
+            head.xRot = -0.32F * bubbleLift;
+            feet[0].xRot = 0.60F * bubbleLift;
+            feet[1].xRot = 0.72F * bubbleLift;
+            feet[2].xRot = feet[3].xRot = -body.xRot;
+            return;
+        }
         if (renderState.playPose == PlayPose.SLIME_BOW || renderState.playPose == PlayPose.BUBBLE_BOW) {
             // Pivot the chest down, stretch the forepaws out and keep the hind paws planted.
             body.xRot = 0.42F;

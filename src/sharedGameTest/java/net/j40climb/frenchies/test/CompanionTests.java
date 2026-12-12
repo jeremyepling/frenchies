@@ -111,11 +111,14 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_whistle_boat_dismiss", 650, h -> CompanionWhistleTests.boat(h, true));
         var toyThrowLane = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "toy_throw_lane");
         registerPlayTest(toyThrowLane, "companion_whistle_powder_courier", 500, CompanionWhistleTests::powderCourier);
-        registerPlayTest(toyThrowLane, "play_bubble_distant_chase", 145, BubblePlayTests::distantChase);
+        registerPlayTest(toyThrowLane, "play_bubble_distant_chase", 250, BubblePlayTests::distantChase);
         registerPlayTest(yard, "play_bubble_compact_puff", 60, BubblePlayTests::compactPuff);
         registerPlayTest(yard, "play_bubble_toy", 230, BubblePlayTests::toy);
-        registerPlayTest(yard, "play_bubble_audience", 230, BubblePlayTests::audience);
-        registerPlayTest(yard, "play_bubble_pops", 200, BubblePlayTests::pops);
+        registerPlayTest(yard, "play_bubble_audience", 260, BubblePlayTests::audience);
+        registerPlayTest(yard, "play_bubble_pops", 260, BubblePlayTests::pops);
+        registerPlayTest(yard, "play_bubble_group", 250, h -> BubblePlayTests.group(h, false));
+        registerPlayTest(yard, "play_bubble_repeat", 260, h -> BubblePlayTests.group(h, true));
+        registerPlayTest(yard, "play_bubble_vertical", 120, BubblePlayTests::vertical);
         registerPlayTest(yard, "play_bubble_delivery", 150, BubblePlayTests::delivery);
         registerPlayTest(yard, "play_bubble_nose", 230, BubblePlayTests::nose);
         registerPlayTest(yard, "play_bubble_unreachable", 230, BubblePlayTests::unreachable);
@@ -156,6 +159,7 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_fetch_water_surface", 450, h -> CompanionTravelTests.fetchWater(h, false));
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
         registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);
+        registerPlayTest(yard, "companion_fetch_front_blocked", 210, CompanionPlayTests::frontBlocked);
         registerPlayTest(yard, "companion_fetch_from_pet_bed", 420, FurnitureGameTests::fetchFromPetBed);
         registerPlayTest(yard, "companion_fetch_bed_stay", 320, FurnitureGameTests::fetchWithBedStay);
         registerStructureTest(defaultEnv, "companion_fetch_charged_trajectory", toyThrowLane, 220, ToyThrowTests::trajectory);

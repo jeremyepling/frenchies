@@ -18,9 +18,9 @@ Use means right-click by default. When crouching, put the item you want to use i
 
 | Item | What to do |
 | --- | --- |
-| Squeaky toy | Hold it in either hand to prompt a circle and bounces. Tap to squeak. Hold for at least four ticks and release to throw up to 20 blocks. Your dog can swim or dive for it. On safe shallow snow it dives, plows, pops up, then collects the toy and brings it back. Take it with an empty hand. A dog napping on its own can wake for fetch. A dog ordered to stay leaves the throw for another dog. |
+| Squeaky toy | Hold it in either hand to prompt a circle and two bounces in front of you. Tap to squeak. Hold for at least four ticks and release to throw up to 20 blocks. Your dog can swim or dive for it. On safe shallow snow it dives, plows, pops up, then collects the toy and brings it back. Take it with an empty hand. A dog napping on its own can wake for fetch. A dog ordered to stay leaves the throw for another dog. |
 | Snowball | Land it on shallow snow near a free, standing Frenchie while you stay close. It can trigger a dive and plow, with a cooldown between snow games. The snowball disappears on impact. Frenchies can also walk over powder snow without equipment. |
-| Bubble toy | Blow bubbles every two seconds. Up to three nearby dogs can join in. Seated dogs watch. |
+| Bubble toy | Blow bubbles every two seconds. Up to three dogs within 48 blocks can join in. They jump nose first for each reachable bubble. Seated dogs watch. |
 | Agility Baton | Use on up to 12 obstacles in order. Crouch-use on an obstacle to start a new course. Use on a standing, following dog near the start to run, and again to stop. |
 | Regular compass or recovery compass | Use on your Frenchie to track your last death in this dimension. Lodestone compasses keep their usual function. |
 | Structure explorer map or buried treasure map | Use on your dog to follow the marker. Repeat to stop, or switch maps to change destinations. For treasure it can indicate where to dig. |

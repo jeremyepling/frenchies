@@ -48,6 +48,7 @@ final class DogPlayServer {
     static final String WATCH_RELOAD = "Play fixture: watch restored dog";
     static final String BLOW_AGAIN = "Play fixture: blow again";
     private static final BlockPos YARD = new BlockPos(488, 220, 488);
+    static final Vec3 JUMP_FOCUS = Vec3.atBottomCenterOf(YARD).add(1.7, 0.8, 0);
     //? if <26.3 {
     private enum Step { JOIN, BUBBLES, OFFER, NOSE, BOW, RELOAD, RECRUIT, NAP_COOLDOWN, SLEEP, WATCH, AWAY, RETURN, TARGET }
     //?} else {
@@ -103,10 +104,11 @@ final class DogPlayServer {
             case OFFER -> {
                 if (level.getGameTime() < nextPuff || !dog.onGround()) break;
                 dog.snapTo(YARD, -90, 0);
-                visitor.teleportTo(level, YARD.getX() + 1.65, YARD.getY() - 0.9, YARD.getZ() - 1.5,
+                // Watch the jump in profile, perpendicular to the eastward approach.
+                visitor.teleportTo(level, JUMP_FOCUS.x, YARD.getY() - 0.9, JUMP_FOCUS.z - 2,
                         Set.of(), 0, 0, true);
                 var bubble = new PlayBubbleEntity(FrenchieRegistry.PLAY_BUBBLE.get(), level);
-                bubble.setPos(dog.position().add(2, 0.84, 0));
+                bubble.setPos(dog.position().add(2, 1.32, 0));
                 // Select the occasional nose outcome without bypassing pursuit or contact.
                 long seed = 0;
                 while (RandomSource.create(seed).nextInt(4) != 0) seed++;
@@ -117,6 +119,8 @@ final class DogPlayServer {
             }
             case NOSE -> {
                 if (!Files.isRegularFile(root.resolve("Visitor/screenshots/visitor-nose.png")) || dog.bubblePlay().engaged()) break;
+                require(Files.isRegularFile(root.resolve("Visitor/screenshots/visitor-jump-profile.png")),
+                        "Missing side view of the airborne Frenchie");
                 dog.snapTo(YARD.west(3), -90, 0);
                 visitor.teleportTo(level, YARD.getX() - 1.0, YARD.getY() - 0.85, YARD.getZ() - 2.7, Set.of(), 0, 0, true);
                 var slime = EntityType.SLIME.create(level, EntitySpawnReason.COMMAND);
@@ -161,7 +165,7 @@ final class DogPlayServer {
                 advance(Step.NAP_COOLDOWN);
             }
             case NAP_COOLDOWN -> {
-                // The invitation cooldown can outlast a nap. Start a fresh nap after it expires.
+                // Let the toy cool down and start a fresh nap before the spectator check.
                 if (level.getGameTime() < recruitedAt + 150) break;
                 dog.snapTo(YARD, 180, 0);
                 level.setBlockAndUpdate(YARD.east(), FrenchieRegistry.DOG_BED.get().defaultBlockState());

@@ -31,7 +31,8 @@ public final class PlayBubbleEntity extends Entity {
     //? if >=26.1 && <26.3 {
     private final InterpolationHandler interpolation = new InterpolationHandler(this, 2);
     //?}
-    private final long expiresAt;
+    private long expiresAt;
+    private double floatHeight = Double.NaN;
     private int claimant = -1;
     private long landedAt;
 
@@ -47,6 +48,14 @@ public final class PlayBubbleEntity extends Entity {
 
     public int noseDogId() {
         return entityData.get(NOSE_DOG);
+    }
+
+    // A distant hunter needs time to reach the puff and work through it. Unattended
+    // bubbles retain their short lifetime and natural downward drift.
+    void keepAfloat() {
+        if (!Double.isNaN(floatHeight)) return;
+        floatHeight = getY();
+        expiresAt = level().getGameTime() + BubblePlayGoal.CHASE_TICKS;
     }
 
     boolean claim(FrenchieEntity dog) {
@@ -79,11 +88,13 @@ public final class PlayBubbleEntity extends Entity {
     }
 
     // Match the scale and limited head yaw of the rendered adult and puppy muzzles.
-    static Vec3 nosePosition(FrenchieEntity dog) {
+    public static Vec3 nosePosition(FrenchieEntity dog) {
         double scale = dog.isBaby() ? 0.5 : 1.0;
         float yaw = dog.yBodyRot + Math.clamp(Mth.wrapDegrees(dog.getYHeadRot() - dog.yBodyRot), -30F, 30F);
         Vec3 forward = Vec3.directionFromRotation(0, yaw);
-        return dog.position().add(forward.scale(0.47 * scale)).add(0, 0.48 * scale, 0);
+        double lift = dog.playPose().bubbleLift(dog.playPoseAge(0));
+        return dog.position().add(forward.scale((0.47 - 0.30 * lift) * scale))
+                .add(0, (0.48 + 0.30 * lift) * scale, 0);
     }
 
     @Override
@@ -111,6 +122,10 @@ public final class PlayBubbleEntity extends Entity {
             double phase = tickCount * 0.12 + getId() * 0.6;
             Vec3 drift = velocity.add(Math.cos(phase) * 0.019,
                     Math.sin(phase * 1.35) * 0.018, Math.sin(phase) * 0.019);
+            if (!Double.isNaN(floatHeight)) {
+                // Keep the bob, but ease back toward the original height between jumps.
+                drift = drift.add(0, (floatHeight - getY()) * 0.06, 0);
+            }
             if (!level().noBlockCollision(this, getBoundingBox().move(drift)) || isInWater()) {
                 pop(false);
             } else {

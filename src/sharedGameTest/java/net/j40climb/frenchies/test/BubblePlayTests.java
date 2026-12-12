@@ -39,6 +39,12 @@ final class BubblePlayTests {
         return player.level().getEntitiesOfClass(PlayBubbleEntity.class, player.getBoundingBox().inflate(9));
     }
 
+    private static GameTestEffects contactSounds(ServerPlayer player) {
+        // Expiration and terrain contact are silent. The puff itself uses the player sound channel.
+        return GameTestEffects.sounds(player, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, player.position(), 81,
+                packet -> packet.getSource() == net.minecraft.sounds.SoundSource.NEUTRAL);
+    }
+
     static void toy(GameTestHelper h) {
         var player = blower(h, 5.5, 3.5);
         var toy = player.getMainHandItem().copy();
@@ -70,22 +76,27 @@ final class BubblePlayTests {
     static void distantChase(GameTestHelper h) {
         var player = blower(h, 2.5, 4.5);
         player.setYRot(-90);
-        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 18, 1, 4);
-        Vec3 start = h.absoluteVec(new Vec3(18.5, 1, 4.5));
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Waiting for the dog to land in the lane"))
+        player.setXRot(0);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 50, 1, 4);
+        var outside = h.spawn(FrenchieRegistry.FRENCHIE.get(), 51, 1, 6);
+        var pops = contactSounds(player);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround() && outside.onGround(),
+                        "Waiting for both dogs to land in the lane"))
                 .thenExecute(() -> {
-                    dog.snapTo(start, 90, 0);
+                    dog.snapTo(player.position().add(48, 0, 0), 90, 0);
                     dog.setDeltaMovement(Vec3.ZERO);
-                    h.assertTrue(dog.distanceToSqr(player) >= 15.9 * 15.9, "The dog must start 16 blocks from the toy");
+                    outside.snapTo(player.position().add(49, 0, 2), 90, 0);
                     blow(player);
-                    h.assertTrue(dog.bubblePlay().engaged(), "Blowing bubbles did not interest the dog 16 blocks away");
+                    h.assertTrue(dog.bubblePlay().engaged(), "Blowing bubbles did not interest the dog 48 blocks away");
+                    h.assertTrue(!outside.bubblePlay().engaged(), "An invitation reached beyond 48 blocks");
                 })
                 .thenExecuteAfter(12, () -> h.assertTrue(dog.playPose() == BUBBLE_APPROACH
-                                && dog.distanceToSqr(player) < 15.5 * 15.5,
+                                && dog.distanceToSqr(player) < 47.5 * 47.5,
                         "The distant dog did not promptly run toward the new puff; " + CompanionPlayTests.playState(h, dog)))
-                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == BUBBLE_BOW || dog.playPose() == BUBBLE_POUNCE,
-                        "The dog noticed the distant puff but never reached a bubble"))
+                .thenWaitUntil(() -> h.assertTrue(pops.count() > 0, "No bubble contact after the 48-block chase; "
+                        + CompanionPlayTests.playState(h, dog)))
                 .thenWaitUntil(() -> h.assertTrue(!dog.bubblePlay().engaged(), "Distant pursuit failed to finish"))
+                .thenExecute(pops::close)
                 .thenExecute(() -> CompanionTravelTests.disconnect(player)).thenSucceed();
     }
 
@@ -138,7 +149,7 @@ final class BubblePlayTests {
             h.assertTrue(bubbles(owner).size() <= 6, "Overlapping players exceeded the local production cap");
             long count = dogs.stream().filter(dog -> dog.bubblePlay().engaged()).count();
             h.assertTrue(count >= 2 && count <= 3, "Expected a small shared audience, got " + count);
-        }).thenExecuteFor(115, () -> {
+        }).thenExecuteFor(220, () -> {
             h.assertTrue(dogs.stream().filter(dog -> dog.bubblePlay().engaged()).count() <= 3,
                     "Repeated blowing exceeded the audience cap");
             h.assertTrue(sitter.isOrderedToSit() && sitter.isSitting(),
@@ -158,8 +169,7 @@ final class BubblePlayTests {
         var left = h.spawn(FrenchieRegistry.FRENCHIE.get(), 2, 1, 5);
         var right = h.spawn(FrenchieRegistry.FRENCHIE.get(), 8, 1, 5);
         var puff = new ArrayList<PlayBubbleEntity>();
-        var pops = GameTestEffects.sounds(owner, SoundEvents.BUBBLE_COLUMN_BUBBLE_POP, owner.position(), 81,
-                packet -> packet.getSource() == net.minecraft.sounds.SoundSource.NEUTRAL);
+        var pops = contactSounds(owner);
         Map<Integer, Set<PlayPose>> observed = Map.of(left.getId(), EnumSet.noneOf(PlayPose.class),
                 right.getId(), EnumSet.noneOf(PlayPose.class));
         h.startSequence().thenWaitUntil(() -> h.assertTrue(left.onGround() && right.onGround(), "Dogs have not landed"))
@@ -171,20 +181,57 @@ final class BubblePlayTests {
                 })
                 .thenWaitUntil(() -> h.assertTrue(sitter.playPose() == BUBBLE_WATCH && sitter.isOrderedToSit(),
                         "Ordered sitter failed to watch its bubble"))
-                .thenExecuteFor(110, () -> {
+                .thenExecuteFor(225, () -> {
                     for (var dog : List.of(left, right)) observed.get(dog.getId()).add(dog.playPose());
                     h.assertTrue(sitter.isOrderedToSit() && sitter.isSitting()
                                     && (sitter.playPose() != BUBBLE_WATCH || sitter.position().distanceToSqr(seat) < 0.5),
                             "A seated watcher chased a bubble");
                 }).thenExecute(() -> {
-                    // Hunters reserve one bubble each. Only muzzle contact produces a neutral pop sound.
-                    // Expiration and terrain contact are silent, and the toy's puff uses the player sound channel.
                     pops.close();
-                    h.assertTrue(pops.count() == 2 && observed.values().stream().allMatch(poses -> poses.contains(BUBBLE_POUNCE)),
-                            "Both hunters must pounce and pop their own bubble, got " + pops.count()
+                    h.assertTrue(pops.count() == puff.size() && observed.values().stream().allMatch(poses -> poses.contains(BUBBLE_POUNCE)),
+                            "Both hunters must pounce and finish the puff while the sitter watches, got " + pops.count()
                                     + " contact sounds; dog poses " + observed + "; bubble ages " + puff.stream().map(b -> b.tickCount).toList());
                     CompanionTravelTests.disconnect(owner);
                 }).thenSucceed();
+    }
+
+    static void group(GameTestHelper h, boolean repeat) {
+        var owner = blower(h, 5.5, 2.5);
+        owner.setXRot(0);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 6);
+        var pops = contactSounds(owner);
+        var puff = new ArrayList<PlayBubbleEntity>();
+        var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
+                .thenExecute(() -> {
+                    blow(owner);
+                    puff.addAll(bubbles(owner));
+                    h.assertTrue(puff.size() == 3 && dog.bubblePlay().engaged(), "One puff should recruit the dog");
+                });
+        if (repeat) {
+            var second = blower(h, 4.5, 2.5);
+            second.setXRot(0);
+            sequence.thenWaitUntil(() -> h.assertTrue(dog.playPose() == BUBBLE_APPROACH,
+                            "Dog did not pursue the first puff"))
+                    .thenExecute(() -> {
+                        blow(second);
+                        var added = bubbles(owner).stream().filter(bubble -> !puff.contains(bubble)).toList();
+                        h.assertTrue(added.size() == 3 && puff.stream().allMatch(PlayBubbleEntity::isAlive),
+                                "Expected two distinct puffs in flight together");
+                        puff.addAll(added);
+                        // Keep the six jumps inside the pursuit window. The nose-balancing pause has its own case.
+                        long seed = 0;
+                        while (RandomSource.create(seed).nextInt(4) == 0) seed++;
+                        for (var bubble : puff) bubble.getRandom().setSeed(seed);
+                    })
+                    .thenExecute(() -> CompanionTravelTests.disconnect(second));
+        }
+        sequence.thenWaitUntil(() -> h.assertTrue(pops.count() == puff.size() && puff.stream().allMatch(PlayBubbleEntity::isRemoved),
+                        "One dog should retarget and pop all " + puff.size() + " bubbles, contacts=" + pops.count()
+                                + ", ages=" + puff.stream().map(b -> b.tickCount).toList() + "; " + CompanionPlayTests.playState(h, dog)))
+                .thenWaitUntil(() -> h.assertTrue(dog.onGround() && !dog.bubblePlay().engaged(),
+                        "Dog kept hunting after the final pop"))
+                .thenExecute(pops::close)
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
     }
 
     static void delivery(GameTestHelper h) {
@@ -212,13 +259,48 @@ final class BubblePlayTests {
                 }).thenSucceed();
     }
 
-    private static PlayBubbleEntity bubble(GameTestHelper h, FrenchieEntity dog) {
+    private static PlayBubbleEntity bubble(GameTestHelper h, FrenchieEntity dog, double height) {
         var bubble = new PlayBubbleEntity(FrenchieRegistry.PLAY_BUBBLE.get(), h.getLevel());
-        bubble.setPos(dog.position().add(2, 0.84, 0));
+        bubble.setPos(dog.position().add(2, height, 0));
         h.assertTrue(h.getLevel().addFreshEntity(bubble), "Could not place a reachable bubble");
         dog.bubblePlay().offer(bubble);
         h.assertTrue(dog.bubblePlay().engaged(), "Dog failed to accept a reachable bubble");
         return bubble;
+    }
+
+    static void vertical(GameTestHelper h) {
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 1, 5);
+        PlayBubbleEntity[] target = new PlayBubbleEntity[1];
+        Vec3[] freeCenter = new Vec3[1];
+        double[] separation = {Double.POSITIVE_INFINITY};
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie has not landed"))
+                .thenExecute(() -> target[0] = bubble(h, dog, 1.32))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == BUBBLE_POUNCE,
+                        "Dog never jumped for the high bubble; " + CompanionPlayTests.playState(h, dog)))
+                .thenExecute(() -> {
+                    freeCenter[0] = target[0].position().add(0, 0.09, 0);
+                    var velocity = dog.getDeltaMovement();
+                    h.assertTrue(velocity.y > 0.12 && velocity.horizontalDistanceSqr() <= 0.06 * 0.06,
+                            "Expected an upward jump with little forward travel, velocity=" + velocity);
+                })
+                .thenWaitUntil(() -> {
+                    // Contact can precede this tick's observation. Compare against the last free position
+                    // even on the attachment tick, never against a bubble already snapped to the muzzle.
+                    if (target[0].isAlive() && target[0].noseDogId() == -1) {
+                        freeCenter[0] = target[0].position().add(0, 0.09, 0);
+                    }
+                    var nose = PlayBubbleEntity.nosePosition(dog);
+                    if (freeCenter[0] != null && !dog.onGround() && nose.y - dog.getY() >= 0.7) {
+                        separation[0] = Math.min(separation[0], nose.distanceTo(freeCenter[0]));
+                    }
+                    h.assertTrue(target[0].isRemoved() || target[0].noseDogId() == dog.getId(),
+                            "Jump never reached the high bubble");
+                })
+                .thenExecute(() -> h.assertTrue(separation[0] <= 0.32,
+                        "Raised muzzle missed the bubble before contact, distance=" + separation[0]))
+                .thenWaitUntil(() -> h.assertTrue(dog.onGround() && !dog.bubblePlay().engaged(),
+                        "Dog did not land after the high jump"))
+                .thenSucceed();
     }
 
     static void nose(GameTestHelper h) {
@@ -227,7 +309,7 @@ final class BubblePlayTests {
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie has not landed"))
                 .thenExecute(() -> {
-                    target[0] = bubble(h, dog);
+                    target[0] = bubble(h, dog, 0.84);
                     long seed = 0;
                     while (RandomSource.create(seed).nextInt(4) != 0) seed++;
                     target[0].getRandom().setSeed(seed);
@@ -248,7 +330,7 @@ final class BubblePlayTests {
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie has not landed"))
                 .thenExecute(() -> {
-                    var target = bubble(h, dog);
+                    var target = bubble(h, dog, 0.84);
                     target.setPos(target.position().add(0, 4, 0));
                     target.setDeltaMovement(Vec3.ZERO);
                 }).thenExecuteAfter(65, () -> h.assertTrue(!dog.bubblePlay().engaged() && dog.playPose() == NONE,

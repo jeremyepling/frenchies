@@ -29,6 +29,8 @@ public final class CompanionClient {
     private static int rearCount;
     private static int poseTicks;
     private static boolean capturedRun;
+    private static boolean capturedLeft;
+    private static boolean capturedRight;
     private static boolean capturedPartialCharge;
     private static boolean capturedFullCharge;
 
@@ -41,6 +43,7 @@ public final class CompanionClient {
                 rearCount = 0;
                 poseTicks = 0;
                 capturedRun = false;
+                capturedLeft = capturedRight = false;
                 capturedPartialCharge = false;
                 capturedFullCharge = false;
             }
@@ -61,11 +64,14 @@ public final class CompanionClient {
         }
         var target = mc.level.getEntity(CompanionServer.RETRIEVER);
         if (!(target instanceof FrenchieEntity dog)) return;
-        mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
         if (step == Step.ANTICIPATE) {
+            // Keep the player's forward direction fixed so looking at the dog cannot steer its lap.
+            mc.player.setYRot(90);
+            mc.player.setXRot(25);
             observeAnticipation(mc, dog);
             return;
         }
+        mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
         if (++frames < 7) return;
         switch (step) {
             case FETCH -> {
@@ -131,6 +137,16 @@ public final class CompanionClient {
             lastPose = pose;
             poseTicks = 0;
             if (pose == PlayPose.FETCH_REAR) rearCount++;
+        }
+        if (pose == PlayPose.FETCH_RUN && rearCount == 0 && dog.getX() < mc.player.getX()) {
+            double across = dog.getZ() - mc.player.getZ();
+            if (across > 0.6 && !capturedLeft) {
+                capture(mc, "fetch-front-left");
+                capturedLeft = true;
+            } else if (across < -0.6 && !capturedRight) {
+                capture(mc, "fetch-front-right");
+                capturedRight = true;
+            }
         }
         // Wait for the new pose to reach the framebuffer before capturing it.
         if (++poseTicks != 3) return;
