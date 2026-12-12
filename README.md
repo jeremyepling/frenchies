@@ -5,6 +5,8 @@
 ![A Frenchie in a captain’s hat and orange life jacket faces forward at the bow as its owner rows through a jungle waterway.](docs/images/frenchie-boat-captain.png)
 
 - **Play together.** Watch your Frenchie circle and bounce when it sees the squeaky toy, then throw it for a game of fetch. Blow bubbles, ask for a backflip, or stop for a belly rub.
+- **Make a home for your dog.** Adopt a Frenchie from a village doghouse, then set up a dog bed, a feeding station, and a toy basket. [Doghouses and furniture](#a-place-for-your-frenchie)
+- **Run an agility course.** Set up hurdles, hoops, weave poles, ramps, and tunnels, then run alongside your Frenchie. [Build and run a course](#build-an-agility-course)
 - **Travel with a copilot.** Your Frenchie rides at the bow, puts on scuba gear for deep dives, or peeks out of a dyeable front pack as you glide with elytra.
 - **Send a courier across dimensions.** Hand your dog a bundle to deliver to a friend or bring home to your bed.
 - **Find your way with a friend.** Use a compass to get back to your dropped gear, or give your Frenchie an explorer map and follow it to the marked destination.
@@ -140,14 +142,21 @@ See the [optional integration matrix, controls and verification record](docs/opt
 
 ## A place for your Frenchie
 
-Look for a small kennel off a village road in plains, taiga, savanna, snowy, and desert villages. Its resident Frenchie stays near the kennel until someone adopts it with a bone.
+Look for a small wooden or sandstone doghouse off the road in newly generated plains, taiga, savanna, snowy, and desert villages. Where there’s room, a village can generate one doghouse with a small yard, a dog bed, and a feeding station. The resident Frenchie wanders nearby and can return to its bed to rest. Offer it a bone to adopt it and release its village home.
 
 Getting a Frenchie Whistle unlocks the furniture and agility recipes in your recipe book.
 
 - **Dog bed.** Use a Frenchie Whistle on a dog bed while your selected Frenchie is within 12 blocks. Use it on the same bed again to clear the assignment. Your dog can nap there while you're nearby. To leave your Frenchie at home, crouch and use the whistle on the bed. Your dog can wander within eight blocks and sleep there while you're away. Blow the whistle in the air to call it back and keep the bed assigned.
 - **Feeding station and toy basket.** Place the feeding station to set out food and water together. Right-click the basket with a squeaky ball or bubble toy to put it away. With an empty hand, aim at the toy you see and right-click to take it out. Leave a stocked basket near the assigned bed and choose **Dismiss to bed**. Your Frenchie can pick a toy on its own between naps. To play together, take out the ball and throw it, or use the bubble toy to blow bubbles.
-- **Agility.** Use an Agility Baton on a hurdle, hoop, weave poles, ramp, or tunnel to add it to the course. Crouch and use the baton on an obstacle to start a new course there. Space the obstacles up to 12 blocks apart, with level ground and clear approaches on both sides. The course runs in the direction you faced when placing each obstacle. Use the baton on your standing Frenchie near the first obstacle and run alongside. Use it on your dog again to stop.
 - **Leads.** Right-click your Frenchie with a lead, then use a fence to tie it there.
+
+## Build an agility course
+
+Your Frenchie hops the **Hurdle**, jumps through the **Hoop**, zigzags between **Weave Poles**, climbs the **Ramp**, and runs through the **Tunnel**.
+
+1. Place the obstacles on level ground. Each obstacle runs in the direction you faced when you placed it. Leave two clear blocks before and after each obstacle and extra space to either side of the weave poles.
+2. Craft an **Agility Baton** from a stick, a gold nugget, and cyan dye. Use it on the obstacles in the order you want your dog to run them. One baton holds up to 12 obstacles, with up to 12 blocks between consecutive obstacles. Crouch and use the baton on an obstacle to start a new course there.
+3. Bring your standing, following Frenchie near the first obstacle and use the baton on it. Stay nearby or run alongside. Use the baton on your dog again to stop. Your dog returns to its usual behavior after finishing or if it encounters a blocked obstacle.
 
 ## Companion settings
 

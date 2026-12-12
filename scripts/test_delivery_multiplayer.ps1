@@ -79,7 +79,7 @@ try {
         try {
             foreach ($role in $roles) {
                 $processes += Start-Process -FilePath $env:ComSpec -WorkingDirectory $launchDir `
-                    -ArgumentList '/d', '/c', "runDelivery$role.cmd" -WindowStyle Hidden -PassThru `
+                    -ArgumentList '/d', '/c', "runDelivery$role.cmd" -NoNewWindow -PassThru `
                     -RedirectStandardOutput (Join-Path $root "$role-$phase.log") -RedirectStandardError (Join-Path $root "$role-$phase.err")
                 if ($role -eq 'Server') {
                     while (!(Test-Path -LiteralPath (Join-Path $root "ready-$phase"))) {
