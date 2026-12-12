@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 public final class BubbleToyItem extends Item {
     private static final int MAX_BUBBLES = 6;
     private static final int MAX_DOGS = 3;
-    public static final int INVITATION_RADIUS = 32;
+    public static final int INVITATION_RADIUS = 48;
 
     public BubbleToyItem(Properties properties) {
         super(properties.stacksTo(1));
@@ -73,20 +73,15 @@ public final class BubbleToyItem extends Item {
                 dog -> dog.isAlive() && dog.distanceToSqr(player) <= INVITATION_RADIUS * INVITATION_RADIUS);
         int audience = 0;
         for (FrenchieEntity dog : dogs) {
-            if (dog.bubblePlay().engaged()) audience++;
+            if (dog.bubblePlay().engaged()) {
+                audience++;
+                dog.bubblePlay().addPuff(bubbles);
+            }
         }
         dogs.sort(Comparator.comparingDouble(dog -> dog.distanceToSqr(player)));
         for (FrenchieEntity dog : dogs) {
-            if (audience >= MAX_DOGS || bubbles.isEmpty()) break;
-            if (dog.bubblePlay().engaged()) continue;
-            bubbles.sort(Comparator.comparingDouble(bubble -> dog.distanceToSqr(bubble)));
-            for (var iterator = bubbles.iterator(); iterator.hasNext();) {
-                if (dog.bubblePlay().offer(iterator.next())) {
-                    iterator.remove();
-                    audience++;
-                    break;
-                }
-            }
+            if (audience >= MAX_DOGS) break;
+            if (!dog.bubblePlay().engaged() && dog.bubblePlay().offerPuff(bubbles)) audience++;
         }
     }
 }

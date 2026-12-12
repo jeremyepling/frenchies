@@ -17,7 +17,8 @@ import org.jetbrains.annotations.Nullable;
 
 /** Runs inside the toy goal, so a throw can take over immediately. */
 final class FetchAnticipation {
-    private static final double RADIUS = 2.5;
+    private static final double FRONT_DISTANCE = 2.5;
+    private static final double LAP_RADIUS = 1.25;
     private static final double STEP = 0.75;
     private static final double TURN = Math.PI * 2;
     private static final int ORBIT_LIMIT = 100;
@@ -30,6 +31,7 @@ final class FetchAnticipation {
     private long phaseStart;
     private long nextPant;
     private long nextPath;
+    private Vec3 lapCenter;
     private double orbitProgress;
     private double lastAngle;
     private int direction;
@@ -60,7 +62,7 @@ final class FetchAnticipation {
             dog.perkToyEars();
             orbitProgress = 0;
             rears = 0;
-            lastAngle = bearing(owner);
+            lapCenter = null;
             direction = dog.getRandom().nextBoolean() ? 1 : -1;
             nextPant = now + 4;
             stage(Phase.ORBIT, now);
@@ -81,7 +83,7 @@ final class FetchAnticipation {
             //?}
             nextPant = now + 48 + dog.getRandom().nextInt(17);
         }
-        dog.getLookControl().setLookAt(owner, 35, 30);
+        if (phase != Phase.ORBIT) dog.getLookControl().setLookAt(owner, 35, 30);
         long elapsed = now - phaseStart;
         switch (phase) {
             case ORBIT -> orbit(owner, now, elapsed);
@@ -107,22 +109,44 @@ final class FetchAnticipation {
 
     private void orbit(Player owner, long now, long elapsed) {
         if (!dog.onGround()) return;
-        double angle = bearing(owner);
-        double distance = dog.distanceToSqr(owner);
-        if (distance < 3.3 * 3.3) orbitProgress += direction * angleDelta(angle - lastAngle);
+        Vec3 front = front(owner);
+        // Keep the center fixed as the owner looks across the lap. Break off if the
+        // near edge would leave the owner's forward half-plane or the owner walks away.
+        if (elapsed >= ORBIT_LIMIT || lapCenter != null && (lapCenter.distanceToSqr(front) > 4
+                || lapCenter.subtract(owner.position()).dot(front.subtract(owner.position()))
+                        < FRONT_DISTANCE * (LAP_RADIUS + 0.55))) {
+            stopMoving();
+            stage(Phase.LINE_UP, now);
+            return;
+        }
+        if (lapCenter == null) {
+            Vec3 offset = dog.position().subtract(front).multiply(1, 0, 1);
+            if (Math.abs(offset.length() - LAP_RADIUS) > 0.42) {
+                Vec3 radial = offset.lengthSqr() < 0.01 ? owner.position().subtract(front) : offset;
+                Vec3 entry = front.add(radial.normalize().scale(LAP_RADIUS));
+                if (!runTo(entry, 1.45) && !moveTowardFront(owner, front, 1.45)) stage(Phase.LINE_UP, now);
+                return;
+            }
+            lapCenter = front;
+            lastAngle = bearing(lapCenter);
+        }
+        double angle = bearing(lapCenter);
+        orbitProgress += direction * angleDelta(angle - lastAngle);
         lastAngle = angle;
-        if (orbitProgress >= TURN || elapsed >= ORBIT_LIMIT) {
+        if (orbitProgress >= TURN) {
             rear(owner, now);
-        } else if (distance >= 3.3 * 3.3) {
-            if (!runTo(ringSpot(owner, angle), 1.6)) rear(owner, now);
-        } else if (!runTo(ringSpot(owner, angle + direction * STEP), 1.8)) {
-            if (orbitProgress > STEP || !runTo(ringSpot(owner, angle - direction * STEP), 1.8)) rear(owner, now);
+        } else if (!runTo(lapSpot(angle + direction * STEP), 1.55)) {
+            if (orbitProgress > STEP || !runTo(lapSpot(angle - direction * STEP), 1.55)) rear(owner, now);
             else direction = -direction;
         }
     }
 
+    private Vec3 lapSpot(double angle) {
+        return lapCenter.add(LAP_RADIUS * Math.cos(angle), 0, LAP_RADIUS * Math.sin(angle));
+    }
+
     private void rear(Player owner, long now) {
-        if (dog.onGround() && dog.distanceToSqr(owner) <= 3.5 * 3.5
+        if (dog.onGround() && dog.distanceToSqr(owner) <= 4.25 * 4.25
                 && PlaySafety.clearGroundSegment(dog, dog.position(), dog.position())) {
             stopMoving();
             face(owner);
@@ -159,21 +183,21 @@ final class FetchAnticipation {
     }
 
     private boolean moveTowardFront(Player owner, Vec3 front, double speed) {
-        double angle = bearing(owner);
+        double angle = bearing(owner.position());
         double facing = Math.atan2(front.z - owner.getZ(), front.x - owner.getX());
         double remaining = angleDelta(facing - angle);
-        // Follow the ring when the dog would have to cross the owner's feet.
-        Vec3 next = Math.abs(remaining) <= STEP ? front : ringSpot(owner, angle + Math.copySign(STEP, remaining));
-        return runTo(next, speed);
+        if (runTo(front, speed)) return true;
+        // Only skirt the owner's feet when a straight approach is blocked.
+        return Math.abs(remaining) > STEP && runTo(ringSpot(owner, angle + Math.copySign(STEP, remaining)), speed);
     }
 
     private Vec3 front(Player owner) {
         Vec3 facing = Vec3.directionFromRotation(0, owner.getYRot());
-        return owner.position().add(facing.scale(RADIUS));
+        return owner.position().add(facing.scale(FRONT_DISTANCE));
     }
 
-    private double bearing(Player owner) {
-        return Math.atan2(dog.getZ() - owner.getZ(), dog.getX() - owner.getX());
+    private double bearing(Vec3 center) {
+        return Math.atan2(dog.getZ() - center.z, dog.getX() - center.x);
     }
 
     private static double angleDelta(double angle) {
@@ -181,7 +205,7 @@ final class FetchAnticipation {
     }
 
     private Vec3 ringSpot(Player owner, double angle) {
-        return new Vec3(owner.getX() + RADIUS * Math.cos(angle), dog.getY(), owner.getZ() + RADIUS * Math.sin(angle));
+        return new Vec3(owner.getX() + FRONT_DISTANCE * Math.cos(angle), dog.getY(), owner.getZ() + FRONT_DISTANCE * Math.sin(angle));
     }
 
     private boolean runTo(Vec3 target, double speed) {

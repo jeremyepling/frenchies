@@ -23,6 +23,7 @@ public final class DogPlayClient {
     private enum Step { WAIT, BLOW, BLOW_AGAIN, BUBBLES, NOSE, BOW, RESTORED, EXIT }
     private static Step step = Step.WAIT;
     private static int frames;
+    private static boolean capturedJump;
 
     @SubscribeEvent
     public static void message(ClientChatReceivedEvent.System event) {
@@ -91,13 +92,19 @@ public final class DogPlayClient {
                 if (++frames >= 3) capture(mc, "slime-bow");
             }
             case NOSE -> {
+                // The bubble can attach during ascent. Use the same profile camera through landing.
+                mc.player.lookAt(Anchor.EYES, DogPlayServer.JUMP_FOCUS);
+                if (!capturedJump && dog.getY() > DogPlayServer.JUMP_FOCUS.y - 0.4
+                        && (dog.playPose() == PlayPose.BUBBLE_POUNCE || dog.playPose() == PlayPose.BUBBLE_NOSE)) {
+                    screenshot(mc, "jump-profile");
+                    capturedJump = true;
+                }
                 var attached = mc.level.getEntitiesOfClass(PlayBubbleEntity.class, dog.getBoundingBox().inflate(1.5),
                         bubble -> bubble.noseDogId() == dog.getId());
                 if (attached.size() != 1 || dog.playPose() != PlayPose.BUBBLE_NOSE || !dog.onGround()) {
                     frames = 0;
                     return;
                 }
-                mc.player.lookAt(Anchor.EYES, aim.lerp(attached.getFirst().position(), 0.55));
                 if (++frames >= 3) capture(mc, "nose");
             }
             case RESTORED -> {
@@ -109,12 +116,16 @@ public final class DogPlayClient {
     }
 
     private static void capture(Minecraft mc, String stem) {
+        screenshot(mc, stem);
+        step = Step.WAIT;
+    }
+
+    private static void screenshot(Minecraft mc, String stem) {
         String name = ROLE.toLowerCase(Locale.ROOT) + "-" + stem + ".png";
         //? if <26.3 {
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), 1, ignored -> {});
         //?} else {
         /*Screenshot.grab(mc.gameDirectory, name, mc.gameRenderer.mainRenderTarget(), 1, ignored -> {});
         *///?}
-        step = Step.WAIT;
     }
 }
