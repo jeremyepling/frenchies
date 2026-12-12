@@ -9,7 +9,6 @@ import static net.j40climb.frenchies.common.entity.frenchie.play.PlayStages.Weat
 
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
@@ -28,6 +27,7 @@ import org.jetbrains.annotations.Nullable;
 /** Cosmetic weather play. Every movement is bounded and checked before it starts. */
 public final class WeatherPlayGoal extends Goal {
     private final FrenchieEntity dog;
+    private final SnowPlay snow;
     private final WeatherExposure exposure = new WeatherExposure();
     private Precipitation shakeMaterial = Precipitation.RAIN;
     private long nextHeatSample;
@@ -44,11 +44,11 @@ public final class WeatherPlayGoal extends Goal {
     private @Nullable Vec3 snowInterest;
     private long snowInterestUntil;
     private @Nullable Vec3 target;
-    private @Nullable Vec3 plowEnd;
     private @Nullable Vec3 dragEnd;
 
     public WeatherPlayGoal(FrenchieEntity dog) {
         this.dog = dog;
+        snow = new SnowPlay(dog);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
     }
 
@@ -113,7 +113,7 @@ public final class WeatherPlayGoal extends Goal {
         if (dog.level().getGameTime() < nextSnow || active() || !available()
                 || dog.distanceToSqr(impact) > 36 || ownerTooFar(impact)) return;
         Vec3 candidate = snowSpotNear(impact);
-        if (candidate != null && safeSnowSegment(dog.position(), candidate)) {
+        if (candidate != null) {
             snowInterest = candidate;
             snowInterestUntil = dog.level().getGameTime() + 30;
         }
@@ -166,13 +166,13 @@ public final class WeatherPlayGoal extends Goal {
             if (now > snowInterestUntil) { snowInterest = null; return false; }
             target = snowInterest;
             snowInterest = null;
-            return safeSnowSegment(dog.position(), target);
+            return snow.isSnow(target) && snow.safeSegment(dog.position(), target);
         }
         if (now < nextSnowScan) return false;
         nextSnowScan = now + 100 + dog.getRandom().nextInt(80);
         if (dog.getRandom().nextInt(8) != 0) return false;
         target = snowSpotNear(dog.position());
-        return target != null && safeSnowSegment(dog.position(), target) && !ownerTooFar(target);
+        return target != null && !ownerTooFar(target);
     }
 
     @Override
@@ -187,14 +187,18 @@ public final class WeatherPlayGoal extends Goal {
     @Override
     public void start() {
         dog.getNavigation().stop();
-        if (!startDrying && target != null && isSnow(target)) {
+        if (!startDrying && target != null && snow.isSnow(target)) {
             nextSnow = dog.level().getGameTime() + 2200 + dog.getRandom().nextInt(1200);
-            stage(SNOW_APPROACH);
+            snow.start(target);
         } else stage(SHAKE);
     }
 
     @Override
     public void tick() {
+        if (snow.active()) {
+            snow.tick();
+            return;
+        }
         ++ticks;
         switch (dog.weatherStage()) {
             case SHAKE -> {
@@ -227,21 +231,6 @@ public final class WeatherPlayGoal extends Goal {
                 else if (dog.distanceToSqr(dragEnd) < 0.08) stage(NONE);
                 else moveTo(dragEnd, 0.38);
             }
-            case SNOW_APPROACH -> {
-                if (target == null || ticks >= 38 || !safeSnowSegment(dog.position(), target)) stage(NONE);
-                else if (dog.distanceToSqr(target) < 0.3) {
-                    Vec3 forward = dog.position().add(dog.getLookAngle().multiply(0.9, 0, 0.9));
-                    plowEnd = safeSnowSegment(dog.position(), forward) && isSnow(forward) ? forward : null;
-                    stage(SNOW_DIVE);
-                } else moveTo(target, 1.1);
-            }
-            case SNOW_DIVE -> { if (ticks >= 10) stage(plowEnd == null ? SNOW_POP : SNOW_PLOW); }
-            case SNOW_PLOW -> {
-                if (plowEnd == null || ticks >= 16 || !safeSnowSegment(dog.position(), plowEnd)) stage(SNOW_POP);
-                else if (dog.distanceToSqr(plowEnd) < 0.08) stage(SNOW_POP);
-                else moveTo(plowEnd, 0.42);
-            }
-            case SNOW_POP -> { if (ticks >= 11) stage(NONE); }
         }
     }
 
@@ -252,11 +241,7 @@ public final class WeatherPlayGoal extends Goal {
     private void stage(int stage) {
         ticks = 0;
         dog.setWeatherStage(stage);
-        if (stage == SNOW_POP && dog.level() instanceof ServerLevel level) {
-            level.sendParticles(ParticleTypes.SNOWFLAKE, dog.getX(), dog.getY() + 0.35, dog.getZ(),
-                    18, 0.35, 0.25, 0.35, 0.08);
-        }
-        if (stage == GRASS_ROLL || stage == SNOW_DIVE || stage == SNOW_PLOW || stage == GRASS_DRAG)
+        if (stage == GRASS_ROLL || stage == GRASS_DRAG)
             dog.getNavigation().stop();
     }
 
@@ -278,51 +263,23 @@ public final class WeatherPlayGoal extends Goal {
         BlockPos center = BlockPos.containing(interest);
         for (int radius = 0; radius <= 2; ++radius) {
             for (int x = -radius; x <= radius; ++x) for (int z = -radius; z <= radius; ++z) {
-                BlockPos snow = new BlockPos(center.getX() + x, (int) Math.floor(dog.getY()), center.getZ() + z);
-                var state = dog.level().getBlockState(snow);
+                BlockPos pos = new BlockPos(center.getX() + x, (int) Math.floor(dog.getY()), center.getZ() + z);
+                var state = dog.level().getBlockState(pos);
                 if (!state.is(Blocks.SNOW)) continue;
-                Vec3 candidate = new Vec3(snow.getX() + 0.5,
-                        snow.getY() + state.getValue(SnowLayerBlock.LAYERS) / 8.0, snow.getZ() + 0.5);
-                if (dog.distanceToSqr(candidate) <= 36 && isSnow(candidate)
-                        && safeSnowSegment(dog.position(), candidate)) return candidate;
+                Vec3 candidate = new Vec3(pos.getX() + 0.5,
+                        pos.getY() + (state.getValue(SnowLayerBlock.LAYERS) - 1) / 8.0, pos.getZ() + 0.5);
+                if (snow.isSnow(candidate) && snow.safeSegment(dog.position(), candidate)) return candidate;
             }
         }
         return null;
     }
 
-    private boolean isSnow(Vec3 at) {
-        BlockPos snow = BlockPos.containing(at.x, dog.getY(), at.z);
-        var state = dog.level().getBlockState(snow);
-        BlockPos below = snow.below();
-        return state.is(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) <= 3
-                && !dog.level().getBlockState(below).is(Blocks.POWDER_SNOW)
-                && dog.level().getBlockState(below).isFaceSturdy(dog.level(), below, Direction.UP);
-    }
-
-    private boolean safeSnowSegment(Vec3 from, Vec3 to) {
-        if (Math.abs(from.y - to.y) > 0.26 || from.distanceToSqr(to) > 36) return false;
-        int steps = Math.max(1, (int) Math.ceil(from.distanceTo(to) * 4));
-        for (int i = 0; i <= steps; ++i) {
-            Vec3 point = from.lerp(to, i / (double) steps);
-            BlockPos feet = BlockPos.containing(point.x, dog.getY(), point.z);
-            var state = dog.level().getBlockState(feet);
-            BlockPos floor = feet.below();
-            boolean support = state.is(Blocks.SNOW) && state.getValue(SnowLayerBlock.LAYERS) <= 3
-                    || state.isAir();
-            if (!support || !dog.level().getBlockState(floor).isFaceSturdy(dog.level(), floor, Direction.UP)
-                    || !dog.level().getBlockState(feet.above()).isAir()
-                    || !dog.level().getBlockState(feet.above(2)).isAir()
-                    || !dog.level().getWorldBorder().isWithinBounds(feet)) return false;
-        }
-        return dog.level().getEntities(dog, dog.getBoundingBox().expandTowards(to.subtract(from)).inflate(0.2),
-                e -> e instanceof LivingEntity && e != dog).isEmpty();
-    }
-
     @Override
     public void stop() {
+        snow.stop();
         dog.setWeatherStage(NONE);
         dog.getNavigation().stop();
-        target = plowEnd = dragEnd = null;
+        target = dragEnd = null;
     }
 
     public void save(ValueOutput output) {

@@ -3,6 +3,7 @@ package net.j40climb.frenchies.common.entity.frenchie.play;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieSwimNavigation;
+import net.j40climb.frenchies.common.entity.frenchie.weather.SnowPlay;
 
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import java.util.EnumSet;
@@ -33,6 +34,8 @@ public class ToyPlayGoal extends Goal {
     private final TreeStickSearch treeSticks;
     private final FetchAnticipation anticipation;
     private final FrenchieSwimNavigation swim;
+    private final SnowPlay snow;
+    private boolean triedSnow;
     private boolean running;
     private boolean steeringInWater;
     private ItemEntity thrown;
@@ -78,6 +81,7 @@ public class ToyPlayGoal extends Goal {
     public ToyPlayGoal(FrenchieEntity dog) {
         this.dog = dog;
         swim = new FrenchieSwimNavigation(dog);
+        snow = new SnowPlay(dog);
         treeSticks = new TreeStickSearch(dog);
         anticipation = new FetchAnticipation(dog);
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
@@ -153,6 +157,8 @@ public class ToyPlayGoal extends Goal {
     }
 
     private void beginFetch(ItemEntity toy, boolean stick) {
+        snow.stop();
+        triedSnow = false;
         clearAnticipation();
         fetchingStick = stick;
         thrown = toy;
@@ -211,7 +217,10 @@ public class ToyPlayGoal extends Goal {
             clearAnticipation();
             return false;
         }
-        if (!liveThrow()) thrown = null;
+        if (!liveThrow()) {
+            snow.stop();
+            thrown = null;
+        }
         if (playerAttention.canUse()) return false;
         if (thrown == null && canAnticipate()) return true;
         clearAnticipation();
@@ -269,7 +278,19 @@ public class ToyPlayGoal extends Goal {
             boolean inReach = groundToy
                     ? dog.distanceToSqr(thrown) <= GROUND_TOY_REACH_SQR && seesToyFrom(dog.getEyePosition(), thrown)
                     : dog.distanceToSqr(thrown) < 2.25 && (thrown.onGround() || water != null) && dog.hasLineOfSight(thrown);
+            if (snow.active()) {
+                if (groundToy && snow.stillAtToy(thrown.position())
+                        && dog.getOffhandItem().isEmpty() && !dog.play().dangerNearby()) {
+                    snow.tick();
+                    return;
+                }
+                snow.stop();
+            }
             if (inReach && dog.getOffhandItem().isEmpty()) {
+                if (groundToy && !triedSnow) {
+                    triedSnow = true;
+                    if (!dog.play().dangerNearby() && snow.startAtToy(thrown.position())) return;
+                }
                 ItemStack stack = thrown.getItem();
                 dog.setItemSlot(EquipmentSlot.OFFHAND, stack.split(1));
                 dog.setGuaranteedDrop(EquipmentSlot.OFFHAND);
@@ -433,6 +454,7 @@ public class ToyPlayGoal extends Goal {
 
     @Override
     public void stop() {
+        snow.stop();
         running = false;
         resetSwim();
         dog.getNavigation().stop();
