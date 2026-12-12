@@ -15,3 +15,7 @@ During iteration, run the smallest check that exercises the change. Run the targ
 Independent headless and scripted-client checks can run concurrently when their build outputs, game directories and ports are separate. Each target writes under `versions/<minecraft-version>-<loader>/build`, `run` and `.tmp`. Use the workspace `Invoke-MinecraftCheck.ps1` launcher and include every checkout a run can write. Reserve the desktop lock for steps using Windows input, focus or desktop capture.
 
 For NeoForge input, HUD, dialog, rendering or save/rejoin behavior, run the matching real-client scenario with `scripts/test_dev_world.ps1` and pass `-Target` with the Minecraft version. Use `scripts/test_delivery_multiplayer.ps1 -Target 26.1.2` for courier handoffs and `scripts/test_playful_interactions.ps1 -Target 26.1.2` for playful poses. All three scripts accept 1.21.1, 26.1.2, 26.3 and 26.4. They default to 26.1.2, keep disposable game directories and use separate ports for multiplayer runs. The singleplayer script requires a closed source world. Report which scenario, target and revision were verified.
+
+## Shared Minecraft Toolkit
+
+Read the workspace minecraft-toolkit skill when changing shared code. Check module selection and revision in `gradle/toolkit/toolkit.properties`. Edit shared Java in `minecraft-toolkit` and use its `Sync-Toolkit.ps1` to refresh the checked-in snapshot. The build generates private classes per target. Run final tests and packaging without the local `toolkitDir` override. Players need no separate toolkit jar.

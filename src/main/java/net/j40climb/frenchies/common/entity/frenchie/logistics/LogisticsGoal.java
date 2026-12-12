@@ -7,6 +7,7 @@ import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.SavedStack;
 import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
+import net.j40climb.frenchies.internal.toolkit.inventory.StackTransfer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -135,9 +136,10 @@ public final class LogisticsGoal extends Goal {
                 return;
             }
             dog.getNavigation().stop();
-            int accepted = LogisticsPlatform.insert(level, destination.pos(), side, cargo());
+            ItemStack carried = cargo();
+            int accepted = StackTransfer.move(carried.getCount(),
+                    () -> LogisticsPlatform.insert(level, destination.pos(), side, carried), carried::shrink);
             if (accepted > 0) {
-                cargo().shrink(accepted);
                 if (cargo().isEmpty()) { cargo.set(ItemStack.EMPTY); dog.celebrate(); }
                 sync();
             }
