@@ -205,7 +205,7 @@ stonecutter {
             replace('color.getName() + "_dye")).orElseThrow()', 'color.getName() + "_dye"))')
             replace('owner.setRespawnPosition(new ServerPlayer.RespawnConfig(respawn, false), false);', 'owner.setRespawnPosition(level.dimension(), bed, 0, false, false);')
             replace('addressWidth, INK, false)', 'addressWidth, INK)')
-            replace('addressWidth, BLUE, false)', 'addressWidth, BLUE)')
+            replace('addressWidth, Journal.ACCENT, false)', 'addressWidth, Journal.ACCENT)')
             replace('inside, INK, false)', 'inside, INK)')
             replace('buildResult().getLongOr("NextDigAt", 0)', 'buildResult().getLong("NextDigAt")')
             replace('entry.value().generate(entry, level.dimension(), level.registryAccess(),', 'entry.value().generate(level.registryAccess(),')
