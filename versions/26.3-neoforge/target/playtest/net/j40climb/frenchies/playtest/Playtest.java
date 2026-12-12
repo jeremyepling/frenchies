@@ -28,8 +28,10 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.ArrayList;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -74,6 +76,9 @@ public final class Playtest {
             case "adventureflight" -> AdventureOutfitPlaytest.flight(this, phase);
             case "adventurenether" -> AdventureOutfitPlaytest.nether(this, phase);
             case "adventureend" -> AdventureOutfitPlaytest.end(this, phase);
+            case "marketing" -> MarketingPlaytest.steps(this, phase);
+            case "marketingend" -> MarketingPlaytest.astronaut(this);
+            case "marketingportraits" -> MarketingPlaytest.portraits(this);
             case "companions" -> CompanionIconsPlaytest.steps(this);
             case "delivery" -> DeliveryPlaytest.steps(this, phase);
             case "frontpack" -> FrontpackPlaytest.steps(this, phase);
@@ -139,6 +144,44 @@ public final class Playtest {
         });
         awaitClient("Write " + filename, mc ->
                 Files.isRegularFile(directory.resolve("screenshots").resolve(filename)));
+    }
+
+    private static final java.util.concurrent.Executor FRAME_WRITER = Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task, "Frenchies marketing frames");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    void clip(String stem, int ticks, Consumer<Minecraft> camera) {
+        Path output = directory.resolve("frames").resolve(stem);
+        var frames = new ArrayList<CompletableFuture<Void>>(ticks);
+        client("Prepare " + stem, mc -> {
+            try {
+                Files.createDirectories(output);
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+        awaitClient("Record " + stem, mc -> {
+            if (frames.size() == ticks) {
+                if (!frames.stream().allMatch(CompletableFuture::isDone)) return false;
+                frames.forEach(CompletableFuture::join);
+                return true;
+            }
+            camera.accept(mc);
+            Path frame = output.resolve(String.format(java.util.Locale.ROOT, "%04d.png", frames.size()));
+            var finishedFrame = new CompletableFuture<Void>();
+            frames.add(finishedFrame);
+            Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> FRAME_WRITER.execute(() -> {
+                try (image) {
+                    image.writeToFile(frame);
+                    finishedFrame.complete(null);
+                } catch (IOException | RuntimeException e) {
+                    finishedFrame.completeExceptionally(e);
+                }
+            }));
+            return false;
+        });
     }
 
     void server(String name, Consumer<ServerPlayer> action) {

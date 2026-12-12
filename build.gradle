@@ -82,7 +82,8 @@ neoForge {
                 client()
                 def directory = file(".tmp/world-playtests/${playtestId}/${playtestScenario}")
                 gameDirectory = directory
-                programArguments.addAll '--width', '960', '--height', '540', '--quickPlaySingleplayer', 'playtest'
+                programArguments.addAll '--width', playtestScenario.startsWith('marketing') ? '1600' : '960',
+                        '--height', playtestScenario.startsWith('marketing') ? '900' : '540', '--quickPlaySingleplayer', 'playtest'
                 systemProperty 'frenchies.playtest.directory', directory.absolutePath
                 systemProperty 'frenchies.playtest.scenario', playtestScenario
                 systemProperty 'frenchies.playtest.phase', playtestPhase

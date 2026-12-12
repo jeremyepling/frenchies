@@ -5,7 +5,7 @@ param(
     [ValidateSet('26.1', '26.3')]
     [string]$Target = '26.1',
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'marketing', 'marketingend', 'marketingportraits')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
@@ -78,6 +78,9 @@ try {
             }
             Set-Content -LiteralPath (Join-Path $gameDir '.frenchies-playtest') -Value $name
             $gameOptions = (Get-Content -LiteralPath 'dev/options-template.txt') -replace '^pauseOnLostFocus:.*','pauseOnLostFocus:false'
+            if ($name -like 'marketing*') {
+                $gameOptions = $gameOptions -replace '^renderClouds:.*', 'renderClouds:"off"' -replace '^gamma:.*', 'gamma:1.0'
+            }
             $gameOptions | Set-Content -LiteralPath (Join-Path $gameDir 'options.txt')
         }
     } finally { if ($lock) { $lock.Dispose() } }
@@ -85,7 +88,7 @@ try {
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
-        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend') { @(1) } else { @(1, 2) }
+        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'marketing', 'marketingend', 'marketingportraits') { @(1) } else { @(1, 2) }
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."
             $log = Join-Path $gameDir "phase-$phase.log"
