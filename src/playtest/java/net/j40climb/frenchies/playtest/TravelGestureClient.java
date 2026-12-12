@@ -9,6 +9,7 @@ import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderState;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.client.FrontpackModel;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.model.geom.ModelPart;
@@ -16,7 +17,6 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.phys.EntityHitResult;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
@@ -39,7 +39,7 @@ import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 /** Observe a real tracked player/boat and measure the same render state on a second baked rig. */
 @EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 public final class TravelGestureClient {
-    private enum Step { IDLE, PICKUP, START_GLIDE, PILOT, CAPTAIN, ELYTRA }
+    private enum Step { IDLE, CROUCH, PICKUP, CARRY, START_GLIDE, PILOT, CAPTAIN, ELYTRA }
     private static Step step = Step.IDLE;
     private static Marker camera;
     private static int samples;
@@ -51,6 +51,7 @@ public final class TravelGestureClient {
     @SubscribeEvent
     public static void message(ClientChatReceivedEvent.System event) {
         switch (event.getMessage().getString()) {
+            case "FF flight crouch" -> step = Step.CROUCH;
             case "FF flight pickup" -> step = Step.PICKUP;
             case "FF flight glide" -> step = Step.START_GLIDE;
             case "FF rowing gesture" -> step = Step.CAPTAIN;
@@ -63,10 +64,11 @@ public final class TravelGestureClient {
 
     @SubscribeEvent
     public static void input(MovementInputUpdateEvent event) {
+        if (step != Step.CROUCH && step != Step.PICKUP && step != Step.CARRY) return;
         //? if >=26.1 {
-        if (step == Step.PICKUP) event.getInput().keyPresses = new Input(false, false, false, false, false, true, false);
+        event.getInput().keyPresses = new Input(false, false, false, false, false, true, false);
         //?} else {
-        /*if (step == Step.PICKUP) event.getInput().shiftKeyDown = true;
+        /*event.getInput().shiftKeyDown = true;
         *///?}
     }
 
@@ -74,14 +76,23 @@ public final class TravelGestureClient {
     public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         if (step == Step.IDLE || mc.player == null || mc.level == null || mc.gameMode == null) return;
+        if (step == Step.CROUCH) return; // The server acknowledges crouch before we use the dog.
         if (step == Step.PICKUP) {
             if (!(mc.level.getEntity(DeliveryMultiplayerServer.DOG) instanceof FrenchieEntity dog)
-                    || mc.player.distanceToSqr(dog) > 9 || !mc.player.isShiftKeyDown()) return;
+                    || mc.player.distanceToSqr(dog) > 9 || !mc.player.isShiftKeyDown()
+                    || !mc.player.getMainHandItem().isEmpty() || mc.screen != null) return;
+            mc.player.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
+            if (!(mc.hitResult instanceof EntityHitResult hit) || hit.getEntity() != dog) return;
             if (sampleRig(mc, mc.player, dog).tongueVisible) {
                 throw new IllegalStateException("Travel tongue still visible on courier standing on shore");
             }
-            mc.gameMode.interact(mc.player, dog, new EntityHitResult(dog, dog.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND);
-            com.mojang.logging.LogUtils.getLogger().info("Owner shift-clicked the courier for front-pack pickup");
+            KeyMapping.click(mc.options.keyUse.getKey());
+            step = Step.CARRY;
+            return;
+        }
+        if (step == Step.CARRY) {
+            if (!DeliveryPlaytest.pressOwnerAction(mc, "carry")) return;
+            com.mojang.logging.LogUtils.getLogger().info("Owner selected Carry in the courier's menu");
             step = Step.IDLE;
             return;
         }

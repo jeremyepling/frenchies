@@ -10,9 +10,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
-//? if >=26.3 {
-/*import net.minecraft.world.item.Items;
-*///?}
 import net.minecraft.world.level.GameType;
 
 import java.nio.file.Files;
@@ -25,7 +22,7 @@ final class CompanionServer {
 
     static final UUID CAPTAIN = UUID.fromString("6ead329d-1399-4e5b-a646-d01716fccfdc");
     static final UUID RETRIEVER = UUID.fromString("eadfad9e-2071-47fd-95c9-86405af347d1");
-    private enum Stage { CAPTAIN, FETCH, RETURN, FINISH, PICKUP, GLIDE }
+    private enum Stage { CAPTAIN, FETCH, RETURN, FINISH, CROUCH, PICKUP, GLIDE }
     private static Stage stage = Stage.CAPTAIN;
 
     static boolean finished(ServerPlayer owner, ServerPlayer visitor, Path root) {
@@ -69,19 +66,21 @@ final class CompanionServer {
                 require(visitor.getInventory().countItem(FrenchieRegistry.SQUEAKY_TOY.get()) == 1
                         && Component.literal("The pocket squeaker").equals(visitor.getMainHandItem().get(DataComponents.CUSTOM_NAME)),
                         "Toy handoff lost, changed or duplicated the named toy");
-                //? if <26.3 {
                 owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.WINGED_FRONT_PACK.get()));
-                //?}
                 owner.teleportTo(level, courier.getX() + 1.3, courier.getY(), courier.getZ(), Set.of(), 90, 15, true);
+                owner.sendSystemMessage(Component.literal("FF flight crouch"));
+                stage = Stage.CROUCH;
+            }
+            case CROUCH -> {
+                if (!owner.isShiftKeyDown()) return false;
+                require(owner.getMainHandItem().isEmpty() && courier.canOwnerInteract(owner),
+                        "The crouching owner cannot open the nearby courier's menu");
                 owner.sendSystemMessage(Component.literal("FF flight pickup"));
                 stage = Stage.PICKUP;
             }
             case PICKUP -> {
                 if (!owner.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie()) return false;
                 require(level.getEntity(DeliveryMultiplayerServer.DOG) == null, "Front-pack pickup left a duplicate courier");
-                //? if >=26.3 {
-                /*owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.ELYTRA));
-                *///?}
                 owner.teleportTo(level, 48.5, 275, 0.5, Set.of(), 0, 0, true);
                 visitor.setGameMode(GameType.SPECTATOR);
                 visitor.setCamera(owner);
@@ -91,11 +90,7 @@ final class CompanionServer {
             }
             case GLIDE -> {
                 if (!frameExists(root, "elytra-gaze-recentered")) return false;
-                //? if <26.3 {
                 require(owner.isFallFlying() && owner.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.WINGED_FRONT_PACK.get())
-                //?} else {
-                /*require(owner.isFallFlying() && owner.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)
-                *///?}
                                 && owner.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie(),
                         "Completion requires the original carrier still gliding");
                 return true;

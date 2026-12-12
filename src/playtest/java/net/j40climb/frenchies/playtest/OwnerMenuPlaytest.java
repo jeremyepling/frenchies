@@ -58,8 +58,24 @@ final class OwnerMenuPlaytest {
             dogId[0] = dog.getId();
         });
         basketState(t, false, false);
-        t.awaitClient("Wait for Pip and the pen to render", mc ->
-                mc.level.getEntity(dogId[0]) instanceof FrenchieEntity && mc.levelRenderer.hasRenderedAllSections());
+        t.server("Confirm Pip is still beside the basket", owner -> {
+            var pip = dog(owner, dogId);
+            Playtest.require(pip != null && pip.isOwnedBy(owner), "Missing server dog " + dogId[0]
+                    + " near " + owner.position() + ", dogs " + PlaytestLevel.of(owner).getEntitiesOfClass(
+                            FrenchieEntity.class, owner.getBoundingBox().inflate(12)));
+        });
+        int[] waiting = {0};
+        t.awaitClient("Find Pip on the owner's client", mc -> {
+            if (mc.level.getEntity(dogId[0]) instanceof FrenchieEntity) return true;
+            if (++waiting[0] == 100) {
+                throw new AssertionError("Missing client dog " + dogId[0] + " near " + mc.player.position()
+                        + ", dogs " + mc.level.getEntitiesOfClass(FrenchieEntity.class, mc.player.getBoundingBox().inflate(12)));
+            }
+            return false;
+        });
+        // Let the two pen sections rebuild after placing the structure in the copied world.
+        t.awaitClient("Let the pen render before the first portrait", mc -> mc.level.getEntity(dogId[0]) instanceof FrenchieEntity pip
+                && pip.tickCount >= 15 && mc.level.getBlockState(BASKET.west(2)).is(FrenchieRegistry.DOG_BED.get()));
         portrait(t, "basket-empty-by-pip");
         stock(t, true);
         basketState(t, true, false);
@@ -214,7 +230,6 @@ final class OwnerMenuPlaytest {
     }
 
     private static void choose(Playtest t, String action) {
-        t.awaitClient("Click the " + action + " button", mc -> DeliveryPlaytest.pressLabel(mc,
-                Component.translatable("frenchie.frenchies.owner." + action).getString()));
+        t.awaitClient("Click the " + action + " button", mc -> DeliveryPlaytest.pressOwnerAction(mc, action));
     }
 }
