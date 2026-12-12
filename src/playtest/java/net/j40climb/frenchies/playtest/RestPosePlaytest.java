@@ -249,11 +249,16 @@ public final class RestPosePlaytest {
     }
 
     private static ModelPart packHead(Minecraft mc) {
-        var state = (AvatarRenderState) mc.getEntityRenderDispatcher().getRenderer(mc.player).createRenderState(mc.player, 0.5F);
-        // Compare the same frame of the idle animation at both times of day.
-        state.ageInTicks = 20F;
         var parts = mc.getEntityModels().bakeLayer(FrontpackModel.LAYER_LOCATION);
-        new FrontpackModel(parts).setupAnim(state);
+        var model = new FrontpackModel(parts);
+        // Compare the same frame of the idle animation at both times of day.
+        //? if >=26.1 {
+        var state = (AvatarRenderState) mc.getEntityRenderDispatcher().getRenderer(mc.player).createRenderState(mc.player, 0.5F);
+        state.ageInTicks = 20F;
+        model.setupAnim(state);
+        //?} else {
+        /*model.setupAnim(mc.player, 0F, 0F, 20F, 0F, 0F);
+        *///?}
         return parts.getChild("root").getChild("carried_dog").getChild("frenchie").getChild("body").getChild("head");
     }
 
