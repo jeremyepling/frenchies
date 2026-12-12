@@ -148,8 +148,10 @@ public final class CreateConductorGameTests {
     private static GameTestSequence assemble(GameTestHelper h, Run course) {
         var chunks = Set.copyOf(List.of(ChunkPos.containing(course.home), ChunkPos.containing(course.far)));
         var chunkSource = h.getLevel().getChunkSource();
-        // The far platform can be outside the ticking chunks of the test structure and embedded player.
-        chunks.forEach(chunk -> chunkSource.addTicketWithRadius(TicketType.FORCED, chunk, 2));
+        // TicketStorage keys by type identity and level. Give this run its own nonpersistent
+        // tickets so cleanup cannot release the GameTest structure's overlapping FORCED ticket.
+        var railTicket = new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION);
+        chunks.forEach(chunk -> chunkSource.addTicketWithRadius(railTicket, chunk, 2));
         h.testInfo.addListener(new GameTestListener() {
             @Override public void testStructureLoaded(GameTestInfo test) {}
             @Override public void testAddedForRerun(GameTestInfo from, GameTestInfo to, GameTestRunner runner) {}
@@ -157,7 +159,7 @@ public final class CreateConductorGameTests {
             @Override public void testFailed(GameTestInfo test, GameTestRunner runner) { release(); }
 
             private void release() {
-                chunks.forEach(chunk -> chunkSource.removeTicketWithRadius(TicketType.FORCED, chunk, 2));
+                chunks.forEach(chunk -> chunkSource.removeTicketWithRadius(railTicket, chunk, 2));
             }
         });
         course.layTrack();

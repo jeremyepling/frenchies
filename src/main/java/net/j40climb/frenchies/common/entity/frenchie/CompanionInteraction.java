@@ -88,7 +88,14 @@ final class CompanionInteraction {
             return InteractionResult.PASS;
         }
         if (!isOrder(input, hand == InteractionHand.MAIN_HAND, dog.hasCompanionJob())) return null;
-        if (player instanceof ServerPlayer owner) order(dog, owner, hand, input, trail);
+        if (dog.level().isClientSide()) return InteractionResult.SUCCESS;
+        if (input == Input.EMPTY && !dog.hasCompanionJob() && !dog.delivery().hasParcel()) {
+            dog.delivery().closeDialog();
+            dog.toggleSitting();
+            tell(dog, player, dog.isOrderedToSit() ? "sit" : "follow");
+        } else if (player instanceof ServerPlayer owner) {
+            order(dog, owner, hand, input, trail);
+        }
         return InteractionResult.SUCCESS;
     }
 
@@ -159,9 +166,6 @@ final class CompanionInteraction {
             tell(dog, owner, "busy");
         } else if (input == Input.BUNDLE) {
             delivery.openDialog(owner, hand);
-        } else {
-            dog.toggleSitting();
-            tell(dog, owner, dog.isOrderedToSit() ? "sit" : "follow");
         }
     }
 

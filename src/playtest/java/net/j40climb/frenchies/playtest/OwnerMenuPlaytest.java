@@ -58,6 +58,8 @@ final class OwnerMenuPlaytest {
             dogId[0] = dog.getId();
         });
         basketState(t, false, false);
+        t.awaitClient("Wait for Pip and the pen to render", mc ->
+                mc.level.getEntity(dogId[0]) instanceof FrenchieEntity && mc.levelRenderer.hasRenderedAllSections());
         portrait(t, "basket-empty-by-pip");
         stock(t, true);
         basketState(t, true, false);
@@ -65,6 +67,7 @@ final class OwnerMenuPlaytest {
         stock(t, false);
         basketState(t, true, true);
         portrait(t, "basket-ball-and-bubbles");
+        standInFrontOfPip(t, dogId);
         open(t, dogId);
         t.awaitClient("The menu names Pip and reports the sit order", mc -> mc.screen instanceof OwnerScreen menu
                 && menu.getTitle().getString().equals("Pip") && menu.getNarrationMessage().getString().contains(
@@ -97,11 +100,13 @@ final class OwnerMenuPlaytest {
         t.server("Wear a carrier with thirteen torches in the offhand", owner -> {
             var dog = dog(owner, dogId);
             dog.sitDown();
-            owner.snapTo(dog.position().add(0, 0, 1.5), 180, 0);
+            dog.getNavigation().stop();
+            dog.snapTo(BASKET.west(), 0, 0);
             identity[0] = dog.getUUID();
             owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
             owner.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH, 13));
         });
+        standInFrontOfPip(t, dogId);
         t.awaitClient("See the torches before opening Pip's menu", mc ->
                 mc.player.getOffhandItem().is(Items.TORCH) && mc.player.getOffhandItem().getCount() == 13);
         open(t, dogId);
@@ -179,13 +184,24 @@ final class OwnerMenuPlaytest {
         });
     }
 
+    private static void standInFrontOfPip(Playtest t, int[] id) {
+        // The basket portraits use an offset view. Interact from the clear tile in front of Pip.
+        var feet = Vec3.atBottomCenterOf(BASKET.west().south(2));
+        t.server("Move the owner in front of Pip", owner ->
+                owner.teleportTo(PlaytestLevel.of(owner), feet.x, feet.y, feet.z, Set.of(), 180, 15, true));
+        t.awaitClient("See the owner and Pip within interaction reach", mc ->
+                mc.player.distanceToSqr(feet) < 0.01 && mc.level.getEntity(id[0]) instanceof FrenchieEntity dog
+                        && mc.player.distanceToSqr(dog) < 6.25);
+    }
+
     private static void open(Playtest t, int[] id) {
-        t.awaitClient("Crouch and aim at Pip with an empty main hand", mc -> {
-            mc.options.keyShift.setDown(true);
+        t.client("Press crouch", mc -> mc.options.keyShift.setDown(true));
+        t.awaitClient("Crouch with an empty main hand", mc -> mc.screen == null
+                && mc.player.isShiftKeyDown() && mc.player.getMainHandItem().isEmpty());
+        t.awaitClient("Aim at Pip from the owner's viewpoint", mc -> {
             if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)) return false;
-            mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
-            return mc.screen == null && mc.player.isShiftKeyDown() && mc.player.getMainHandItem().isEmpty()
-                    && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
+            mc.player.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
+            return mc.getCameraEntity() == mc.player && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
         });
         t.awaitServer("Pip's owner is crouching", ServerPlayer::isShiftKeyDown);
         click(t);
