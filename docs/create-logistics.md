@@ -10,7 +10,7 @@ Use the wrench normally to inspect the route. Crouch with it to pause or resume.
 
 The miniature brass goggles reuse Frenchies' original outfit atlas and the head animation anchor. Edit `art/blockbench/adventure-outfits/Engineer.bbmodel` alongside `AdventureOutfitModels.java`. No external textures or models are copied. Backpacks remain separate equipment; extra backpack cargo capacity is not enabled in this first implementation.
 
-Development: `-PwithCreate=true :26.3-neoforge:runClient`; for the 26.1 jar line, test on 26.1.2 with `-Pneo_version=26.1.2.129`. Provider IDs are pinned to Create: Adapted 1.31 on both lines. A client additionally needs the official Create 1.21.1 6.0.10 asset jar in its private game directory's `create_original` folder, never in `mods`.
+Development: `-PwithCreate=true :26.3-neoforge:runClient`; use `-PwithCreate=true :26.1.2-neoforge:runClient` for Minecraft 26.1.2. Provider IDs are pinned to Create: Adapted 1.31 on both lines. A client additionally needs the official Create 1.21.1 6.0.10 asset jar in its private game directory's `create_original` folder, never in `mods`.
 
 ## Verification
 

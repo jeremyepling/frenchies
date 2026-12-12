@@ -12,11 +12,8 @@ if (minecraft_version == '1.21.1') {
     repositories { maven { url = 'https://maven.ladysnake.org/releases'; content { includeGroup 'org.ladysnake.cardinal-components-api' } } }
 }
 def fabricLoaderVersion = findProperty('fabric_loader_version') ?: '0.19.5'
-// The base 26.1 project can launch its supported hotfix for provider checks.
-def gameVersion = minecraft_version == '26.1' ? providers.gradleProperty('fabricMinecraftVersion').getOrElse(minecraft_version) : minecraft_version
-def fabricApi = minecraft_version == '26.1' ? providers.gradleProperty('fabricApiVersion').getOrElse(fabric_api_version) : fabric_api_version
 dependencies {
-    minecraft "com.mojang:minecraft:${gameVersion}"
+    minecraft "com.mojang:minecraft:${minecraft_version}"
     def fabricDependency = minecraft_version == '1.21.1' ? 'modImplementation' : 'implementation'
     if (minecraft_version == '1.21.1') {
         mappings loom.officialMojangMappings()
@@ -24,16 +21,16 @@ dependencies {
         modCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.0"
     }
     add fabricDependency, "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
-    add fabricDependency, "net.fabricmc.fabric-api:fabric-api:${fabricApi}"
+    add fabricDependency, "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
     if (minecraft_version != '1.21.1') {
         // Opt-in real provider for cooking/feeding compatibility tests; never a packaged dependency.
         if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
-            runtimeOnly "maven.modrinth:7vxePowz:${sharedVersion == '26.1' ? '3s3vr72P' : 'dRScyUeE'}"
+            runtimeOnly "maven.modrinth:7vxePowz:${minecraft_version == '26.1.2' ? '3s3vr72P' : 'dRScyUeE'}"
         }
         if (providers.gradleProperty('withWaystones').getOrElse('false').toBoolean()) {
-            runtimeOnly "maven.modrinth:LOpKHB2A:${sharedVersion == '26.1' ? 'tFUGZ9Ij' : 'prbIOsDC'}"
-            runtimeOnly "maven.modrinth:MBAkmtvl:${sharedVersion == '26.1' ? 'GsjBKPJs' : 'MYj31XNG'}"
-            runtimeOnly "maven.modrinth:bi4iCmsw:${sharedVersion == '26.1' ? 'u9XumgCL' : '9gkJoFhj'}"
+            runtimeOnly "maven.modrinth:LOpKHB2A:${minecraft_version == '26.1.2' ? 'tFUGZ9Ij' : 'prbIOsDC'}"
+            runtimeOnly "maven.modrinth:MBAkmtvl:${minecraft_version == '26.1.2' ? 'GsjBKPJs' : 'MYj31XNG'}"
+            runtimeOnly "maven.modrinth:bi4iCmsw:${minecraft_version == '26.1.2' ? 'u9XumgCL' : '9gkJoFhj'}"
         }
     }
 }

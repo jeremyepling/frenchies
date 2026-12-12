@@ -2,8 +2,8 @@
 # Run Minecraft clients against fresh copies of a closed save. Each scenario has its own copy.
 [CmdletBinding(DefaultParameterSetName = 'Selected')]
 param(
-    [ValidateSet('1.21.1', '26.1', '26.1.2', '26.3', '26.4')]
-    [string]$Target = '26.1',
+    [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4')]
+    [string]$Target = '26.1.2',
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
     [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'workshop', 'kitchen', 'exercisewheel')]
     [string[]]$Scenario,
@@ -25,7 +25,7 @@ if ($All) {
 $checkout = Split-Path $PSScriptRoot -Parent
 if ($Target -eq '1.21.1') {
     if ($All) { $Scenario = @($Scenario | Where-Object { $_ -ne 'adventureflight' }) }
-    elseif ('adventureflight' -in $Scenario) { throw 'The Happy Ghast flight scenario requires Minecraft 26.1 or later.' }
+    elseif ('adventureflight' -in $Scenario) { throw 'The Happy Ghast flight scenario requires Minecraft 26.1.2 or later.' }
 }
 $targetDir = Join-Path $checkout "versions/${Target}-neoforge"
 $project = ":${Target}-neoforge"
@@ -104,9 +104,6 @@ try {
         }
         if ($name -in 'workshop', 'exercisewheel') { $scenarioOptions += '-PwithCreate=true' }
         if ($name -eq 'kitchen') { $scenarioOptions += '-PfarmersDelight=true' }
-        if ($name -in 'backpack', 'workshop', 'kitchen') {
-            if ($Target -eq '26.1') { $scenarioOptions += '-Pneo_version=26.1.2.129' }
-        }
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."
             $log = Join-Path $gameDir "phase-$phase.log"

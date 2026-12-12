@@ -4,9 +4,9 @@ Verified provider versions, player controls and evidence for the optional integr
 
 ## Provider matrix
 
-All providers are optional and are not bundled. The Frenchies 26.1 artifact also supports Minecraft 26.1.2; use that hotfix for the NeoForge provider combination below.
+All providers are optional and are not bundled.
 
-| Integration | Minecraft 26.1 line | Minecraft 26.3 | Loader |
+| Integration | Minecraft 26.1.2 | Minecraft 26.3 | Loader |
 | --- | --- | --- | --- |
 | Create | Create: Adapted 6.0.11-adapted-1.31 on 26.1.2 | Create: Adapted 6.0.11-adapted-1.31 | NeoForge |
 | Waystones | 26.1.2.18; Balm 26.1.2.15; Shogi 26.1.2.12 | 26.3.0.3 for all three | Fabric / NeoForge |
@@ -48,7 +48,7 @@ Normal builds and launches include none of these providers. Add `-PwithCreate=tr
 .\gradlew.bat -PwithCreate=true -PwithWaystones=true -PfarmersDelight=true -PwithSophisticatedBackpacks :26.3-neoforge:runClient
 ```
 
-For `:26.1-neoforge` provider tests add `-Pneo_version=26.1.2.129`. For Waystones on `:26.1-fabric`, add `-PfabricMinecraftVersion=26.1.2 -PfabricApiVersion=0.155.3+26.1.2`. These keep the 26.1 source target while launching the hotfix required by the providers. The original Waystones checks also ran the packaged 26.1 Frenchies jar on a separate 26.1.2 dedicated Fabric server.
+Use `:26.1.2-neoforge` or `:26.1.2-fabric` for provider checks on Minecraft 26.1.2. The original Waystones checks also ran the former cross-patch jar on a dedicated 26.1.2 Fabric server.
 
 Create: Adapted's client requires the official Create 1.21.1 6.0.10 asset jar in the private game directory's `create_original` folder, not `mods`. The scripted workshop and wheel scenarios accept `-CreateAssetsJar <path>` and copy it there. Dedicated-server tests need no asset jar. Provider art is not included in Frenchies.
 
@@ -96,7 +96,7 @@ The currently pinned cooking provider is Farmer's Delight Refabricated `26.1-3.6
 
 Sources: [Refabricated source](https://github.com/MehVahdJukaar/FarmersDelightRefabricated), [26.1 artifact](https://modrinth.com/mod/farmers-delight-refabricated/version/3s3vr72P), [26.3 artifact](https://modrinth.com/mod/farmers-delight-refabricated/version/dRScyUeE).
 
-NeoForge development uses the independent [Farmer's Delight Neoforged](https://github.com/jexxme/FarmersDelight-Neoforged) continuation, FD 1.3.4 (3): [26.1.2 file 9526832](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-neoforged/files/9526832) and [26.3 file 9526885](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-neoforged/files/9526885). The same `-PfarmersDelight=true` flag selects this provider on NeoForge. Use `-Pneo_version=26.1.2.129` for the hotfix runtime. Its cooking recipe codec was inspected at revision `56f9b84c0d808e1e0698ac617997ceceb1d1dbcc`; all three native cooking and feeding GameTests passed on NeoForge 26.1.2 and 26.3.
+NeoForge development uses the independent [Farmer's Delight Neoforged](https://github.com/jexxme/FarmersDelight-Neoforged) continuation, FD 1.3.4 (3): [26.1.2 file 9526832](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-neoforged/files/9526832) and [26.3 file 9526885](https://www.curseforge.com/minecraft/mc-mods/farmers-delight-neoforged/files/9526885). The same `-PfarmersDelight=true` flag selects this provider on NeoForge. Its cooking recipe codec was inspected at revision `56f9b84c0d808e1e0698ac617997ceceb1d1dbcc`; all three native cooking and feeding GameTests passed on NeoForge 26.1.2 and 26.3.
 
 ## Verification record
 

@@ -1,4 +1,4 @@
-"""Boot a packaged Frenchies jar on a Minecraft hotfix and summon its entity."""
+"""Boot a packaged Frenchies jar on its supported Minecraft version and summon its entity."""
 
 import argparse
 import asyncio
@@ -50,7 +50,7 @@ def main():
     if args.loader == "fabric" and not args.fabric_api:
         parser.error("Fabric requires --fabric-api")
 
-    with tempfile.TemporaryDirectory(prefix="frenchies-patch-") as folder:
+    with tempfile.TemporaryDirectory(prefix="frenchies-packaged-") as folder:
         server = Path(folder)
         mods = server / "mods"
         mods.mkdir()

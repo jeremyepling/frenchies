@@ -10,48 +10,6 @@
     "project": null
   },
   "dependencies": {
-    "26.1-neoforge": {
-      "modrinth": [
-        {
-          "project_id": "XaT8sLP6",
-          "dependency_type": "optional"
-        },
-        {
-          "project_id": "yBW8D80W",
-          "dependency_type": "optional"
-        },
-        {
-          "project_id": "vvuO3ImH",
-          "dependency_type": "optional"
-        },
-        {
-          "project_id": "DHpbnc1G",
-          "dependency_type": "optional"
-        }
-      ],
-      "curseforge": [
-        {
-          "slug": "trinkets-updated",
-          "type": "optionalDependency",
-          "projectID": "1509777"
-        },
-        {
-          "slug": "lambdynamiclights",
-          "type": "optionalDependency",
-          "projectID": "393442"
-        },
-        {
-          "slug": "curios",
-          "type": "optionalDependency",
-          "projectID": "309927"
-        },
-        {
-          "slug": "baubles-2",
-          "type": "optionalDependency",
-          "projectID": "1040353"
-        }
-      ]
-    },
     "26.3-neoforge": {
       "modrinth": [
         {
@@ -82,39 +40,6 @@
           "slug": "curios",
           "type": "optionalDependency",
           "projectID": "309927"
-        }
-      ]
-    },
-    "26.1-fabric": {
-      "modrinth": [
-        {
-          "project_id": "P7dR8mSH",
-          "dependency_type": "required"
-        },
-        {
-          "project_id": "XaT8sLP6",
-          "dependency_type": "optional"
-        },
-        {
-          "project_id": "yBW8D80W",
-          "dependency_type": "optional"
-        }
-      ],
-      "curseforge": [
-        {
-          "slug": "fabric-api",
-          "type": "requiredDependency",
-          "projectID": "306612"
-        },
-        {
-          "slug": "trinkets-updated",
-          "type": "optionalDependency",
-          "projectID": "1509777"
-        },
-        {
-          "slug": "lambdynamiclights",
-          "type": "optionalDependency",
-          "projectID": "393442"
         }
       ]
     },

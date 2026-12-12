@@ -28,8 +28,7 @@ repositories {
     }
 }
 
-ext.sharedVersion = findProperty('shared_target_version') ?: minecraft_version
-ext.sharedTarget = rootProject.file("versions/${sharedVersion}-${loader}/target")
+ext.sharedTarget = rootProject.file("versions/${minecraft_version}-${loader}/target")
 
 def loaderSources = sourceSets.create(loader)
 stonecutter.constants.put('fabric', loader == 'fabric')
@@ -37,9 +36,9 @@ stonecutter.constants.put('neoforge', loader == 'neoforge')
 sourceSets.main.java.source(loaderSources.java)
 sourceSets.main.resources.source(loaderSources.resources)
 sourceSets.main.java.srcDir new File(sharedTarget, 'java')
-sourceSets.main.java.srcDir rootProject.file("versions/${sharedVersion}/java")
+sourceSets.main.java.srcDir rootProject.file("versions/${minecraft_version}/java")
 sourceSets.main.resources.srcDir new File(sharedTarget, 'resources')
-sourceSets.main.resources.srcDir rootProject.file("versions/${sharedVersion == '26.4' ? '26.3' : sharedVersion}/resources")
+sourceSets.main.resources.srcDir rootProject.file("versions/${minecraft_version == '26.4' ? '26.3' : minecraft_version}/resources")
 
 sourceSets.create('sharedGameTest')
 sourceSets.test {
@@ -50,12 +49,12 @@ dependencies {
     if (minecraft_version == '1.21.1') {
         compileOnly 'dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:4.8.11+1.21.1:mojmap'
     } else {
-        compileOnly("net.blay09.mods:waystones-common:${sharedVersion == '26.1' ? '26.1.2.18' : '26.3.0.3'}") { transitive = false }
-        compileOnly("net.blay09.mods:balm-common:${sharedVersion == '26.1' ? '26.1.2.15' : '26.3.0.3'}") { transitive = false }
-        compileOnly("net.blay09.mods:shogi-api:${sharedVersion == '26.1' ? '26.1.2.12' : '26.3.0.3'}") { transitive = false }
+        compileOnly("net.blay09.mods:waystones-common:${minecraft_version == '26.1.2' ? '26.1.2.18' : '26.3.0.3'}") { transitive = false }
+        compileOnly("net.blay09.mods:balm-common:${minecraft_version == '26.1.2' ? '26.1.2.15' : '26.3.0.3'}") { transitive = false }
+        compileOnly("net.blay09.mods:shogi-api:${minecraft_version == '26.1.2' ? '26.1.2.12' : '26.3.0.3'}") { transitive = false }
         // Trinkets Updated ships a universal Fabric and NeoForge jar.
-        compileOnly "maven.modrinth:XaT8sLP6:${['26.1': 'CFk62USu', '26.3': 'lVR1OKgV', '26.4': 'vL6jFN3i'][sharedVersion]}"
-        def dynamicLightsVersion = ['26.1': '4.10.0+26.1', '26.3': '4.13.0+26.3', '26.4': '4.14.0+26.4'][sharedVersion]
+        compileOnly "maven.modrinth:XaT8sLP6:${['26.1.2': 'CFk62USu', '26.3': 'lVR1OKgV', '26.4': 'vL6jFN3i'][minecraft_version]}"
+        def dynamicLightsVersion = ['26.1.2': '4.10.0+26.1', '26.3': '4.13.0+26.3', '26.4': '4.14.0+26.4'][minecraft_version]
         compileOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${dynamicLightsVersion}"
     }
     testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
