@@ -128,7 +128,7 @@ final class ToyThrowTests {
         return CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()), name);
     }
 
-    private static SqueakyToyProjectile launchedToy(GameTestHelper h, AABB bounds, ItemStack toy) {
+    static SqueakyToyProjectile launchedToy(GameTestHelper h, AABB bounds, ItemStack toy) {
         var projectiles = h.getLevel().getEntitiesOfClass(SqueakyToyProjectile.class, bounds);
         h.assertTrue(projectiles.size() == 1 && ItemStack.matches(projectiles.getFirst().getItem(), toy),
                 "Release should launch exactly one projectile carrying the unchanged toy");

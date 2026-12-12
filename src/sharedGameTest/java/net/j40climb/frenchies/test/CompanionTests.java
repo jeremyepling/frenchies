@@ -146,6 +146,9 @@ public record CompanionTests(
         registerPlayTest(yard, "play_affection_orders", 150, TrickBellyTests::orders);
         registerPlayTest(yard, "play_whistle_interruptions", 400, PlayInterruptionGameTests::whistleDuringPlay);
         registerPlayTest(yard, "companion_fetch", 550, CompanionTravelTests::fetch);
+        registerPlayTest(yard, "companion_snow_fetch_return", 400, h -> CompanionSnowTests.fetch(h, false));
+        registerPlayTest(yard, "companion_snow_fetch_reclaimed", 400, h -> CompanionSnowTests.fetch(h, true));
+        registerPlayTest(yard, "companion_snow_powder_walk", 240, CompanionSnowTests::powderWalk);
         registerPlayTest(yard, "companion_fetch_partial_block", 220, CompanionTravelTests::fetchPartialBlock);
         registerPlayTest(yard, "companion_fetch_water_surface", 450, h -> CompanionTravelTests.fetchWater(h, false));
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
