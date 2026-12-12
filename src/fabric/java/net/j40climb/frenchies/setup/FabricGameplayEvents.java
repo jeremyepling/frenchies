@@ -12,7 +12,6 @@ import net.j40climb.frenchies.common.block.MailboxBlockEntity;
 import net.j40climb.frenchies.common.entity.frenchie.assistance.DiggingAssistantEvents;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackDoze;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackWarning;
 import net.j40climb.frenchies.common.entity.frenchie.play.TreeStickSearch;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
@@ -37,7 +36,6 @@ public final class FabricGameplayEvents {
             for (var player : server.getPlayerList().getPlayers()) {
                 FrontpackEvents.releaseWhenUnequipped(player);
                 FrontpackWarning.onTick(player);
-                FrontpackDoze.tick(player);
             }
             CourierTrips.tick(server);
             CompanionRoster.tick(server);

@@ -5,7 +5,6 @@ import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipment;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackDoze;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.Map;
@@ -29,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Snapshot used by the pack layer, its model, and the carried dog's status label. */
 public record FrontpackAppearance(@Nullable FrenchieVariant coat, @Nullable Integer tint,
-                                 @Nullable Float alertYaw, @Nullable Component label, float doze, boolean aviator,
+                                 @Nullable Float alertYaw, @Nullable Component label, boolean aviator,
                                  boolean flying, boolean inNether) {
     private static final Map<LivingEntity, Flight> RECENT_FLIGHT = new WeakHashMap<>();
 
@@ -47,7 +46,7 @@ public record FrontpackAppearance(@Nullable FrenchieVariant coat, @Nullable Inte
         Flight flight = flight(avatar, data);
         FrontpackRenderData.set(state, new FrontpackAppearance(data == null ? null : data.carriedCoat(),
                 FrontpackTint.dyedFabric(worn), yaw, statusLabel(data, state, alert),
-                FrontpackDoze.amount(avatar, state.ageInTicks - avatar.tickCount), flight != null,
+                flight != null,
                 flight != null && flight.lastTick == avatar.tickCount, avatar.level().dimension() == Level.NETHER));
     }
 

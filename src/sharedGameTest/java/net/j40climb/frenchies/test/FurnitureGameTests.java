@@ -19,6 +19,9 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+//? if >=26.1 {
+import net.minecraft.world.attribute.EnvironmentAttributes;
+//?}
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -163,24 +166,36 @@ final class FurnitureGameTests {
                 .thenSucceed();
     }
 
+    private static boolean bedsAllowSleep(FrenchieEntity dog) {
+        //? if >=26.1 {
+        return dog.level().environmentAttributes().getValue(EnvironmentAttributes.BED_RULE, dog.blockPosition())
+                .canSleep(dog.level());
+        //?} else {
+        /*return dog.level().dimensionType().bedWorks() && !dog.level().isDay();
+        *///?}
+    }
+
+    static void nightAwake(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 3.5);
+        var dog = CompanionTravelTests.dog(h, owner);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(bedsAllowSleep(dog) && dog.onGround(), "Expected a grounded dog at night"))
+                .thenExecuteFor(40, () -> h.assertTrue(!owner.isSleeping() && !dog.isOrderedToSit()
+                                && !dog.isFrenchieSleeping() && !dog.isBedtimeBuddy(),
+                        "Night alone put a standing Frenchie to sleep"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner))
+                .thenSucceed();
+    }
+
     static void petBedWake(GameTestHelper h, boolean overnight) {
         var owner = CompanionTravelTests.player(h, 5.5, 3.5);
         var dog = CompanionTravelTests.dog(h, owner);
-        var nap = settleAtPetBed(h, owner, dog, overnight)
-                .thenExecuteFor(20, () -> h.assertTrue(dog.isFrenchieSleeping(), "Dog woke before the nap could settle"));
-        if (overnight) {
-            nap.thenExecute(() -> {
-                var level = h.getLevel();
-                level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(), 1000);
-            }).thenExecuteAfter(15, () -> {
-                h.assertTrue(!dog.isPlayerSleepTime(), "The clock change did not end the nighttime sleep window");
-                h.assertTrue(!dog.isFrenchieSleeping(), "Dog stayed asleep at dawn");
-            });
-        } else {
-            nap.thenWaitUntil(() -> h.assertTrue(!dog.isFrenchieSleeping(), "Daytime nap never ended"));
-        }
-        nap.thenExecuteFor(15, () -> h.assertTrue(!dog.isFrenchieSleeping() && dog.petBed() != null,
-                        "Dog fell asleep again or lost its assigned bed after waking"))
+        settleAtPetBed(h, owner, dog, overnight)
+                .thenExecuteFor(20, () -> h.assertTrue(dog.isFrenchieSleeping(), "Dog woke before the nap could settle"))
+                .thenWaitUntil(() -> h.assertTrue(!dog.isFrenchieSleeping(), "Short dog-bed nap never ended"))
+                .thenExecuteFor(80, () -> h.assertTrue(bedsAllowSleep(dog) == overnight
+                                && !dog.isFrenchieSleeping() && dog.petBed() != null,
+                        "Clock changed, dog fell asleep again or lost its assigned bed after waking"))
                 .thenExecute(() -> CompanionTravelTests.disconnect(owner))
                 .thenSucceed();
     }
@@ -231,7 +246,7 @@ final class FurnitureGameTests {
         var pos = new BlockPos(6, 1, 5);
         h.setBlock(pos, FrenchieRegistry.DOG_BED.get());
         return h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(dog.isPlayerSleepTime() == overnight,
+                .thenWaitUntil(() -> h.assertTrue(bedsAllowSleep(dog) == overnight,
                         "The test clock did not reach the selected sleep window"))
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "The new dog did not land in the yard"))
                 .thenExecute(() -> h.assertTrue(dog.assignPetBed(owner, h.absolutePos(pos)), "Could not assign the dog's bed"))

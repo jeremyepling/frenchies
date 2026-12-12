@@ -3,7 +3,6 @@ package net.j40climb.frenchies.setup;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackDoze;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackWarning;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.common.entity.frenchie.recall.FrenchieCommands;
@@ -42,7 +41,6 @@ public final class NeoForgeGameplayEvents {
         if (event.getEntity() instanceof ServerPlayer player) {
             FrontpackEvents.releaseWhenUnequipped(player);
             FrontpackWarning.onTick(player);
-            FrontpackDoze.tick(player);
         }
     }
 

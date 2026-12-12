@@ -53,7 +53,7 @@ Taming your first dog gives you a **Frenchie Whistle**. Right-click to call your
 - **Follow its nose.** Use an ordinary compass or a recovery compass on your dog and follow it toward your last death in this dimension. It waits if you fall behind and signals when you reach the spot.
 - **Explore with a map.** Use a structure explorer map on your Frenchie to let it lead the way to the map's marked destination. Structure guidance requires a map supplied by the owner; the dog does not independently discover structures. Use the same map again to stop, or use another map to change destinations. The dog carries its own satchel and wears pirate gear for buried treasure. If it can verify the chest and reach the ground above it, it shows you where to dig.
 - **Listen for two barks.** An awake Frenchie turns toward a visible creeper within 12 blocks. A green creeper face flashes with each bark, even above the hotbar when you're carrying the dog. Warnings have an eight-second cooldown.
-- **Share a bedtime.** Use a bed within ten blocks of your dog and it can curl up by your pillow, even after a sit order. Each time it falls asleep, it may settle on its belly or roll onto its side. Sleep through the night together for two minutes of **Well Rested** and 10% faster block breaking.
+- **Share a bedtime.** Your Frenchie keeps following you after dark. Use a bed within ten blocks of your dog and it can curl up by your pillow, even after a sit order. Each time it falls asleep, it may settle on its belly or roll onto its side. Sleep through the night together for two minutes of **Well Rested** and 10% faster block breaking.
 
 ## Out with your Frenchie
 
@@ -98,7 +98,7 @@ Use `/frenchie recall` anywhere to call back traveling or waiting dogs, includin
 
 Craft a Frenchie Front Pack with string in the left and right squares of one row and three leather in the row below. Right-click the air with the pack to equip it on your chest. Open your adult dog's owner menu and choose the carry action. While carrying your dog, empty your main hand, crouch and right-click the air. Choose **Put down** to set your Frenchie on safe ground, or close the menu to keep carrying it. The pack looks for safe ground if the space ahead is blocked. Pickup and release each have their own sound. You can also call your selected dog out of the pack with the whistle.
 
-On a quiet nighttime walk, your passenger can close its eyes, lower its head, and let out an occasional soft snore. It perks up if you sprint, take flight, or it spots a creeper.
+Your passenger stays awake on nighttime walks and can still warn you about nearby creepers.
 
 **Pick a color.** Combine the pack with any of the 16 dyes. Multiple dyes blend with the existing color. Wash the pouch in a water cauldron to restore its original color for one level of water.
 
@@ -161,7 +161,7 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 | `thunderFear` | Seek company or cover after a lightning strike when `weatherReactions` is enabled |
 | `automaticHerding` | Assisting sheep and cows that follow wheat |
 | `fallReactions` | Checking on an owner who loses at least two hearts to a fall |
-| `ambientCompanionship` | Voluntarily resting beside an idle owner and dozing in the front pack at night |
+| `ambientCompanionship` | Voluntarily resting beside an idle owner |
 | `sideSleeping` | Choosing between the two sleeping poses. Set to `false` to always use the original belly-down pose |
 | `lavaReactions` | Retreating before reaching an exposed lava edge |
 | `stickRetrieval` | Fetching a dropped stick after tree chopping |
@@ -219,4 +219,4 @@ For companion reactions, run the NeoForge GameTests with `-PgameTestFilter=frenc
 
 Use `-PgameTestFilter=frenchies:adventure_*` for outfit and traversal GameTests. The scripted client accepts `-Scenario adventure` for outfits and cave light, `-Scenario adventureend` for the spacesuit and dragon flyover, and `-Scenario adventureflight` for a packed Frenchie on a Happy Ghast in 26.x.
 
-Use `-Scenario rest` to see the standing idle and both sleep poses beside a bed, then watch the packed dog doze, snore, and wake for a creeper or daylight. The shared GameTest `frenchies:frenchie_sleep_pose_save` covers saved poses and older worlds.
+Use `-Scenario rest` to see the standing idle and both sleep poses beside a bed, then check that the packed dog stays awake after dark and warns about a creeper. The shared GameTest `frenchies:frenchie_sleep_pose_save` covers saved poses and older worlds.
