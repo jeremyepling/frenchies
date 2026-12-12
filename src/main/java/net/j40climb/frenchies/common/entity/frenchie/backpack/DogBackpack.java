@@ -2,8 +2,7 @@ package net.j40climb.frenchies.common.entity.frenchie.backpack;
 
 import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
+import net.j40climb.frenchies.common.entity.frenchie.SavedStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,11 +18,8 @@ import net.minecraft.world.level.storage.ValueOutput;
 import java.util.UUID;
 
 public final class DogBackpack {
-    private static final String SAVE_KEY = "FrenchieBackpack";
-
     private final FrenchieEntity dog;
-    private ItemStack worn = ItemStack.EMPTY;
-    private CompoundTag unresolved;
+    private final SavedStack worn = new SavedStack("FrenchieBackpack");
     private UUID custody;
 
     public DogBackpack(FrenchieEntity dog) {
@@ -31,7 +27,7 @@ public final class DogBackpack {
     }
 
     public ItemStack wornStack() {
-        return worn;
+        return worn.get();
     }
 
     public static ItemDisplayContext displayContext() {
@@ -55,7 +51,7 @@ public final class DogBackpack {
         if (!claimsInteraction(player, hand)) return InteractionResult.PASS;
         if (player instanceof ServerPlayer owner && canAccess(owner)) {
             ItemStack held = owner.getItemInHand(hand);
-            if (!worn.isEmpty() || unresolved != null) {
+            if (worn.occupied()) {
                 tell(owner, "occupied");
             } else if (held.getCount() == 1) {
                 // Move the backing stack itself. An independent stack could share its storage UUID.
@@ -69,7 +65,7 @@ public final class DogBackpack {
     }
 
     public boolean available() {
-        return DogBackpackIntegration.enabled() && !worn.isEmpty();
+        return DogBackpackIntegration.enabled() && !worn.get().isEmpty();
     }
 
     public void open(ServerPlayer owner) {
@@ -84,7 +80,7 @@ public final class DogBackpack {
             tell(owner, "inventory_full");
             return;
         }
-        ItemStack returned = worn;
+        ItemStack returned = worn.get();
         setWorn(ItemStack.EMPTY);
         owner.getInventory().setItem(slot, returned);
         owner.playSound(SoundEvents.ITEM_PICKUP, 1.0F, 1.0F);
@@ -96,34 +92,32 @@ public final class DogBackpack {
     }
 
     private void setWorn(ItemStack stack) {
-        worn = stack;
-        custody = worn.isEmpty() ? null : UUID.randomUUID();
+        worn.set(stack);
+        updateCustody();
+    }
+
+    private void updateCustody() {
+        custody = worn.get().isEmpty() ? null : UUID.randomUUID();
         sync();
     }
 
     public void sync() {
-        dog.syncBackpack(worn);
+        dog.syncBackpack(worn.get());
     }
 
     public void save(ValueOutput output) {
-        if (!worn.isEmpty()) output.store(SAVE_KEY, ItemStack.CODEC, worn);
-        else if (unresolved != null) output.store(SAVE_KEY, CompoundTag.CODEC, unresolved);
+        worn.save(output);
     }
 
     public void load(ValueInput input) {
-        // Retain the serialized stack if the world is opened without its optional item provider.
-        unresolved = input.read(SAVE_KEY, CompoundTag.CODEC).orElse(null);
-        ItemStack stack = unresolved == null ? ItemStack.EMPTY : ItemStack.CODEC
-                .parse(dog.registryAccess().createSerializationContext(NbtOps.INSTANCE), unresolved)
-                .result().orElse(ItemStack.EMPTY);
-        if (!stack.isEmpty()) unresolved = null;
-        setWorn(stack);
+        worn.load(input, dog.registryAccess());
+        updateCustody();
     }
 
     public void dropOnDeath(ServerLevel level) {
-        if (worn.isEmpty()) return;
+        if (worn.get().isEmpty()) return;
         if (dog.getOwner() instanceof ServerPlayer owner) DogBackpackIntegration.close(owner, dog);
-        ItemStack dropped = worn;
+        ItemStack dropped = worn.get();
         setWorn(ItemStack.EMPTY);
         //? if >=26.1 {
         dog.spawnAtLocation(level, dropped);

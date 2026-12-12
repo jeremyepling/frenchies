@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.delivery;
 
 import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 
@@ -17,13 +18,9 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -277,7 +274,7 @@ public final class CourierTrips extends SavedData {
                 CourierTrips.holdChunk(level, chunk);
                 if (!CourierTrips.entitiesReady(level, chunk)) continue;
                 if (trip.endpoint.isEmpty() || trip.dog.contains("FrenchieMailbox") || DeliveryGoal.isBedHead(level, destination)) {
-                    Vec3 landing = findLanding(level, destination, target);
+                    Vec3 landing = CompanionTravel.findLanding(level, destination, target);
                     if (landing != null) {
                         // The safe square can be just across the chunk boundary from the destination.
                         var arrivalChunk = ChunkPos.containing(BlockPos.containing(landing));
@@ -312,29 +309,11 @@ public final class CourierTrips extends SavedData {
         }
     }
 
-    public static @Nullable Vec3 findLanding(ServerLevel level, BlockPos target, @Nullable ServerPlayer player) {
-        Vec3 fallback = null;
-        for (BlockPos pos : BlockPos.withinManhattan(target, 2, 2, 2)) {
-            if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos) || !level.getFluidState(pos).isEmpty()) continue;
-            if (player == null && (level.getBlockState(pos).getBlock() instanceof BedBlock
-                    || level.getBlockState(pos.below()).getBlock() instanceof BedBlock)) continue;
-            Vec3 safe = DismountHelper.findSafeDismountLocation(FrenchieRegistry.FRENCHIE.get(), level, pos, true);
-            if (safe == null) continue;
-            if (player != null && level.clip(new ClipContext(safe.add(0, 0.4, 0), player.getEyePosition(),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
-            if (pos.getX() != target.getX() || pos.getZ() != target.getZ()) return safe;
-            if (player != null && fallback == null) fallback = safe;
-        }
-        return fallback;
-    }
-
     private static boolean restore(ServerLevel level, Trip trip, Vec3 position) {
         var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
         if (dog == null) return false;
         CompanionNbt.load(dog, trip.dog);
-        dog.snapTo(position, dog.getYRot(), 0);
-        dog.setDeltaMovement(Vec3.ZERO);
-        dog.resetFallDistance();
+        CompanionTravel.land(dog, position, dog.getYRot());
         dog.delivery().arrived(trip.returning());
         if (!level.addFreshEntity(dog)) return false;
         CompanionRoster.track(dog);

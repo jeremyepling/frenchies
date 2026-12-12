@@ -107,7 +107,8 @@ public final class LogisticsInteraction {
                                             if (!(owner.level().getEntity(id) instanceof FrenchieEntity dog)
                                                     || owner.distanceToSqr(dog) > 64 || !dog.isOwnedBy(owner)) return 0;
                                             boolean cleared = dog.logistics().clear(owner);
-                                            message(owner, cleared ? "cleared" : "inventory_full");
+                                            message(owner, cleared ? "cleared" :
+                                                    dog.logistics().hasUnresolvedCargo() ? "unavailable" : "inventory_full");
                                             SETUPS.remove(owner.getUUID());
                                             return cleared ? 1 : 0;
                                         })))));

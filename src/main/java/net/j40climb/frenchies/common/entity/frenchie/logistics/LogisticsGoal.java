@@ -1,8 +1,12 @@
 package net.j40climb.frenchies.common.entity.frenchie.logistics;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.SavedStack;
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -11,9 +15,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Local, physical transport. The dog exclusively owns cargo between pickup and accepted insertion. */
@@ -23,7 +29,8 @@ public final class LogisticsGoal extends Goal {
     private GlobalPos pickup, destination;
     private Direction side = Direction.UP;
     private boolean paused = true;
-    private ItemStack cargo = ItemStack.EMPTY;
+    private final SavedStack cargo = new SavedStack("LogisticsCargo");
+    private final PickupAttempts attempts = new PickupAttempts();
     private ItemEntity target;
     private long retryAt;
 
@@ -37,11 +44,12 @@ public final class LogisticsGoal extends Goal {
     public boolean paused() { return paused; }
     public GlobalPos pickup() { return pickup; }
     public GlobalPos destination() { return destination; }
-    public ItemStack cargo() { return cargo; }
+    public ItemStack cargo() { return cargo.get(); }
+    public boolean hasUnresolvedCargo() { return cargo.unresolved(); }
 
     public boolean assign(ServerPlayer player, BlockPos from, BlockPos to, Direction face) {
-        if (!dog.isOwnedBy(player) || dog.isPassenger() || dog.isLeashed() || dog.hasCompanionJob()
-                || dog.hasToyJob() || !cargo.isEmpty() || !LogisticsPlatform.available()
+        if (!dog.isOwnedBy(player) || !CompanionOrders.of(dog).free() || dog.isLeashed()
+                || cargo.occupied() || !LogisticsPlatform.available()
                 || !from.closerThan(to, MAX_DISTANCE + 0.01) || !from.closerToCenterThan(dog.position(), MAX_DISTANCE)
                 || !dog.level().hasChunkAt(from) || !dog.level().hasChunkAt(to)) return false;
         if (!(dog.level() instanceof ServerLevel level) || !LogisticsPlatform.destination(level, to, face)) return false;
@@ -64,11 +72,19 @@ public final class LogisticsGoal extends Goal {
         sync();
     }
 
+    private boolean withinRoute() {
+        return pickup.dimension() == dog.level().dimension() && destination.dimension() == dog.level().dimension()
+                && pickup.pos().closerToCenterThan(dog.position(), MAX_DISTANCE + PICKUP_RADIUS + 2);
+    }
+
+    public boolean canResume(ServerPlayer owner) {
+        return dog.isOwnedBy(owner) && assigned() && paused && !dog.isLeashed()
+                && CompanionOrders.of(dog).free() && !cargo.unresolved() && LogisticsPlatform.available()
+                && withinRoute();
+    }
+
     public boolean resume(ServerPlayer owner) {
-        if (!dog.isOwnedBy(owner) || !assigned() || dog.isPassenger() || dog.isLeashed()
-                || dog.hasCompanionJob() || dog.hasToyJob() || !LogisticsPlatform.available()
-                || pickup.dimension() != dog.level().dimension()
-                || !pickup.pos().closerToCenterThan(dog.position(), MAX_DISTANCE)) return false;
+        if (!canResume(owner)) return false;
         dog.standUp();
         paused = false;
         retryAt = 0;
@@ -78,12 +94,12 @@ public final class LogisticsGoal extends Goal {
 
     /** Clear only after the owner has room for the complete original stack. */
     public boolean clear(ServerPlayer owner) {
-        if (!dog.isOwnedBy(owner)) return false;
-        if (!cargo.isEmpty()) {
+        if (!dog.isOwnedBy(owner) || cargo.unresolved()) return false;
+        if (!cargo().isEmpty()) {
             int slot = owner.getInventory().getFreeSlot();
             if (slot < 0) return false;
-            owner.getInventory().setItem(slot, cargo);
-            cargo = ItemStack.EMPTY;
+            owner.getInventory().setItem(slot, cargo());
+            cargo.set(ItemStack.EMPTY);
         }
         pause();
         pickup = destination = null;
@@ -91,7 +107,7 @@ public final class LogisticsGoal extends Goal {
         return true;
     }
 
-    private void sync() { dog.syncLogistics(assigned(), active(), cargo); }
+    private void sync() { dog.syncLogistics(assigned(), active(), cargo()); }
 
     @Override public boolean canUse() { return active() && !dog.isPassenger() && !dog.isLeashed() && !dog.isOrderedToSit(); }
     @Override public boolean canContinueToUse() { return canUse(); }
@@ -99,9 +115,8 @@ public final class LogisticsGoal extends Goal {
     @Override public void stop() { target = null; dog.getNavigation().stop(); }
 
     @Override public void tick() {
-        if (!(dog.level() instanceof ServerLevel level)) return;
-        if (pickup.dimension() != level.dimension() || destination.dimension() != level.dimension()
-                || !pickup.pos().closerToCenterThan(dog.position(), MAX_DISTANCE + PICKUP_RADIUS + 2)) {
+        if (!canUse() || !(dog.level() instanceof ServerLevel level)) return;
+        if (!withinRoute()) {
             pause();
             return;
         }
@@ -114,18 +129,16 @@ public final class LogisticsGoal extends Goal {
             retryAt = now + 40;
             return;
         }
-        if (!cargo.isEmpty()) {
-            if (!near(destination.pos())) { approach(destination.pos()); return; }
+        if (!cargo().isEmpty()) {
+            if (!near(destination.pos()) || !canSeeDestination(dog.getEyePosition())) {
+                approach(level, destination.pos(), true);
+                return;
+            }
             dog.getNavigation().stop();
-            var hit = level.clip(new net.minecraft.world.level.ClipContext(dog.getEyePosition(),
-                    Vec3.atCenterOf(destination.pos()), net.minecraft.world.level.ClipContext.Block.COLLIDER,
-                    net.minecraft.world.level.ClipContext.Fluid.NONE, dog));
-            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
-                    && !hit.getBlockPos().equals(destination.pos())) { approach(destination.pos()); return; }
-            int accepted = LogisticsPlatform.insert(level, destination.pos(), side, cargo);
+            int accepted = LogisticsPlatform.insert(level, destination.pos(), side, cargo());
             if (accepted > 0) {
-                cargo.shrink(accepted);
-                if (cargo.isEmpty()) { cargo = ItemStack.EMPTY; dog.celebrate(); }
+                cargo().shrink(accepted);
+                if (cargo().isEmpty()) { cargo.set(ItemStack.EMPTY); dog.celebrate(); }
                 sync();
             }
             // Wait by a blocked/full destination instead of repeatedly crossing the workshop.
@@ -133,22 +146,28 @@ public final class LogisticsGoal extends Goal {
             return;
         }
         if (target == null || !eligible(target)) {
+            attempts.startSearch(now);
             target = level.getEntitiesOfClass(ItemEntity.class, new AABB(pickup.pos()).inflate(PICKUP_RADIUS),
-                    this::eligible)
+                    item -> attempts.available(item.getUUID()) && eligible(item))
                     .stream().min(Comparator.comparingDouble(dog::distanceToSqr)).orElse(null);
         }
         if (target == null) {
-            if (!near(pickup.pos())) approach(pickup.pos());
+            if (!near(pickup.pos())) approach(level, pickup.pos(), false);
             else dog.getNavigation().stop();
             retryAt = now + 20;
             return;
         }
         if (dog.distanceToSqr(target) > 2.25 || !dog.hasLineOfSight(target)) {
-            dog.getNavigation().moveTo(target, 1.1);
+            if (attempts.keepTrying(target.getUUID(), dog.distanceTo(target), now)) {
+                dog.getNavigation().moveTo(target, 1.1);
+            } else {
+                target = null;
+                dog.getNavigation().stop();
+            }
             return;
         }
         ItemStack source = target.getItem();
-        cargo = source.split(Math.min(source.getCount(), source.getMaxStackSize()));
+        cargo.set(source.split(Math.min(source.getCount(), source.getMaxStackSize())));
         if (source.isEmpty()) target.discard(); else target.setItem(source);
         target = null;
         sync();
@@ -168,28 +187,28 @@ public final class LogisticsGoal extends Goal {
                 && Math.abs(dog.getY() - pos.getY()) <= 1.5;
     }
 
-    private void approach(BlockPos pos) {
-        // Inventory blocks are solid; approach a clear neighboring floor instead of pathing inside them.
-        BlockPos best = null;
-        double distance = Double.MAX_VALUE;
-        for (Direction direction : Direction.Plane.HORIZONTAL) {
-          for (int step = 0; step <= 1; step++) {
-            BlockPos candidate = pos.relative(direction).above(step);
-            if (!dog.level().hasChunkAt(candidate) || !dog.level().getBlockState(candidate).isAir()
-                    || !dog.level().getBlockState(candidate.above()).isAir()
-                    || !dog.level().getBlockState(candidate.below()).isSolid()) continue;
-            double d = dog.distanceToSqr(Vec3.atBottomCenterOf(candidate));
-            if (d < distance) { best = candidate; distance = d; }
-          }
+    private boolean canSeeDestination(Vec3 eyes) {
+        var hit = dog.level().clip(new ClipContext(eyes, Vec3.atCenterOf(destination.pos()),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, dog));
+        return hit.getType() != HitResult.Type.BLOCK || hit.getBlockPos().equals(destination.pos());
+    }
+
+    private void approach(ServerLevel level, BlockPos pos, boolean inserting) {
+        // Include corners so an owner, another dog or a wall beside the chest needn't block delivery.
+        var stands = new ArrayList<BlockPos>(16);
+        for (BlockPos candidate : BlockPos.betweenClosed(pos.offset(-1, 0, -1), pos.offset(1, 1, 1))) {
+            if (candidate.getX() != pos.getX() || candidate.getZ() != pos.getZ()) stands.add(candidate.immutable());
         }
-        if (best != null) {
-            // The coordinate overload allows a one-block target tolerance. That can end
-            // a route outside insertion reach when this target is already beside the chest.
-            var path = dog.getNavigation().createPath(best, 0);
-            if (path != null) dog.getNavigation().moveTo(path, 1.1);
-            else { dog.getNavigation().stop(); retryAt = dog.level().getGameTime() + 40; }
+        stands.sort(Comparator.comparingDouble(stand -> dog.distanceToSqr(Vec3.atBottomCenterOf(stand))));
+        for (var stand : stands) {
+            Vec3 feet = CompanionTravel.safeAt(level, stand, dog);
+            if (feet == null || inserting && !canSeeDestination(feet.add(0, dog.getEyeHeight(), 0))) continue;
+            // Exact reach matters here. The far side of a full-length route exceeds vanilla follow range.
+            var path = dog.getNavigation().createPath(stand, 0, MAX_DISTANCE + PICKUP_RADIUS + 8);
+            if (path != null && path.canReach() && dog.getNavigation().moveTo(path, 1.1)) return;
         }
-        else { dog.getNavigation().stop(); retryAt = dog.level().getGameTime() + 40; }
+        dog.getNavigation().stop();
+        retryAt = dog.level().getGameTime() + 40;
     }
 
     public void save(ValueOutput output) {
@@ -197,7 +216,7 @@ public final class LogisticsGoal extends Goal {
         if (destination != null) output.store("LogisticsDestination", GlobalPos.CODEC, destination);
         output.putBoolean("LogisticsPaused", paused);
         output.putInt("LogisticsSide", side.ordinal());
-        if (!cargo.isEmpty()) output.store("LogisticsCargo", ItemStack.CODEC, cargo);
+        cargo.save(output);
     }
 
     public void load(ValueInput input) {
@@ -206,19 +225,21 @@ public final class LogisticsGoal extends Goal {
         paused = input.getBooleanOr("LogisticsPaused", true);
         int face = input.getIntOr("LogisticsSide", Direction.UP.ordinal());
         side = Direction.values()[Math.clamp(face, 0, Direction.values().length - 1)];
-        cargo = input.read("LogisticsCargo", ItemStack.CODEC).orElse(ItemStack.EMPTY);
-        if (!LogisticsPlatform.available()) paused = true;
+        cargo.load(input, dog.registryAccess());
+        target = null;
+        retryAt = 0;
+        if (cargo.unresolved() || !LogisticsPlatform.available()) paused = true;
         sync();
     }
 
     public void dropOnDeath(ServerLevel level) {
-        if (cargo.isEmpty()) return;
+        if (cargo().isEmpty()) return;
         //? if >=26.1 {
-        dog.spawnAtLocation(level, cargo);
+        dog.spawnAtLocation(level, cargo());
         //?} else {
-        /*dog.spawnAtLocation(cargo);
+        /*dog.spawnAtLocation(cargo());
         *///?}
-        cargo = ItemStack.EMPTY;
+        cargo.set(ItemStack.EMPTY);
         sync();
     }
 }

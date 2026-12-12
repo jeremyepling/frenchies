@@ -198,6 +198,64 @@ final class FrenchieGameTests {
         helper.assertTrue(level.getEntity(id) == restored, "Repeat release replaced the dog");
     }
 
+    static void frontpackSafeRelease(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 5.5);
+        var dog = CompanionTravelTests.dog(h, owner);
+        var id = dog.getUUID();
+        owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
+        var level = h.getLevel();
+        var feet = owner.blockPosition();
+        var forward = feet.south(2);
+        // The forward landing tile itself is clear, but a wall separates it from the owner.
+        for (var pos : BlockPos.betweenClosed(feet.south().west(2), feet.south().east(2).above(2))) {
+            level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        }
+        packMovingDog(h, owner, dog);
+        h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.PUT_DOWN) == 1,
+                "The pack should find a landing on the owner's side of the wall");
+        dog = releasedDog(h, owner, id);
+        h.assertTrue(dog.getZ() < feet.south().getZ(), "Put down moved the dog through the wall");
+        packMovingDog(h, owner, dog);
+        for (var pos : BlockPos.betweenClosed(feet.south().west(2), feet.south().east(2).above(2))) {
+            level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        }
+        for (var floor : BlockPos.betweenClosed(feet.offset(-2, -1, -2), feet.offset(2, -1, 2))) {
+            if (!floor.equals(feet.below())) level.setBlockAndUpdate(floor, Blocks.POWDER_SNOW.defaultBlockState());
+        }
+        h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.PUT_DOWN) == 1,
+                "Put down failed to recognize a powder snow surface");
+        dog = releasedDog(h, owner, id);
+        h.assertTrue(dog.position().distanceToSqr(Vec3.atBottomCenterOf(forward)) < 0.001,
+                "Put down did not use the clear powder snow surface ahead");
+        packMovingDog(h, owner, dog);
+        owner.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
+        FrontpackEvents.releaseWhenUnequipped(owner);
+        dog = releasedDog(h, owner, id);
+        h.assertTrue(level.getBlockState(dog.blockPosition().below()).is(Blocks.POWDER_SNOW)
+                        && dog.getY() == feet.getY() && !dog.getBoundingBox().intersects(owner.getBoundingBox()),
+                "Automatic release placed the dog inside snow or on its owner");
+        CompanionTravelTests.disconnect(owner);
+        h.succeed();
+    }
+
+    private static void packMovingDog(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog) {
+        dog.setDeltaMovement(0.25, -0.8, 0.5);
+        dog.fallDistance = 8;
+        h.assertTrue(OwnerMenu.respond(owner, dog.getUUID(), OwnerMenu.Action.CARRY) == 1 && dog.isRemoved()
+                        && FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
+                "Could not pack the moving Frenchie");
+    }
+
+    private static FrenchieEntity releasedDog(GameTestHelper h, ServerPlayer owner, UUID id) {
+        var pet = h.getLevel().getEntity(id);
+        h.assertTrue(pet instanceof FrenchieEntity dog && dog.isOwnedBy(owner)
+                        && !FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
+                "Release failed to transfer the original dog out of the pack");
+        h.assertTrue(pet.getDeltaMovement().lengthSqr() == 0 && pet.fallDistance == 0,
+                "Release restored the packed dog's previous velocity or fall distance");
+        return (FrenchieEntity) pet;
+    }
+
     static void frontpackBlockedRelease(GameTestHelper h) {
         var owner = CompanionTravelTests.player(h, 5.5, 5.5);
         var level = h.getLevel();

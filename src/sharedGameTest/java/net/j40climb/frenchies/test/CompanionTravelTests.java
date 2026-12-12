@@ -1,17 +1,18 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
@@ -26,12 +27,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.properties.Half;
-//? if >=26.1 {
-import net.minecraft.world.level.storage.TagValueInput;
-//?}
-//? if >=26.1 {
-import net.minecraft.world.level.storage.TagValueOutput;
-//?}
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
@@ -67,26 +62,15 @@ final class CompanionTravelTests {
     }
 
     static FrenchieEntity reload(GameTestHelper h, FrenchieEntity original) {
+        return reload(h, original, CompanionNbt.save(original));
+    }
+
+    static FrenchieEntity reload(GameTestHelper h, FrenchieEntity original, CompoundTag saved) {
         var level = h.getLevel();
-        //? if >=26.1 {
-        var output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
-        //?} else {
-        /*var output = new net.j40climb.frenchies.compat.ValueOutput(new net.minecraft.nbt.CompoundTag(), level.registryAccess());
-        *///?}
-        //? if >=26.1 {
-        original.saveWithoutId(output);
-        //?} else {
-        /*original.saveWithoutId(output.tag());
-        *///?}
-        var saved = output.buildResult();
         var restored = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
         h.assertTrue(restored != null, "Could not reconstruct Frenchie");
         original.discard();
-        //? if >=26.1 {
-        restored.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
-        //?} else {
-        /*restored.load(saved);
-        *///?}
+        CompanionNbt.load(restored, saved);
         h.assertTrue(level.addFreshEntity(restored) && restored.getUUID().equals(original.getUUID()),
                 "Entity reload did not restore the same Frenchie");
         return restored;

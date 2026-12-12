@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.block.MailboxBlockEntity;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
@@ -12,6 +13,8 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
@@ -238,6 +241,85 @@ final class FrenchieDeliveryGameTests {
             disconnect(recipient);
             disconnect(owner);
         }
+        h.succeed();
+    }
+
+    static void cancelSignedDelivery(GameTestHelper h) {
+        var owner = GameTestPlayers.connect(h);
+        var recipient = GameTestPlayers.connect(h);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 1, 5);
+        var id = dog.getUUID();
+        var expected = prepareDelivery(owner, recipient, dog).copy();
+        recipient.snapTo(h.absoluteVec(new Vec3(7.5, 1, 5.5)), 0, 0);
+        confirm(owner, recipient, dog);
+        h.assertTrue(dog.isDelivering() && owner.getMainHandItem().isEmpty(), "The courier did not take the parcel");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(h.getLevel().getEntity(id) instanceof FrenchieEntity arrived
+                        && arrived.handoffPhase() == 1 && ItemStack.matches(arrived.getParcel(), expected),
+                "The courier did not arrive for a signature"))
+                .thenExecute(() -> {
+                    var arrived = (FrenchieEntity) h.getLevel().getEntity(id);
+                    click(recipient, arrived);
+                    h.assertTrue(arrived.handoffPhase() == 2 && arrived.getParcel().isEmpty()
+                                    && ItemStack.matches(recipient.getMainHandItem(), expected),
+                            "The recipient did not sign and take the named bundle");
+                    owner.snapTo(arrived.position().add(0, 0, -1), 0, 0);
+                    h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.CANCEL_JOB) == 1
+                                    && arrived.handoffPhase() == 0 && !arrived.isDelivering(),
+                            "Cancel Job failed during the empty-mouthed handoff reaction");
+                })
+                // The uncancelled look and glance take 60 + 12 ticks, then the courier departs.
+                .thenExecuteFor(90, () -> h.assertTrue(h.getLevel().getEntity(id) instanceof FrenchieEntity stopped
+                                && !stopped.isDelivering() && !stopped.delivery().hasParcel()
+                                && owner.getInventory().countItem(Items.BUNDLE) == 0
+                                && recipient.getInventory().countItem(Items.BUNDLE) == 1
+                                && ItemStack.matches(recipient.getMainHandItem(), expected),
+                        "The cancelled courier departed or changed custody of the signed bundle"))
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner, recipient)).thenSucceed();
+    }
+
+    static void unavailableStack(GameTestHelper h, boolean delivery) {
+        var owner = CompanionTravelTests.player(h, 4.5, 5.5);
+        var dog = CompanionTravelTests.dog(h, owner);
+        var key = delivery ? "FrenchieParcel" : "LogisticsCargo";
+        var saved = CompanionNbt.save(dog);
+        var ops = h.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+        var expected = parcel();
+        var raw = (CompoundTag) ItemStack.CODEC.encodeStart(ops, expected).getOrThrow();
+        raw.putString("id", "absent_provider:bundle");
+        saved.put(key, raw.copy());
+        if (delivery) {
+            saved.putBoolean("FrenchieParcelRetained", true);
+        } else {
+            var dimension = h.getLevel().dimension();
+            saved.put("LogisticsPickup", GlobalPos.CODEC.encodeStart(ops, GlobalPos.of(dimension, dog.blockPosition())).getOrThrow());
+            saved.put("LogisticsDestination", GlobalPos.CODEC.encodeStart(ops, GlobalPos.of(dimension, dog.blockPosition().east(3))).getOrThrow());
+            saved.putBoolean("LogisticsPaused", false);
+        }
+        dog = CompanionTravelTests.reload(h, dog, saved);
+        h.assertTrue(delivery ? dog.delivery().hasUnresolvedParcel()
+                        : dog.logistics().hasUnresolvedCargo() && dog.logistics().assigned() && dog.logistics().paused(),
+                "A missing provider did not suspend the occupied " + key + " slot");
+        h.assertTrue(OwnerMenu.respond(owner, dog.getUUID(), OwnerMenu.Action.CANCEL_JOB) == 0,
+                "Cancel Job cleared an undecodable " + key);
+        if (delivery) {
+            click(owner, dog);
+            h.assertTrue(!dog.delivery().collect(owner, HAND), "Owner collected an unresolved parcel");
+        } else {
+            h.assertTrue(!dog.logistics().clear(owner) && !dog.logistics().resume(owner),
+                    "Unresolved cargo allowed the route to be cleared or resumed");
+        }
+        var resaved = CompanionNbt.save(dog);
+        h.assertTrue(owner.getInventory().isEmpty() && raw.equals(resaved.get(key)),
+                "Resaving changed the missing item ID, count, name or contents of " + key);
+        // Simulate the provider returning by restoring just the ID, keeping the re-saved payload.
+        ((CompoundTag) resaved.get(key)).putString("id", "minecraft:bundle");
+        dog = CompanionTravelTests.reload(h, dog, resaved);
+        h.assertTrue(delivery ? dog.delivery().collect(owner, HAND) : dog.logistics().clear(owner),
+                "The original item could not be recovered once the ID resolved");
+        h.assertTrue(ItemStack.matches(owner.getMainHandItem(), expected) && owner.getInventory().countItem(Items.BUNDLE) == 1
+                        && !CompanionNbt.save(dog).contains(key),
+                "Recovery lost or duplicated the original named bundle or its contents");
+        disconnect(owner);
         h.succeed();
     }
 

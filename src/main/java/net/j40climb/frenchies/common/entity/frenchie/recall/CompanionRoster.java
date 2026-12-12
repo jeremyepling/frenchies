@@ -1,14 +1,14 @@
 package net.j40climb.frenchies.common.entity.frenchie.recall;
 
 import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
-
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryGoal;
 import net.j40climb.frenchies.common.entity.frenchie.reaction.FrenchieAwareness;
 import net.j40climb.frenchies.common.entity.frenchie.travel.DeathTrackingGoal;
-import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -18,7 +18,6 @@ import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
@@ -34,15 +33,10 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -154,12 +148,12 @@ public final class CompanionRoster extends SavedData {
         var roster = get(level);
         UUID owner = dog.getOwnerReference().getUUID();
         var e = roster.dogs.get(dog.getUUID());
-        boolean following = !dog.isStayingAtPetBed() && !dog.isOrderedToSit() && !dog.mayBeLeashed()
-                && (!dog.hasCompanionJob() || dog.explorerOutfit() != ExplorerOutfit.NONE);
+        boolean following = CompanionOrders.of(dog).canCatchUp();
         if (e == null || !e.owner.equals(owner)) {
             e = roster.register(dog.getUUID(), owner, dog.getName().getString(), GlobalPos.of(level.dimension(), dog.blockPosition()), following);
         }
-        if (dog.isStayingAtPetBed() && (e.state == State.APPROACHING || e.state == State.CATCHING_UP)) {
+        if ((dog.isStayingAtPetBed() && e.state == State.APPROACHING)
+                || (!following && e.state == State.CATCHING_UP && e.saved == null)) {
             e.state = State.ACTIVE;
             roster.setDirty();
         }
@@ -197,7 +191,7 @@ public final class CompanionRoster extends SavedData {
         if (entry != null) {
             entry.following = false;
             // A new deliberate pack order supersedes a previous walk toward the player.
-            if (entry.state == State.APPROACHING) entry.state = State.ACTIVE;
+            if (entry.state == State.APPROACHING || entry.state == State.CATCHING_UP) entry.state = State.ACTIVE;
             roster.setDirty();
         }
     }
@@ -270,10 +264,12 @@ public final class CompanionRoster extends SavedData {
         }
         var whistle = new ItemStack(item);
         nameWhistle(owner, whistle);
-        if (!owner.getInventory().add(whistle)) {
+        int slot = owner.getInventory().getFreeSlot();
+        if (slot < 0) {
             tell(owner, "make_room");
             return 0;
         }
+        owner.getInventory().setItem(slot, whistle);
         tell(owner, "received");
         return 1;
     }
@@ -426,6 +422,13 @@ public final class CompanionRoster extends SavedData {
         }
         var live = CourierTrips.findLoaded(server.overworld(), id);
         if (live instanceof FrenchieEntity dog && ownedBy(dog, e.owner)) {
+            // The roster can be stale until a loaded dog has ticked. Never undo a new order or dismount a passenger.
+            if (catchingUp && !CompanionOrders.of(dog).canCatchUp()) {
+                e.state = State.ACTIVE;
+                e.following = false;
+                setDirty();
+                return;
+            }
             if (e.state == State.APPROACHING) {
                 if (dog.isOrderedToSit() || dog.hasCompanionJob() || dog.level() == owner.level() && dog.distanceToSqr(owner) <= 4 * 4 && dog.hasLineOfSight(owner)) {
                     e.state = State.ACTIVE;
@@ -538,9 +541,7 @@ public final class CompanionRoster extends SavedData {
         if (dog == null) return;
         CompanionNbt.load(dog, e.saved);
         dog.cancelForWhistle(e.state == State.CATCHING_UP && e.location.dimension().equals(level.dimension()));
-        dog.snapTo(landing, owner.getYRot(), 0);
-        dog.setDeltaMovement(Vec3.ZERO);
-        dog.resetFallDistance();
+        CompanionTravel.land(dog, landing, owner.getYRot());
         dog.clearFire();
         dog.setTicksFrozen(0);
         dog.setAirSupply(dog.getMaxAirSupply());
@@ -559,40 +560,12 @@ public final class CompanionRoster extends SavedData {
     public static @Nullable Vec3 safeLanding(ServerPlayer owner) {
         var level = owner.level();
         Vec3 front = WhistleApproachGoal.front(owner);
-        Vec3 preferred = safeAt(level, BlockPos.containing(front));
-        if (preferred != null && level.clip(new ClipContext(preferred.add(0, 0.4, 0), owner.getEyePosition(),
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getType() == HitResult.Type.MISS) return preferred;
+        var preferred = CompanionTravel.visibleAt(level, BlockPos.containing(front), owner);
+        if (preferred != null) return preferred;
         for (var pos : BlockPos.withinManhattan(owner.blockPosition(), 4, 3, 4)) {
-            var landing = safeAt(level, pos);
-            if (landing != null && level.clip(new ClipContext(landing.add(0, 0.4, 0), owner.getEyePosition(),
-                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getType() == HitResult.Type.MISS) return landing;
+            var landing = CompanionTravel.visibleAt(level, pos, owner);
+            if (landing != null) return landing;
         }
         return null;
-    }
-
-    public static @Nullable Vec3 safeAt(ServerLevel level, BlockPos pos) {
-        return safeAt(level, pos, null);
-    }
-
-    /** A walking dog may already overlap its own destination. Other occupants still block the spot. */
-    public static @Nullable Vec3 safeAt(ServerLevel level, BlockPos pos, @Nullable FrenchieEntity walker) {
-        var type = FrenchieRegistry.FRENCHIE.get();
-        if (!level.isInWorldBounds(pos) || !level.hasChunkAt(pos)) return null;
-        var floor = pos.below();
-        var support = level.getBlockState(floor);
-        boolean powder = support.is(Blocks.POWDER_SNOW);
-        if ((!powder && (!support.isFaceSturdy(level, floor, Direction.UP) || type.isBlockDangerous(support)))
-                || support.is(Blocks.POINTED_DRIPSTONE)
-                || !support.getFluidState().isEmpty()) return null;
-        if (!level.getFluidState(pos).isEmpty() || type.isBlockDangerous(level.getBlockState(pos))
-                || level.getBlockState(pos).is(Blocks.NETHER_PORTAL) || level.getBlockState(pos).is(Blocks.END_PORTAL)
-                || level.getBlockState(pos).is(Blocks.END_GATEWAY) || level.getBlockState(pos).is(Blocks.POWDER_SNOW)) return null;
-        // DismountHelper samples the floor without a walker, so powder snow has no surface there.
-        Vec3 safe = powder ? Vec3.atBottomCenterOf(pos) : DismountHelper.findSafeDismountLocation(type, level, pos, true);
-        if (safe == null) return null;
-        var bounds = type.getDimensions().makeBoundingBox(safe);
-        if (!level.getWorldBorder().isWithinBounds(bounds) || !level.noCollision(walker, bounds) || level.containsAnyLiquid(bounds)
-                || !level.getEntities(walker, bounds, other -> !other.isSpectator() && (other instanceof LivingEntity || other.isPickable())).isEmpty()) return null;
-        return safe;
     }
 }

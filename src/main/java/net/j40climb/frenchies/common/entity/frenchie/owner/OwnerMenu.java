@@ -10,7 +10,7 @@ import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
-import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.setup.FrenchieNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,33 +65,26 @@ public final class OwnerMenu {
     }
 
     private static String job(FrenchieEntity dog) {
-        if (dog.isGoingHome()) return "home";
-        if (dog.isDelivering()) return "delivery";
-        if (dog.isDeathTracking()) return "tracking";
-        if (dog.explorerOutfit() != ExplorerOutfit.NONE) return "exploring";
-        if (dog.exerciseWheel() != null) return "wheel";
-        if (dog.agility().isActive()) return "agility";
-        if (dog.hasToyJob()) return "fetch";
-        if (dog.delivery().hasParcel()) return "parcel";
-        if (dog.logistics().assigned()) return dog.logistics().paused() ? "paused" : "logistics";
-        return "idle";
+        var job = CompanionOrders.of(dog).job();
+        if (job == CompanionOrders.Job.IDLE && dog.logistics().assigned()) return "paused";
+        return job.name().toLowerCase(Locale.ROOT);
     }
 
     private static boolean available(ServerPlayer owner, FrenchieEntity dog, Action action) {
-        boolean free = !dog.hasCompanionJob() && !dog.hasToyJob() && !dog.agility().isActive()
-                && !dog.delivery().hasParcel() && !dog.isPassenger();
+        var orders = CompanionOrders.of(dog);
         return switch (action) {
             case PUT_DOWN -> false;
             case BRINDLE -> dog.getVariant() != FrenchieVariant.BRINDLE;
             case FAWN -> dog.getVariant() != FrenchieVariant.FAWN;
-            case FOLLOW, SIT, SEND_PACKAGE -> free;
+            case FOLLOW, SIT, SEND_PACKAGE -> orders.free();
             case STAY -> dog.canDismissToBed(owner);
             case CARRY -> FrontpackEvents.canCarry(owner, dog);
             case OPEN_BACKPACK, REMOVE_BACKPACK -> dog.backpack().available();
             case PAUSE_JOB -> dog.logistics().active();
-            case RESUME_JOB -> free && dog.logistics().assigned() && dog.logistics().paused();
-            case CANCEL_JOB -> dog.hasCompanionJob() || dog.hasToyJob() || dog.agility().isActive()
-                    || dog.delivery().hasParcel() || dog.logistics().assigned();
+            case RESUME_JOB -> dog.logistics().canResume(owner);
+            case CANCEL_JOB -> !dog.delivery().hasUnresolvedParcel()
+                    && (orders.job() != CompanionOrders.Job.IDLE
+                    || dog.logistics().assigned() && !dog.logistics().hasUnresolvedCargo());
         };
     }
 
@@ -121,15 +114,13 @@ public final class OwnerMenu {
             case PAUSE_JOB -> dog.logistics().pause();
             case RESUME_JOB -> { return dog.logistics().resume(owner); }
             case CANCEL_JOB -> {
-                if (dog.delivery().hasParcel() || dog.isGoingHome()) {
-                    dog.delivery().collect(owner, InteractionHand.MAIN_HAND);
-                } else if (dog.logistics().active() || dog.logistics().assigned() && !dog.hasCompanionJob()
-                        && !dog.hasToyJob() && !dog.agility().isActive()) {
-                    return dog.logistics().clear(owner);
-                } else {
-                    dog.stopOwnerJob(owner);
+                if (dog.delivery().hasParcel() || dog.delivery().canUse()) {
+                    return dog.delivery().collect(owner, InteractionHand.MAIN_HAND);
                 }
-                dog.syncCompanionJob();
+                if (dog.logistics().active() || CompanionOrders.of(dog).job() == CompanionOrders.Job.IDLE) {
+                    return dog.logistics().clear(owner);
+                }
+                dog.stopOwnerJob(owner);
             }
         }
         return true;

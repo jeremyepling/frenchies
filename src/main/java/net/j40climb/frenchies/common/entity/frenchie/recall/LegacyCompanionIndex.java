@@ -78,25 +78,25 @@ public final class LegacyCompanionIndex {
                     var data = storage.read(chunk).join();
                     if (data.isEmpty()) continue;
                     var pos = GlobalPos.of(level.dimension(), chunk.getMiddleBlockPosition(0));
-                    data.get().getListOrEmpty("Entities").compoundStream().forEach(entity -> visit(level, pos, entity));
+                    data.get().getListOrEmpty("Entities").compoundStream().forEach(entity -> visit(level, pos, entity, false));
                 }
             }
         }
     }
 
-    private static void visit(ServerLevel level, GlobalPos chunk, CompoundTag tag) {
+    private static void visit(ServerLevel level, GlobalPos chunk, CompoundTag tag, boolean passenger) {
         if (FrenchieRegistry.FRENCHIE_KEY.identifier().toString().equals(tag.getStringOr("id", ""))) {
             var owner = CompanionNbt.uuid(tag, "Owner");
             var dog = CompanionNbt.uuid(tag, "UUID");
             if (owner.isPresent() && dog.isPresent()) {
                 // Only owner and location are imported. The original dog keeps every possession until recalled.
                 var name = CompanionNbt.customName(tag, level.registryAccess()).map(c -> c.getString()).orElse("Frenchie");
-                boolean follow = !tag.getBooleanOr("Sitting", false) && !tag.contains("leash") && !tag.contains("FrenchieStayAtPetBed")
+                boolean follow = !passenger && !tag.getBooleanOr("Sitting", false) && !tag.contains("leash") && !tag.contains("FrenchieStayAtPetBed")
                         && !tag.contains("FrenchieParcel") && !tag.contains("FrenchieDeathTrail")
                         && !tag.getBooleanOr("FrenchieGoingHome", false) && !tag.contains("FrenchieHandoffReaction");
                 level.getServer().execute(() -> CompanionRoster.get(level).indexLegacy(dog.get(), owner.get(), name, chunk, follow));
             }
         }
-        tag.getListOrEmpty("Passengers").compoundStream().forEach(passenger -> visit(level, chunk, passenger));
+        tag.getListOrEmpty("Passengers").compoundStream().forEach(riding -> visit(level, chunk, riding, true));
     }
 }

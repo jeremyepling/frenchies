@@ -10,9 +10,6 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.block.MailboxBlockEntity;
 import net.j40climb.frenchies.common.entity.frenchie.assistance.DiggingAssistantEvents;
-import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackWarning;
 import net.j40climb.frenchies.common.entity.frenchie.play.TreeStickSearch;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.common.entity.frenchie.recall.FrenchieCommands;
@@ -34,11 +31,9 @@ public final class FabricGameplayEvents {
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (var player : server.getPlayerList().getPlayers()) {
-                FrontpackEvents.releaseWhenUnequipped(player);
-                FrontpackWarning.onTick(player);
+                CompanionLifecycle.tickPlayer(player);
             }
-            CourierTrips.tick(server);
-            CompanionRoster.tick(server);
+            CompanionLifecycle.tickServer(server);
         });
         PlayerBlockBreakEvents.BEFORE.register((level, player, pos, state, blockEntity) ->
                 !(blockEntity instanceof MailboxBlockEntity box) || box.owner() == null || box.ownedBy(player));

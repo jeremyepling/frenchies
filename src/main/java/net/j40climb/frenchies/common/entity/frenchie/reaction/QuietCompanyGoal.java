@@ -1,12 +1,12 @@
 package net.j40climb.frenchies.common.entity.frenchie.reaction;
 
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumSet;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
-import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.common.entity.frenchie.rest.CompanionRest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -65,7 +65,7 @@ final class QuietCompanyGoal extends Goal {
             var target = Vec3.atBottomCenterOf(pos);
             approach = null;
             if (dog.distanceToSqr(target) >= 0.7) {
-                if (CompanionRoster.safeAt(level, pos) == null) continue;
+                if (CompanionTravel.safeAt(level, pos) == null) continue;
                 approach = dog.getNavigation().createPath(pos, 0);
                 if (!CompanionPaths.safeToWalk(dog, approach)) continue;
             }

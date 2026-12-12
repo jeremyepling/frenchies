@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.recall;
 
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 
 import java.util.EnumSet;
@@ -95,7 +96,7 @@ public final class WhistleApproachGoal extends Goal {
         BlockPos center = BlockPos.containing(spot);
         for (int dy : new int[]{0, 1, -1}) {
             BlockPos pos = center.offset(0, dy, 0);
-            Vec3 feet = CompanionRoster.safeAt((ServerLevel) dog.level(), pos);
+            Vec3 feet = CompanionTravel.safeAt((ServerLevel) dog.level(), pos);
             if (feet == null || caller != null && dog.level().clip(new ClipContext(feet.add(0, dog.getEyeHeight(), 0),
                     caller.getEyePosition(), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, dog))
                     .getType() != HitResult.Type.MISS) continue;

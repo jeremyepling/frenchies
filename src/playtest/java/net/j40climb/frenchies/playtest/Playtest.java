@@ -1,19 +1,11 @@
 package net.j40climb.frenchies.playtest;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import net.j40climb.frenchies.Frenchies;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.BackupConfirmScreen;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.network.chat.CommonComponents;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.api.distmarker.Dist;
@@ -47,7 +39,9 @@ public final class Playtest {
     private long deadline;
     private CompletableFuture<Boolean> pending;
     private boolean finished;
-    private Screen lastUpgradePrompt;
+    //? if >=26.3 {
+    /*private final CopyUpgradePrompt upgrade = new CopyUpgradePrompt();
+    *///?}
 
     private record Step(String name, Function<Minecraft, CompletableFuture<Boolean>> run) {}
 
@@ -56,8 +50,10 @@ public final class Playtest {
         this.scenario = scenario;
         this.phase = phase;
         awaitClient("Join the copied world", mc -> {
-            handleCopyUpgradePrompt(mc);
-            if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || mc.gui.screen() != null) return false;
+            //? if >=26.3 {
+            /*upgrade.handle(mc, () -> verifyCopyDirectory(mc));
+            *///?}
+            if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null || mc.screen != null) return false;
             try {
                 Path expected = directory.resolve("saves/playtest").toRealPath();
                 verifyCopyDirectory(mc);
@@ -67,14 +63,18 @@ public final class Playtest {
             }
             return true;
         });
-        // The server ignores interaction packets until the client acknowledges the level load.
+        //? if >=26.3 {
+        /*// The server ignores interaction packets until the client acknowledges the level load.
         awaitServer("Wait for the server to accept player input", player -> player.connection.hasClientLoaded());
+        *///?}
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
+            //? if >=26.1 {
             case "backpack" -> BackpackPlaytest.steps(this, phase);
             case "workshop" -> WorkshopPlaytest.steps(this, phase);
             case "kitchen" -> DogTreatKitchenPlaytest.steps(this, phase);
             case "adventureflight" -> AdventureOutfitPlaytest.flight(this, phase);
+            //?}
             case "adventurenether" -> AdventureOutfitPlaytest.nether(this, phase);
             case "adventureend" -> AdventureOutfitPlaytest.end(this, phase);
             case "companions" -> CompanionIconsPlaytest.steps(this);
@@ -84,36 +84,13 @@ public final class Playtest {
             case "rest" -> RestPosePlaytest.steps(this);
             case "weather" -> WeatherCoatPlaytest.steps(this);
             case "toycharge" -> ToyChargePlaytest.steps(this);
-            case "exercisewheel" -> ExerciseWheelPlaytest.steps(this, phase);
+            //? if >=26.3 {
+            /*case "exercisewheel" -> ExerciseWheelPlaytest.steps(this, phase);
+            *///?}
             case "frenchie" -> FrenchiePlaytest.steps(this, phase);
             default -> throw new IllegalArgumentException("Unknown playtest " + scenario);
         }
         deadline = System.nanoTime() + Duration.ofSeconds(90).toNanos();
-    }
-
-    /** Follow vanilla's backup and file migration only for the runner's disposable copy. */
-    private void handleCopyUpgradePrompt(Minecraft mc) {
-        Screen screen = mc.gui.screen();
-        if (screen == null || screen == lastUpgradePrompt) return;
-        Component label;
-        if (screen instanceof BackupConfirmScreen && (screen.getTitle().equals(Component.translatable("selectWorld.backupQuestion.file_fixing_required"))
-                || screen.getTitle().equals(Component.translatable("selectWorld.backupQuestion.experimental")))) {
-            label = BackupConfirmScreen.BACKUP_AND_JOIN;
-        } else if (screen instanceof ConfirmScreen && screen.getTitle().equals(Component.translatable("upgradeWorld.done"))) {
-            label = CommonComponents.GUI_YES;
-        } else {
-            return;
-        }
-        verifyCopyDirectory(mc);
-        for (var child : screen.children()) {
-            if (child instanceof Button button && button.isActive() && label.equals(button.getMessage())) {
-                var click = new MouseButtonEvent(button.getX() + button.getWidth() / 2.0,
-                        button.getY() + button.getHeight() / 2.0, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
-                require(screen.mouseClicked(click, false), "World upgrade button did not accept click");
-                lastUpgradePrompt = screen;
-                return;
-            }
-        }
     }
 
     private void verifyCopyDirectory(Minecraft mc) {
@@ -141,7 +118,11 @@ public final class Playtest {
         String filename = stem + ".png";
         client("Capture " + filename, mc -> {
             prepare.accept(mc);
-            Screenshot.grab(mc.gameDirectory, filename, mc.gameRenderer.mainRenderTarget(), 1, ignored -> {});
+            //? if >=26.3 {
+            /*Screenshot.grab(mc.gameDirectory, filename, mc.gameRenderer.mainRenderTarget(), 1, ignored -> {});
+            *///?} else {
+            Screenshot.grab(mc.gameDirectory, filename, mc.getMainRenderTarget(), 1, ignored -> {});
+            //?}
         });
         awaitClient("Write " + filename, mc ->
                 Files.isRegularFile(directory.resolve("screenshots").resolve(filename)));
@@ -186,9 +167,9 @@ public final class Playtest {
                 finish(mc, "PASS");
                 return;
             }
-            if (mc.gui.screen() instanceof PauseScreen) mc.gui.setScreen(null);
+            if (mc.screen instanceof PauseScreen) mc.setScreen(null);
             if (System.nanoTime() > deadline) {
-                Screen screen = mc.gui.screen();
+                Screen screen = mc.screen;
                 throw new AssertionError("Timed out; screen=" + (screen == null ? "none"
                         : screen.getClass().getSimpleName() + " (" + screen.getTitle().getString() + ")"));
             }

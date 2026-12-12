@@ -1,11 +1,12 @@
 package net.j40climb.frenchies.common.entity.frenchie.play;
 
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieSwimNavigation;
 import net.j40climb.frenchies.common.entity.frenchie.weather.SnowPlay;
 
-import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.UUID;
@@ -105,7 +106,7 @@ public class ToyPlayGoal extends Goal {
     }
 
     public boolean noticeThrow(SqueakyToyProjectile ball) {
-        if (!canNoticePlayer() || !dog.getOffhandItem().isEmpty()) return false;
+        if (!CompanionOrders.of(dog).canStartPlay() || !canNoticePlayer() || !dog.getOffhandItem().isEmpty()) return false;
         soundSource = ball;
         watchUntil = dog.level().getGameTime() + 60;
         audience = false;
@@ -143,7 +144,7 @@ public class ToyPlayGoal extends Goal {
     }
 
     public boolean fetch(ItemEntity toy) {
-        if (!available(true) || dog.play().dangerNearby() || dog.isLeashed() || dog.isFullyFrozen()
+        if (!CompanionOrders.of(dog).canStartPlay() || !available(true) || dog.play().dangerNearby() || dog.isFullyFrozen()
                 || dog.delivery().isDialogOpen() || (dog.isFrenchieSleeping() && !dog.isRestingByPetBed())
                 || (liveThrow() && !fetchingStick) || !dog.getOffhandItem().isEmpty()) return false;
         treeSticks.clear();
@@ -437,7 +438,7 @@ public class ToyPlayGoal extends Goal {
         BlockPos center = toy.blockPosition();
         for (var pos : BlockPos.betweenClosed(center.offset(-2, -2, -2), center.offset(2, 2, 2))) {
             if (Vec3.atBottomCenterOf(pos).distanceToSqr(toy.position()) > GROUND_TOY_REACH_SQR) continue;
-            Vec3 feet = CompanionRoster.safeAt(level, pos, dog);
+            Vec3 feet = CompanionTravel.safeAt(level, pos, dog);
             if (feet != null && feet.distanceToSqr(toy.position()) <= GROUND_TOY_REACH_SQR
                     && seesToyFrom(feet.add(0, dog.getEyeHeight(), 0), toy)) stands.add(pos.immutable());
         }

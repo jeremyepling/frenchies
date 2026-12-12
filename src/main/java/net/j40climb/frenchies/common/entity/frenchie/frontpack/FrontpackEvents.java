@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.frontpack;
 
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
 
 import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
@@ -16,7 +17,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -78,7 +78,7 @@ public class FrontpackEvents {
     }
 
     private static boolean releaseNearby(ServerPlayer player, FrontpackData data) {
-        var position = CourierTrips.findLanding(player.level(), player.blockPosition(), player);
+        var position = CompanionTravel.findLanding(player.level(), player.blockPosition(), player);
         return position != null && releaseAt(player, player.level(), data, position);
     }
 
@@ -88,14 +88,11 @@ public class FrontpackEvents {
         if (data == null || !data.hasCarriedFrenchie()) return false;
 
         ServerLevel level = owner.level();
-        var type = FrenchieRegistry.FRENCHIE.get();
         // Use yaw for the ground target so looking down never puts the dog inside the floor.
         Vec3 forward = Vec3.directionFromRotation(0, owner.getYRot());
         BlockPos target = BlockPos.containing(owner.position().add(forward.scale(2)));
-        if (level.isInWorldBounds(target) && level.hasChunkAt(target) && level.getFluidState(target).isEmpty()) {
-            Vec3 position = DismountHelper.findSafeDismountLocation(type, level, target, true);
-            if (position != null && releaseAt(owner, level, data, position)) return true;
-        }
+        Vec3 position = CompanionTravel.visibleAt(level, target, owner);
+        if (position != null && releaseAt(owner, level, data, position)) return true;
         if (releaseNearby(owner, data)) return true;
         CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.frontpack.no_safe_ground"));
         return false;
@@ -105,7 +102,7 @@ public class FrontpackEvents {
         var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.TRIGGERED);
         if (dog == null) return false;
         CompanionNbt.load(dog, data.frenchieNBT());
-        dog.snapTo(position, player.getYRot(), 0);
+        CompanionTravel.land(dog, position, player.getYRot());
         if (!level.noCollision(dog, dog.getBoundingBox()) || !level.addFreshEntity(dog)) return false;
 
         FrontpackAttachments.setPack(player, FrontpackData.DEFAULT);

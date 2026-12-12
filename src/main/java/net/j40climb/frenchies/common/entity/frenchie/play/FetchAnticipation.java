@@ -1,8 +1,8 @@
 package net.j40climb.frenchies.common.entity.frenchie.play;
 
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
-import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -150,7 +150,7 @@ final class FetchAnticipation {
         BlockPos center = BlockPos.containing(front);
         for (int dy : new int[]{0, 1, -1}) {
             BlockPos pos = center.offset(0, dy, 0);
-            if (CompanionRoster.safeAt((ServerLevel) dog.level(), pos) == null) continue;
+            if (CompanionTravel.safeAt((ServerLevel) dog.level(), pos) == null) continue;
             var route = dog.getNavigation().createPath(pos, 0);
             if (route != null && route.canReach() && dog.getNavigation().moveTo(route, 1.5)) return;
         }

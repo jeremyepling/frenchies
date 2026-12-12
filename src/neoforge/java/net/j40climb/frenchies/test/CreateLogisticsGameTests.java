@@ -110,6 +110,69 @@ final class CreateLogisticsGameTests {
                 .thenSucceed();
     }
 
+    static void unreachablePile(GameTestHelper h) {
+        var owner = player(h, "PileWorkshop", 5.5, 3.5);
+        h.setBlock(DESTINATION, Blocks.CHEST);
+        var dog = dog(h, owner, 5, 5);
+        assign(h, owner, dog, DESTINATION, DESTINATION_FACE);
+        for (var pos : BlockPos.betweenClosed(PICKUP.offset(-1, 0, -1), PICKUP.offset(1, 2, 1))) {
+            if (!pos.equals(PICKUP)) h.setBlock(pos, Blocks.STONE);
+        }
+        var blocked = cargo();
+        blocked.set(DataComponents.CUSTOM_NAME, Component.literal("Sealed copper"));
+        var sealed = drop(h, blocked);
+        var open = cargo();
+        var reachable = spawnDrop(h.getLevel(), h.absoluteVec(new Vec3(6.5, 1.1, 7.5)), open);
+        h.assertTrue(dog.distanceToSqr(sealed) < dog.distanceToSqr(reachable) && !dog.hasLineOfSight(sealed),
+                "The closer pile must be sealed off");
+        h.onEachTick(() -> h.assertTrue(sealed.isAlive() && ItemStack.matches(sealed.getItem(), blocked)
+                        && stored(h, DESTINATION, DESTINATION_FACE, blocked) == 0,
+                "The dog collected through a wall or changed the sealed stack"));
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.getMouthItem(), open)
+                                && !reachable.isAlive(),
+                        "The unreachable pile prevented pickup of the available stack: " + describe(h, dog)))
+                .thenWaitUntil(() -> h.assertTrue(stored(h, DESTINATION, DESTINATION_FACE, open) == open.getCount()
+                                && dog.logistics().cargo().isEmpty() && ground(h, open) == 0
+                                && owner.getInventory().countItem(open.getItem()) == 0,
+                        "The reachable stack did not arrive intact and exactly once")).thenSucceed();
+    }
+
+    static void boundaryResume(GameTestHelper h) {
+        var owner = player(h, "LongWorkshop", 4.5, 3.5);
+        var dog = dog(h, owner, 4, 5);
+        var destination = PICKUP.east(24);
+        h.setBlock(PICKUP, Blocks.STONE);
+        h.setBlock(destination, Blocks.CHEST);
+        startSetup(owner, dog);
+        owner.setShiftKeyDown(false);
+        select(owner, h.absolutePos(PICKUP), Direction.UP);
+        var start = owner.position();
+        owner.snapTo(Vec3.atBottomCenterOf(h.absolutePos(destination.north(2))), 0, 0);
+        select(owner, h.absolutePos(destination), Direction.UP);
+        owner.snapTo(start, 0, 0);
+        click(owner, dog);
+        h.assertTrue(dog.isLogisticsWorking() && dog.logistics().pickup().pos().equals(h.absolutePos(PICKUP))
+                        && dog.logistics().destination().pos().equals(h.absolutePos(destination)),
+                "The wrench rejected a route exactly 24 blocks long");
+        var cargo = cargo();
+        var drop = spawnDrop(h.getLevel(), dog.position(), cargo);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(!drop.isAlive() && ItemStack.matches(dog.getMouthItem(), cargo),
+                        "The long route did not acquire the original named cargo"))
+                .thenExecute(() -> {
+                    // Suspend at the far side of the destination, a legal working position beyond the pickup radius.
+                    dog.snapTo(Vec3.atBottomCenterOf(h.absolutePos(destination.east())), 0, 0);
+                    owner.snapTo(dog.position().add(0, 0, -1.5), 0, 0);
+                    startSetup(owner, dog);
+                    h.assertTrue(dog.logistics().paused(), "The wrench did not pause at the far endpoint");
+                    startSetup(owner, dog);
+                    h.assertTrue(dog.isLogisticsWorking() && ItemStack.matches(dog.logistics().cargo(), cargo),
+                            "The paused 24-block route could not resume beside its own destination");
+                })
+                .thenWaitUntil(() -> h.assertTrue(stored(h, destination, Direction.UP, cargo) == cargo.getCount()
+                                && dog.logistics().cargo().isEmpty() && owner.getInventory().countItem(cargo.getItem()) == 0,
+                        "Resuming did not deliver the original cargo exactly once")).thenSucceed();
+    }
+
     static void chuteToDepot(GameTestHelper h) {
         var owner = player(h, "ChuteWorkshop", 5.5, 3.5);
         h.setBlock(PICKUP, Blocks.AIR);

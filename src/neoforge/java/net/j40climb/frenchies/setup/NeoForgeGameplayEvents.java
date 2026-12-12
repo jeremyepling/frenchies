@@ -1,9 +1,6 @@
 package net.j40climb.frenchies.setup;
 
 import net.j40climb.frenchies.Frenchies;
-import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
-import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackWarning;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.common.entity.frenchie.recall.FrenchieCommands;
 import net.j40climb.frenchies.common.entity.frenchie.recall.LegacyCompanionIndex;
@@ -32,15 +29,13 @@ public final class NeoForgeGameplayEvents {
 
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) {
-        CourierTrips.tick(event.getServer());
-        CompanionRoster.tick(event.getServer());
+        CompanionLifecycle.tickServer(event.getServer());
     }
 
     @SubscribeEvent
     public static void playerTick(PlayerTickEvent.Post event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            FrontpackEvents.releaseWhenUnequipped(player);
-            FrontpackWarning.onTick(player);
+            CompanionLifecycle.tickPlayer(player);
         }
     }
 

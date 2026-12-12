@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.agility;
 
 import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlaySafety;
 import net.minecraft.core.BlockPos;
@@ -41,7 +42,7 @@ public final class AgilityGoal extends Goal {
     }
 
     void request(ServerPlayer player, List<BlockPos> route) {
-        if (!eligible(player) || PlaySafety.dangerNearby(dog, null)) {
+        if (!CompanionOrders.of(dog).canStartPlay() || !eligible(player) || PlaySafety.dangerNearby(dog, null)) {
             tell(player, "unavailable", dog.getName());
             return;
         }

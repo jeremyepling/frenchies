@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.delivery;
 
 import net.j40climb.frenchies.common.block.MailboxDirectory;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 
 import com.mojang.brigadier.CommandDispatcher;
@@ -102,7 +103,7 @@ public final class DeliveryDialog {
         var owner = ctx.getSource().getPlayerOrException();
         if (owner.level().getEntity(UuidArgument.getUuid(ctx, "dog")) instanceof FrenchieEntity dog
                 && dog.isAlive() && dog.isOwnedBy(owner) && owner.isAlive() && !owner.isSpectator()
-                && owner.isWithinEntityInteractionRange(dog, 0) && !dog.hasCompanionJob() && !dog.delivery().hasParcel() && !dog.hasToyJob()) {
+                && owner.isWithinEntityInteractionRange(dog, 0) && CompanionOrders.of(dog).free()) {
             DeliveryDialog dialog = dog.delivery().dialog();
             if (dialog != null && dialog.isOpen()
                     && ItemStack.matches(owner.getItemInHand(dialog.hand), dialog.previewStack)
@@ -155,9 +156,7 @@ public final class DeliveryDialog {
         } else {
             if (!destination.equals(selected)) return false;
             dog.delivery().closeDialog();
-            if (mailbox != null) dog.delivery().startMailbox(owner, hand, mailbox);
-            else dog.delivery().start(owner, hand, recipient, recipient == null ? offeredBed : null);
-            dog.syncCompanionJob();
+            return dog.delivery().start(owner, hand, recipient, recipient == null ? fixedAddress : null, mailbox);
         }
         return true;
     }

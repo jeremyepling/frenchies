@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
+import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -95,6 +97,49 @@ final class CompanionWhistleTests {
                             "Dog did not run around to face its caller three blocks in front; "
                                     + CompanionPlayTests.playState(h, dog));
                 }).thenExecute(() -> disconnect(owner)).thenSucceed();
+    }
+
+    static void creativeFull(GameTestHelper h) {
+        var owner = player(h, 4.5, 5.5);
+        owner.setGameMode(GameType.CREATIVE);
+        var dog = dog(h, owner, 3, 5);
+        dog.setCustomName(Component.literal("Biscuit"));
+        var inventory = owner.getInventory();
+        var whistle = FrenchieRegistry.FRENCHIE_WHISTLE.get();
+        for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+            inventory.setItem(slot, new ItemStack(Items.STONE, 64));
+        }
+        CompanionRoster.tamed(owner, dog);
+        h.assertTrue(owner.getAbilities().instabuild && inventory.getFreeSlot() == -1,
+                "Expected a Creative owner with every storage slot full");
+        h.assertTrue(CompanionRoster.replaceWhistle(owner) == 0 && inventory.countItem(whistle) == 0
+                        && inventory.countItem(Items.STONE) == Inventory.INVENTORY_SIZE * 64
+                        && h.getLevel().getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(4),
+                                item -> item.getItem().is(whistle)).isEmpty(),
+                "Full Creative inventory reported a grant, displaced an item or dropped a whistle");
+        inventory.setItem(12, ItemStack.EMPTY);
+        command(owner, "frenchie whistle");
+        command(owner, "frenchie whistle");
+        h.assertTrue(inventory.countItem(whistle) == 1 && inventory.getItem(12).is(whistle)
+                        && Component.translatable("item.frenchies.frenchie_whistle.named", "Biscuit")
+                                .equals(inventory.getItem(12).getHoverName()),
+                "Making room and retrying did not grant exactly one named whistle");
+        disconnect(owner);
+        h.succeed();
+    }
+
+    static void minecartCatchup(GameTestHelper h) {
+        var owner = player(h, 4.5, 5.5);
+        var dog = CompanionTravelTests.dog(h, owner);
+        var cart = h.spawn(EntityType.MINECART, 5, 1, 5);
+        CompanionRoster.track(dog);
+        h.assertTrue(dog.startRiding(cart), "Could not board the minecart");
+        // Leave the vehicle in the ticking yard and move its owner beyond the two-chunk follow limit.
+        owner.snapTo(h.absoluteVec(new Vec3(80.5, 1, 5.5)), 0, 0);
+        h.startSequence().thenExecuteFor(90, () -> h.assertTrue(h.getLevel().getEntity(dog.getUUID()) == dog
+                        && dog.getVehicle() == cart && dog.distanceToSqr(owner) > 48 * 48,
+                "Automatic catch-up removed the Frenchie from its minecart"))
+                .thenExecute(() -> disconnect(owner)).thenSucceed();
     }
 
     static void namedSelection(GameTestHelper h) {
@@ -183,6 +228,54 @@ final class CompanionWhistleTests {
                     "Whistling consumed the item or damaged it");
             disconnect(visitor, owner);
         }).thenSucceed();
+    }
+
+    static void powderCourier(GameTestHelper h) {
+        var owner = player(h, 6.5, 4.5);
+        var recipient = player(h, 28.5, 4.5);
+        var dog = dog(h, owner, 6, 5);
+        var id = dog.getUUID();
+        var parcel = FrenchieDeliveryGameTests.parcel();
+        owner.setItemInHand(HAND, parcel.copy());
+        FrenchieDeliveryGameTests.confirm(owner, recipient, dog);
+        h.assertTrue(dog.isDelivering() && owner.getMainHandItem().isEmpty(), "Courier did not accept the bundle");
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(h.getLevel().getEntity(id) == null, "Courier never departed"))
+                .thenExecute(() -> {
+                    // Keep both players on stone. Every unoccupied landing around them is powder snow.
+                    for (var player : new ServerPlayer[]{owner, recipient}) {
+                        var center = player.blockPosition().below();
+                        for (var pos : BlockPos.betweenClosed(center.offset(-4, 0, -4), center.offset(4, 0, 4))) {
+                            if (!pos.equals(center)) h.getLevel().setBlockAndUpdate(pos, Blocks.POWDER_SNOW.defaultBlockState());
+                        }
+                    }
+                })
+                .thenWaitUntil(() -> h.assertTrue(h.getLevel().getEntity(id) instanceof FrenchieEntity arrived
+                                && arrived.handoffPhase() == 1 && arrived.distanceToSqr(recipient) <= 9
+                                && arrived.getY() == recipient.getY() && ItemStack.matches(arrived.getParcel(), parcel)
+                                && h.getLevel().getBlockState(arrived.blockPosition().below()).is(Blocks.POWDER_SNOW),
+                        "Courier did not reach the recipient on the powder snow surface"))
+                .thenExecute(() -> {
+                    equip(owner);
+                    whistle(owner, false);
+                })
+                .thenWaitUntil(() -> {
+                    var returned = near(h, owner, id);
+                    h.assertTrue(!returned.isDelivering() && returned.getY() == owner.getY()
+                                    && h.getLevel().getBlockState(returned.blockPosition().below()).is(Blocks.POWDER_SNOW)
+                                    && ItemStack.matches(returned.getParcel(), parcel),
+                            "Whistle did not land the original courier and bundle on top of powder snow");
+                })
+                .thenExecute(() -> {
+                    var returned = near(h, owner, id);
+                    owner.setItemInHand(HAND, ItemStack.EMPTY);
+                    owner.snapTo(returned.position().add(1, 0, 0), 0, 0);
+                    GameTestPlayers.interact(owner, returned, HAND);
+                    h.assertTrue(ItemStack.matches(owner.getMainHandItem(), parcel) && returned.getParcel().isEmpty()
+                                    && owner.getInventory().countItem(Items.BUNDLE) == 1
+                                    && recipient.getInventory().countItem(Items.BUNDLE) == 0,
+                            "The recalled courier did not return exactly one named parcel");
+                    disconnect(owner, recipient);
+                }).thenSucceed();
     }
 
     static void courier(GameTestHelper h, boolean dismiss, boolean pack) {

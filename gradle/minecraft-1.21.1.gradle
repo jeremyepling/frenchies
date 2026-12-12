@@ -97,8 +97,6 @@ stonecutter {
             replace('isOnCooldown(toy)', 'isOnCooldown(toy.getItem())')
             replace('addCooldown(toy,', 'addCooldown(toy.getItem(),')
             replace('addCooldown(owner.getItemInHand(hand),', 'addCooldown(owner.getItemInHand(hand).getItem(),')
-            replace('FRENCHIE_WHISTLE.get().use(level(), player, hand);', 'FRENCHIE_WHISTLE.get().use(level(), player, hand).getResult();')
-            replace('itemstack.getItem().use(level(), pPlayer, pHand);', 'itemstack.getItem().use(level(), pPlayer, pHand).getResult();')
             replace('net.minecraft.client.renderer.OrderedSubmitNodeCollector', 'net.j40climb.frenchies.compat.client.ModelBuffers')
             replace('net.minecraft.client.renderer.SubmitNodeCollector', 'net.j40climb.frenchies.compat.client.ModelBuffers')
             replace('OrderedSubmitNodeCollector', 'ModelBuffers')

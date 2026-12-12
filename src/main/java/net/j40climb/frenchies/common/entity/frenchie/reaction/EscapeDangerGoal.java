@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.reaction;
 
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 
@@ -77,7 +78,7 @@ final class EscapeDangerGoal extends Goal {
         var level = (ServerLevel) dog.level();
         var exits = new HashSet<BlockPos>();
         for (BlockPos pos : BlockPos.withinManhattan(dog.blockPosition(), 3, 2, 3)) {
-            if (CompanionRoster.safeAt(level, pos) != null) exits.add(pos.immutable());
+            if (CompanionTravel.safeAt(level, pos) != null) exits.add(pos.immutable());
             if (exits.size() >= 12) break;
         }
         if (!exits.isEmpty()) dog.getNavigation().moveTo(dog.getNavigation().createPath(exits, 0), 1.35);

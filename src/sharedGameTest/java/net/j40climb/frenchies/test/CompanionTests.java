@@ -94,6 +94,8 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_whistle_front_blocked", 85, h -> CompanionWhistleTests.front(h, true));
         registerPlayTest(yard, "frenchie_wolf_food_breeding", 250, FrenchieGameTests::wolfFoodBreeding);
         registerPlayTest(yard, "companion_whistle_named_selection", 180, CompanionWhistleTests::namedSelection);
+        registerPlayTest(yard, "companion_whistle_creative_full", 60, CompanionWhistleTests::creativeFull);
+        registerPlayTest(yard, "companion_minecart_catchup", 130, CompanionWhistleTests::minecartCatchup);
         registerPlayTest(yard, "companion_whistle_selection", 650, CompanionWhistleTests::selection);
         registerPlayTest(yard, "companion_whistle_dimension", 4000, CompanionWhistleTests::dimension);
         registerPlayTest(yard, "companion_whistle_damage", 650, CompanionSafetyTests::damage);
@@ -108,6 +110,7 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_whistle_boat_call", 650, h -> CompanionWhistleTests.boat(h, false));
         registerPlayTest(yard, "companion_whistle_boat_dismiss", 650, h -> CompanionWhistleTests.boat(h, true));
         var toyThrowLane = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "toy_throw_lane");
+        registerPlayTest(toyThrowLane, "companion_whistle_powder_courier", 500, CompanionWhistleTests::powderCourier);
         registerPlayTest(toyThrowLane, "play_bubble_distant_chase", 145, BubblePlayTests::distantChase);
         registerPlayTest(yard, "play_bubble_compact_puff", 60, BubblePlayTests::compactPuff);
         registerPlayTest(yard, "play_bubble_toy", 230, BubblePlayTests::toy);
@@ -154,6 +157,7 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
         registerPlayTest(yard, "companion_fetch_ready", 420, CompanionPlayTests::fetchReady);
         registerPlayTest(yard, "companion_fetch_from_pet_bed", 420, FurnitureGameTests::fetchFromPetBed);
+        registerPlayTest(yard, "companion_fetch_bed_stay", 320, FurnitureGameTests::fetchWithBedStay);
         registerStructureTest(defaultEnv, "companion_fetch_charged_trajectory", toyThrowLane, 220, ToyThrowTests::trajectory);
         registerStructureTest(defaultEnv, "companion_fetch_charge_wall", yard, 120, h -> ToyThrowTests.impact(h, false));
         registerStructureTest(defaultEnv, "companion_fetch_charge_entity", yard, 120, h -> ToyThrowTests.impact(h, true));
@@ -162,6 +166,8 @@ public record CompanionTests(
         //? if neoforge && >=26.1 {
         if (net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
             registerStructureTest(defaultEnv, "create_logistics_chest", yard, 500, CreateLogisticsGameTests::chest);
+            registerStructureTest(defaultEnv, "create_logistics_unreachable_pile", yard, 500, CreateLogisticsGameTests::unreachablePile);
+            registerStructureTest(defaultEnv, "create_logistics_boundary_resume", toyThrowLane, 250, CreateLogisticsGameTests::boundaryResume);
             registerStructureTest(defaultEnv, "create_logistics_chute_to_depot", yard, 650, CreateLogisticsGameTests::chuteToDepot);
             registerStructureTest(defaultEnv, "create_logistics_recovery", yard, 650, CreateLogisticsGameTests::recovery);
             registerStructureTest(defaultEnv, "create_logistics_reserved_and_obstructed", yard, 650,
@@ -232,6 +238,9 @@ public record CompanionTests(
         registerTest(defaultEnv, "frenchie_owner_orders", FrenchieGameTests::ownerOrders);
         registerTest(defaultEnv, "frenchie_death_trail", FrenchieTrackingGameTests::trackDeath);
         registerTest(defaultEnv, "frenchie_delivery_creative_parcel", FrenchieDeliveryGameTests::creativeParcel);
+        registerStructureTest(defaultEnv, "frenchie_delivery_signed_cancel", yard, 500, FrenchieDeliveryGameTests::cancelSignedDelivery);
+        registerStructureTest(defaultEnv, "frenchie_unavailable_cargo", yard, 100, h -> FrenchieDeliveryGameTests.unavailableStack(h, false));
+        registerStructureTest(defaultEnv, "frenchie_unavailable_parcel", yard, 100, h -> FrenchieDeliveryGameTests.unavailableStack(h, true));
         registerTest(defaultEnv, "frenchie_compass_orders", FrenchieDeliveryGameTests::compassOrders);
         registerStructureTest(defaultEnv, "frenchie_home_recall",
                 FrenchiePen.STRUCTURE, 3000, FrenchieRecallGameTests::recallParkedDog);
@@ -253,6 +262,7 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_delivery_unloaded_bed",
                 FrenchiePen.STRUCTURE, 4000, FrenchieDeliveryGameTests::unloadedHomeBed);
         registerStructureTest(defaultEnv, "frenchie_frontpack_respawn_release", yard, 100, FrenchieGameTests::frontpackRespawnRelease);
+        registerStructureTest(defaultEnv, "frenchie_frontpack_safe_release", yard, 100, FrenchieGameTests::frontpackSafeRelease);
         registerStructureTest(defaultEnv, "frenchie_frontpack_blocked_release", yard, 100,
                 FrenchieGameTests::frontpackBlockedRelease);
         registerTest(defaultEnv, "frenchie_frontpack_unequip_release", FrenchieDeliveryGameTests::unequipPackedCourier);

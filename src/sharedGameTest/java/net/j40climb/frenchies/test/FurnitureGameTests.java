@@ -200,6 +200,53 @@ final class FurnitureGameTests {
                 .thenSucceed();
     }
 
+    static void fetchWithBedStay(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 3.5);
+        owner.setOnGround(true);
+        var staying = h.spawn(FrenchieRegistry.FRENCHIE.get(), 4, 1, 3);
+        staying.tame(owner);
+        var bed = new BlockPos(3, 1, 3);
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(staying.stayAtPetBed(owner, h.absolutePos(bed)), "Could not start the bed stay");
+        var hurdle = new BlockPos(4, 1, 6);
+        h.setBlock(hurdle, FrenchieRegistry.AGILITY_HURDLE.get());
+        var baton = new ItemStack(FrenchieRegistry.AGILITY_BATON.get());
+        h.assertTrue(AgilityBatonItem.addObstacle(baton, h.getLevel(), h.absolutePos(hurdle), true),
+                "Could not record the hurdle");
+        FrenchieRegistry.AGILITY_BATON.get().useOnDog(owner, baton, staying);
+        h.assertTrue(!staying.agility().isActive() && staying.isStayingAtPetBed(),
+                "The baton started a course during a bed stay");
+        h.setBlock(hurdle, Blocks.AIR);
+
+        var free = h.spawn(FrenchieRegistry.FRENCHIE.get(), 9, 1, 4);
+        free.tame(owner);
+        free.standUp();
+        var hand = InteractionHand.MAIN_HAND;
+        var toy = CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()), "Shared squeaker");
+        var yard = owner.getBoundingBox().inflate(10);
+        owner.setItemInHand(hand, toy.copy());
+        owner.setXRot(45);
+        h.onEachTick(() -> h.assertTrue(staying.isStayingAtPetBed() && !staying.hasToyJob()
+                        && staying.getOffhandItem().isEmpty(), "The dog ordered to stay claimed the throw"));
+        ToyThrowTests.charge(h.startSequence(), h, owner, hand, toy, 4)
+                .thenWaitUntil(() -> ToyThrowTests.landedToy(h, yard, toy))
+                .thenExecute(() -> h.assertTrue(staying.distanceToSqr(owner) < free.distanceToSqr(owner)
+                                && staying.hasLineOfSight(owner) && free.hasToyJob(),
+                        "The nearer dog should leave the throw for the available dog"))
+                .thenWaitUntil(() -> h.assertTrue(ItemStack.matches(free.getOffhandItem(), toy)
+                                && free.distanceToSqr(owner) <= 1.8 * 1.8,
+                        "The available dog did not retrieve the named toy"))
+                .thenExecute(() -> {
+                    GameTestPlayers.interact(owner, free, hand);
+                    h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy)
+                                    && owner.getInventory().countItem(toy.getItem()) == 1 && free.getOffhandItem().isEmpty()
+                                    && h.getLevel().getEntitiesOfClass(ItemEntity.class, yard,
+                                            item -> item.getItem().is(toy.getItem())).isEmpty(),
+                            "The two dogs did not return exactly one named toy");
+                    CompanionTravelTests.disconnect(owner);
+                }).thenSucceed();
+    }
+
     static void fetchFromPetBed(GameTestHelper h) {
         var owner = CompanionTravelTests.player(h, 5.5, 3.5);
         owner.setOnGround(true);
@@ -299,9 +346,18 @@ final class FurnitureGameTests {
         var pos = h.absolutePos(new BlockPos(4, 1, 4));
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()));
         useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
+        var basket = (ToyBasketBlockEntity) h.getLevel().getBlockEntity(pos);
+        h.assertTrue(basket.hasToy(ToyBasketBlockEntity.BALL) && owner.getMainHandItem().isEmpty(),
+                "Fixture failed to put the ball in the basket");
+        // Keep the dog within visit range while it waits for its entity-specific first visit.
+        // A failed approach can put the next attempt beyond the entire test.
+        dog.snapTo(Vec3.atBottomCenterOf(pos.east()), 0, 0);
+        for (var fence : new BlockPos[]{new BlockPos(4, 1, 5), new BlockPos(5, 1, 5), new BlockPos(6, 1, 4)}) {
+            h.setBlock(fence, Blocks.OAK_FENCE);
+        }
         owner.getInventory().add(new ItemStack(Items.BONE));
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BASKET_CARRY,
-                        "Frenchie did not carry the basket toy"))
+                        "Frenchie did not carry the basket toy; " + CompanionPlayTests.playState(h, dog)))
                 .thenExecute(() -> {
                     h.assertTrue(dog.getMouthItem().is(FrenchieRegistry.SQUEAKY_TOY.get()), "Basket prop was not shown in the mouth");
                     h.assertTrue(dog.getOffhandItem().isEmpty(), "Basket prop was moved into real offhand custody");
@@ -309,9 +365,10 @@ final class FurnitureGameTests {
                 }).thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BASKET_WAIT && dog.getMouthItem().isEmpty(),
                         "Frenchie did not put away the toy and look back"))
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.NONE, "Toy basket visit did not end"))
-                .thenExecute(() -> h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, dog.getBoundingBox().inflate(6),
-                        item -> item.getItem().is(FrenchieRegistry.SQUEAKY_TOY.get())).isEmpty(),
-                        "The decorative basket toy became a collectible item"))
+                .thenExecute(() -> h.assertTrue(basket.hasToy(ToyBasketBlockEntity.BALL)
+                                && h.getLevel().getEntitiesOfClass(ItemEntity.class, dog.getBoundingBox().inflate(6),
+                                        item -> item.getItem().is(FrenchieRegistry.SQUEAKY_TOY.get())).isEmpty(),
+                        "The decorative visit removed or dropped the stored toy"))
                 .thenSucceed();
     }
 

@@ -1,9 +1,9 @@
 package net.j40climb.frenchies.common.entity.frenchie.reaction;
 
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import java.util.EnumSet;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlaySafety;
-import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -120,7 +120,7 @@ final class OwnerConcernGoal extends Goal {
         var level = (ServerLevel) dog.level();
         var candidates = new java.util.HashSet<BlockPos>();
         for (var pos : BlockPos.withinManhattan(dog.blockPosition(), 5, 1, 5)) {
-            if (!level.canSeeSky(pos) && CompanionRoster.safeAt(level, pos) != null) candidates.add(pos.immutable());
+            if (!level.canSeeSky(pos) && CompanionTravel.safeAt(level, pos) != null) candidates.add(pos.immutable());
             if (candidates.size() >= 8) break;
         }
         if (!candidates.isEmpty()) CompanionPaths.walk(dog, dog.getNavigation().createPath(candidates, 0), 1.12);

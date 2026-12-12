@@ -1,8 +1,8 @@
 package net.j40climb.frenchies.common.entity.frenchie.reaction;
 
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import java.util.HashSet;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
-import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -18,7 +18,7 @@ public final class CompanionPaths {
         var candidates = new HashSet<BlockPos>();
         for (var side : Direction.Plane.HORIZONTAL) {
             var pos = center.relative(side);
-            if (CompanionRoster.safeAt((ServerLevel) dog.level(), pos) != null) candidates.add(pos);
+            if (CompanionTravel.safeAt((ServerLevel) dog.level(), pos) != null) candidates.add(pos);
         }
         return !candidates.isEmpty() && walk(dog, dog.getNavigation().createPath(candidates, 0), speed);
     }

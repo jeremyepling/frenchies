@@ -103,8 +103,12 @@ final class WaystonesGameTest {
         for (var warp : Warp.values()) {
             sequence.thenExecute(() -> trial.start(warp))
                     .thenWaitUntil(() -> h.assertTrue(trial.result != null, warp + ": Waystones never completed the warp"))
-                    .thenExecute(() -> trial.verify(warp))
-                    .thenExecute(trial::clear);
+                    .thenExecute(() -> trial.verify(warp));
+            if (warp == Warp.WORKING_AND_PASSENGER) {
+                // Cross the roster's 40-tick follow check before disposing of the source vehicle.
+                sequence.thenExecuteFor(60, trial::verifyPassenger);
+            }
+            sequence.thenExecute(trial::clear);
         }
         sequence.thenSucceed();
     }
@@ -123,6 +127,7 @@ final class WaystonesGameTest {
         private UUID bagDog;
         //?}
         private Entity cart;
+        private FrenchieEntity passenger;
         private WarpResult result;
 
         private Trial(GameTestHelper h, Rules rules, Object source, Landing distant, Landing crossDimension) {
@@ -214,12 +219,12 @@ final class WaystonesGameTest {
                     "The owner's recovery compass did not start the death-trail job");
             addPet("Frenchie tracking a death trail", tracking, false);
 
-            var riding = h.spawn(FrenchieRegistry.FRENCHIE.get(), 7, 1, 3);
-            riding.tame(owner);
+            passenger = h.spawn(FrenchieRegistry.FRENCHIE.get(), 7, 1, 3);
+            passenger.tame(owner);
             cart = h.spawn(EntityType.MINECART, 7, 1, 3);
-            h.assertTrue(riding.startRiding(cart) && riding.getVehicle() == cart,
+            h.assertTrue(passenger.startRiding(cart) && passenger.getVehicle() == cart,
                     "The Frenchie did not board the nearby minecart");
-            addPet("Frenchie riding a minecart", riding, false);
+            addPet("Frenchie riding a minecart", passenger, false);
             //? if neoforge {
             if (net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
                 var courier = CreateLogisticsGameTests.assignedNearWaystone(h, owner);
@@ -297,6 +302,12 @@ final class WaystonesGameTest {
             LOGGER.info("Waystones GameTest passed {}", warp);
         }
 
+        private void verifyPassenger() {
+            h.assertTrue(h.getLevel().getEntity(passenger.getUUID()) == passenger && passenger.getVehicle() == cart
+                            && cart.isAlive() && cart.distanceToSqr(owner) > 48 * 48,
+                    "Automatic catch-up removed the passenger from its original minecart after the Waystone warp");
+        }
+
         private void clear() {
             for (var pet : pets) {
                 var id = pet.mob.getUUID();
@@ -315,6 +326,7 @@ final class WaystonesGameTest {
             if (visitor != null) CompanionTravelTests.disconnect(visitor);
             cancelledOwner = null;
             cart = null;
+            passenger = null;
             owner = null;
             visitor = null;
             result = null;

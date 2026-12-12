@@ -1,13 +1,10 @@
 package net.j40climb.frenchies.common.entity.frenchie;
 
-import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
-import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityGoal;
 import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpack;
-import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryGoal;
 import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsGoal;
-import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction;
 import net.j40climb.frenchies.common.entity.frenchie.play.BubblePlayGoal;
 import net.j40climb.frenchies.common.entity.frenchie.play.FrenchiePlay;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
@@ -34,7 +31,6 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -54,8 +50,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.tags.ItemTags;
@@ -400,14 +394,12 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public boolean canStayAtPetBed(ServerPlayer owner, BlockPos bed) {
-        return canAssignPetBed(owner, bed) && !mayBeLeashed() && !isPassenger() && !hasCompanionJob()
-                && !hasToyJob() && !delivery.hasParcel() && !agility.isActive();
+        return canAssignPetBed(owner, bed) && !mayBeLeashed() && CompanionOrders.of(this).free();
     }
 
     public boolean canDismissToBed(ServerPlayer owner) {
         return isOwnedBy(owner) && owner.level() == level() && petBed != null
-                && petBed.dimension().equals(level().dimension()) && !mayBeLeashed() && !isPassenger()
-                && !hasCompanionJob() && !hasToyJob() && !delivery.hasParcel() && !agility.isActive()
+                && petBed.dimension().equals(level().dimension()) && !mayBeLeashed() && CompanionOrders.of(this).free()
                 && (!level().hasChunkAt(petBed.pos()) || level().getBlockState(petBed.pos()).is(FrenchieRegistry.DOG_BED.get()));
     }
 
@@ -418,11 +410,9 @@ public class FrenchieEntity extends TamableAnimal {
         // Resolve the assigned chunk only when the owner commits the order.
         if (!level.getBlockState(bed).is(FrenchieRegistry.DOG_BED.get())) return false;
         if (!bed.closerToCenterThan(position(), PET_BED_ROAM_RADIUS)) {
-            Vec3 landing = CourierTrips.findLanding(level, bed, null);
+            Vec3 landing = CompanionTravel.findLanding(level, bed, null);
             if (landing == null || !level.getWorldBorder().isWithinBounds(BlockPos.containing(landing))) return false;
-            this.snapTo(landing, getYRot(), 0);
-            setDeltaMovement(Vec3.ZERO);
-            resetFallDistance();
+            CompanionTravel.land(this, landing, getYRot());
         }
         return stayAtPetBed(owner, bed);
     }
@@ -982,72 +972,25 @@ public class FrenchieEntity extends TamableAnimal {
     //?} else {
     /*public @Nullable InteractionResult beforeVanillaInteract(Player player, InteractionHand hand) {
     *///?}
-        if (hand == InteractionHand.MAIN_HAND && player.isShiftKeyDown() && isOwnedBy(player)
-                && player.getMainHandItem().isEmpty()) {
-            if (player instanceof ServerPlayer owner) OwnerMenu.open(owner, this);
-            return InteractionResult.SUCCESS;
-        }
-        if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
-                && (player.getOffhandItem().getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem
-                    || LogisticsInteraction.wrench(player.getOffhandItem()))) {
-            return InteractionResult.PASS;
-        }
-        if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
-                && (player.getOffhandItem().is(FrenchieRegistry.FRENCHIE_WHISTLE.get())
-                    || player.getOffhandItem().is(FrenchieRegistry.AGILITY_BATON.get())
-                    || backpack.claimsInteraction(player, InteractionHand.OFF_HAND))) return InteractionResult.PASS;
-        if (player.getItemInHand(hand).is(FrenchieRegistry.FRENCHIE_WHISTLE.get())) {
-            return FrenchieRegistry.FRENCHIE_WHISTLE.get().use(level(), player, hand);
-        }
-        // Accept before vanilla mob interactions can consume a held name tag, lead or other item.
-        if (isAlive() && entityData.get(WAITING_RECIPIENT).filter(ref -> ref.matches(player)).isPresent()) {
-            if (player instanceof ServerPlayer recipient) delivery.accept(recipient);
-            return InteractionResult.SUCCESS;
-        }
-        var backpackResult = backpack.interact(player, hand);
-        if (backpackResult.consumesAction()) return backpackResult;
+        var result = CompanionInteraction.beforeVanilla(this, player, hand);
         //? if >=26.1 {
-        return super.interact(player, hand, location);
+        return result != null ? result : super.interact(player, hand, location);
         //?} else {
-        /*return null;
+        /*return result;
         *///?}
+    }
+
+    boolean awaitingSignature(Player player) {
+        return isAlive() && entityData.get(WAITING_RECIPIENT).filter(ref -> ref.matches(player)).isPresent();
     }
 
     @Override
     public InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
+        var result = CompanionInteraction.interact(this, pPlayer, pHand, trail);
+        if (result != null) return result;
         ItemStack itemstack = pPlayer.getItemInHand(pHand);
-        if (pHand == InteractionHand.OFF_HAND && itemstack.isEmpty() && !pPlayer.getMainHandItem().isEmpty()) {
-            return super.mobInteract(pPlayer, pHand);
-        }
-        if (itemstack.getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem treat) {
-            return treat.feed(this, pPlayer, pHand);
-        }
-        var logisticsResult = LogisticsInteraction.dog(pPlayer, pHand, this);
-        if (logisticsResult != InteractionResult.PASS) return logisticsResult;
-        if (!pPlayer.isShiftKeyDown() && itemstack.isEmpty() && isOwnedBy(pPlayer) && holdsFetchedItem()) {
-            if (!level().isClientSide()) returnFetchedItem(pPlayer, pHand);
-            return InteractionResult.SUCCESS;
-        }
-        if (isTame() && isOwnedBy(pPlayer)) {
-            if (pHand == InteractionHand.MAIN_HAND && itemstack.isEmpty() && !pPlayer.isShiftKeyDown()) {
-                if (level().isClientSide() && bellyStage() != PlayStages.BellyRub.NONE
-                        || pPlayer instanceof ServerPlayer owner && play.affectionClick(owner)) {
-                    return InteractionResult.SUCCESS;
-                }
-            } else if (bellyStage() != PlayStages.BellyRub.NONE && !level().isClientSide()) {
-                play.cancelAffection();
-            }
-        }
-        if (itemstack.getItem() instanceof AgilityBatonItem baton) return baton.useOnDog(pPlayer, itemstack, this);
-        if (itemstack.is(FrenchieRegistry.SQUEAKY_TOY.get()) || itemstack.is(FrenchieRegistry.BUBBLE_TOY.get())) {
-            return itemstack.getItem().use(level(), pPlayer, pHand);
-        }
-        boolean map = itemstack.is(Items.FILLED_MAP);
-        if (isPassenger() && !map) return InteractionResult.SUCCESS;
-        Item item = itemstack.getItem();
-        Item itemForTaming = Items.BONE;
-        if(item == itemForTaming && !isTame()) {
-            if(this.level().isClientSide()) {
+        if (itemstack.is(Items.BONE) && !isTame()) {
+            if (level().isClientSide()) {
                 return InteractionResult.CONSUME;
             } else {
                 if (!pPlayer.getAbilities().instabuild) {
@@ -1065,78 +1008,14 @@ public class FrenchieEntity extends TamableAnimal {
                 return InteractionResult.SUCCESS;
             }
         }
-        if (isTame() && isOwnedBy(pPlayer) && !isFood(itemstack)) {
-            boolean compass = isTrackingCompass(itemstack);
-            boolean bundle = item instanceof BundleItem;
-            boolean empty = itemstack.isEmpty();
-            if (pHand == InteractionHand.MAIN_HAND && empty) {
-                ItemStack offhand = pPlayer.getOffhandItem();
-                if (offhand.is(Items.FILLED_MAP) || (explorerOutfit() != ExplorerOutfit.NONE || isLogisticsWorking()) && isTrackingCompass(offhand)
-                        || !hasCompanionJob() && (offhand.getItem() instanceof BundleItem || isTrackingCompass(offhand)
-                        || offhand.is(FrenchieRegistry.SQUEAKY_TOY.get()) || offhand.is(FrenchieRegistry.BUBBLE_TOY.get())
-                        || offhand.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || isFood(offhand))) {
-                    return InteractionResult.PASS;
-                }
-            }
-            if (pHand != InteractionHand.MAIN_HAND && !map && !compass && !bundle && !(empty && hasCompanionJob())) {
-                return super.mobInteract(pPlayer, pHand);
-            }
-            if (!empty && !map && !compass && !bundle) return super.mobInteract(pPlayer, pHand);
-            if (level().isClientSide()) return InteractionResult.SUCCESS;
-            if (exerciseWheel != null) {
-                if (empty) {
-                    leaveExerciseWheel();
-                    orderMessage(pPlayer, "follow");
-                } else {
-                    orderMessage(pPlayer, "busy");
-                }
-                return InteractionResult.SUCCESS;
-            }
-            delivery.closeDialog();
-            if (delivery.hasParcel() && !delivery.canUse() && pPlayer instanceof ServerPlayer owner) {
-                if (empty) delivery.collect(owner, pHand);
-                else CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.whistle.collect", getName()));
-            } else if (map && pPlayer instanceof ServerPlayer owner) {
-                logistics.pause();
-                if (isDelivering() || isGoingHome() || hasToyJob()) orderMessage(owner, "busy");
-                else trail.useMap(owner, itemstack);
-                syncCompanionJob();
-            } else if (compass && !isDelivering() && !isGoingHome() && !isDeathTracking()
-                    && pPlayer instanceof ServerPlayer owner) {
-                logistics.pause();
-                trail.startTracking(owner);
-                syncCompanionJob();
-            } else if (hasCompanionJob()) {
-                if (empty && pPlayer instanceof ServerPlayer owner) {
-                    if (delivery.canUse()) delivery.collect(owner, pHand);
-                    else {
-                        if (isLogisticsWorking()) logistics.pause();
-                        trail.cancel();
-                        sitDown();
-                        orderMessage(owner, "cancel");
-                    }
-                    syncCompanionJob();
-                } else {
-                    orderMessage(pPlayer, "busy");
-                }
-            } else if (bundle && hasToyJob()) {
-                orderMessage(pPlayer, "busy");
-            } else if (bundle && pPlayer instanceof ServerPlayer owner) {
-                delivery.openDialog(owner, pHand);
-            } else {
-                toggleSitting();
-                orderMessage(pPlayer, isOrderedToSit() ? "sit" : "follow");
-            }
-            return InteractionResult.SUCCESS;
-        }
         return super.mobInteract(pPlayer, pHand);
     }
 
-    private boolean holdsFetchedItem() {
+    boolean holdsFetchedItem() {
         return getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get()) || getOffhandItem().is(Items.STICK);
     }
 
-    private void returnFetchedItem(Player owner, InteractionHand hand) {
+    void returnFetchedItem(Player owner, InteractionHand hand) {
         ItemStack fetched = getOffhandItem();
         setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         owner.setItemInHand(hand, fetched);
@@ -1161,10 +1040,6 @@ public class FrenchieEntity extends TamableAnimal {
                 && isTame() && isOwnedBy(owner) && owner.isWithinEntityInteractionRange(this, 0);
     }
 
-    private static boolean isTrackingCompass(ItemStack stack) {
-        return stack.is(Items.RECOVERY_COMPASS) || stack.is(Items.COMPASS) && !stack.has(DataComponents.LODESTONE_TRACKER);
-    }
-
     public void cancelForWhistle() {
         cancelForWhistle(false);
     }
@@ -1187,9 +1062,6 @@ public class FrenchieEntity extends TamableAnimal {
         return level().getGameTime() < respondingUntil;
     }
 
-    private void orderMessage(Player owner, String key) {
-        CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.order." + key, getName()));
-    }
     /* SITTING */
     public boolean isSitting() {
         return this.getPose() == Pose.SITTING;

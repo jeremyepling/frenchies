@@ -1,9 +1,9 @@
 package net.j40climb.frenchies.common.entity.frenchie.rest;
 
+import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import java.util.EnumSet;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.reaction.CompanionPaths;
-import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -67,7 +67,7 @@ public final class PetBedStayGoal extends Goal {
         for (int attempt = 0; attempt < 8; attempt++) {
             BlockPos candidate = bed.offset(dog.getRandom().nextInt(2 * spread + 1) - spread, 0,
                     dog.getRandom().nextInt(2 * spread + 1) - spread);
-            if (!dog.isWithinHome(candidate) || CompanionRoster.safeAt((ServerLevel) dog.level(), candidate) == null) continue;
+            if (!dog.isWithinHome(candidate) || CompanionTravel.safeAt((ServerLevel) dog.level(), candidate) == null) continue;
             var path = dog.getNavigation().createPath(candidate, 0);
             if (!CompanionPaths.safeToWalk(dog, path)) continue;
             boolean inside = true;
