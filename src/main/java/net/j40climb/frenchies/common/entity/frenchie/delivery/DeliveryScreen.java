@@ -1,18 +1,15 @@
 package net.j40climb.frenchies.common.entity.frenchie.delivery;
 
-import net.j40climb.frenchies.Frenchies;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.common.entity.frenchie.Journal;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
-//? if >=26.1 {
-import net.minecraft.client.renderer.RenderPipelines;
-//?}
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
@@ -22,7 +19,6 @@ import java.util.Optional;
 
 /** A small journal page that leaves the dog and its surroundings visible. */
 public final class DeliveryScreen extends Screen {
-    private static final Identifier PARCEL = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "frenchie/parcel");
     private static final int PAPER = 0xFFDBB995;
     private static final int INK = Journal.INK;
     private static final int PAD = 10;
@@ -34,6 +30,7 @@ public final class DeliveryScreen extends Screen {
     private int left, top, cardWidth, cardHeight, footer, inset;
     private int addressWidth, dimensionY, arrivalY;
     private int page, pages;
+    private boolean brindle;
 
     private record Address(Component recipient, Component dimension, Component arrival) {}
 
@@ -68,6 +65,14 @@ public final class DeliveryScreen extends Screen {
 
     @Override
     protected void init() {
+        if (minecraft.level != null) {
+            for (var entity : minecraft.level.entitiesForRendering()) {
+                if (entity instanceof FrenchieEntity dog && dog.getUUID().equals(data.dog())) {
+                    brindle = dog.getVariant() == FrenchieVariant.BRINDLE;
+                    break;
+                }
+            }
+        }
         cardWidth = Math.min(address.isPresent() ? 232 : 212, width - 12);
         left = (width - cardWidth) / 2;
         inset = address.isPresent() ? 16 : PAD;
@@ -148,7 +153,7 @@ public final class DeliveryScreen extends Screen {
             g.fill(stampX + 21, stampY + i, stampX + 22, stampY + i + 2, PAPER);
         }
         g.fill(stampX + 3, stampY + 3, stampX + 19, stampY + 18, 0xFFF6E3CA);
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, PARCEL, stampX + 3, stampY + 2, 16, 16);
+        Journal.face(g, stampX + 3, stampY + 2, brindle);
         int x = left + inset;
         int inside = cardWidth - 2 * inset;
         if (address.isPresent()) {

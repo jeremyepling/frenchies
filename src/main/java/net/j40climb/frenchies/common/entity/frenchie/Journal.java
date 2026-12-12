@@ -35,9 +35,13 @@ public final class Journal {
         g.blitSprite(RenderPipelines.GUI_TEXTURED, PAPER, x - 5, y, w + 5, h);
     }
 
+    public static void face(GuiGraphicsExtractor g, int x, int y, boolean brindle) {
+        g.blitSprite(RenderPipelines.GUI_TEXTURED, brindle ? BRINDLE : FAWN, x, y, 16, 16);
+    }
+
     public static void portrait(GuiGraphicsExtractor g, int center, int y, boolean brindle) {
-        g.blitSprite(RenderPipelines.GUI_TEXTURED, brindle ? BRINDLE : FAWN, center - 10, y, 20, 20);
-        stitch(g, center - 12, y - 2, 24, 23);
+        face(g, center - 8, y + 2, brindle);
+        stitch(g, center - 10, y, 20, 20);
     }
 
     public static void label(GuiGraphicsExtractor g, Font font, Component title, int center, int y, int width) {
