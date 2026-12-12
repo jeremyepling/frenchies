@@ -85,6 +85,7 @@ final class OwnerMenuPlaytest {
         t.awaitClient("The idle menu omits the No job label", mc -> mc.screen instanceof OwnerScreen menu
                 && !menu.getNarrationMessage().getString().contains(
                 Component.translatable("frenchie.frenchies.owner.job.idle").getString()));
+        DeliveryPlaytest.requireNoButton(t, Component.translatable("frenchie.frenchies.owner.sit"));
         DeliveryPlaytest.requireNoButton(t, CommonComponents.GUI_DONE);
         t.screenshot("owner-menu-fawn-day");
         choose(t, "theme.auto");
@@ -109,6 +110,20 @@ final class OwnerMenuPlaytest {
         t.awaitServer("Following clears Pip's sit order", p ->
                 PlaytestLevel.of(p).getEntity(dogId) instanceof FrenchieEntity pip && !pip.isOrderedToSit());
         open(t, dogId);
+        t.awaitClient("The menu reports that Pip is following", mc -> mc.screen instanceof OwnerScreen menu
+                && menu.getNarrationMessage().getString().contains(
+                Component.translatable("frenchie.frenchies.owner.mode.follow").getString()));
+        DeliveryPlaytest.requireNoButton(t, Component.translatable("frenchie.frenchies.owner.follow"));
+        t.screenshot("owner-menu-fawn-following");
+        choose(t, "sit");
+        t.awaitServer("Sit seats Pip again", p ->
+                PlaytestLevel.of(p).getEntity(dogId) instanceof FrenchieEntity pip && pip.isOrderedToSit());
+        open(t, dogId);
+        DeliveryPlaytest.requireNoButton(t, Component.translatable("frenchie.frenchies.owner.sit"));
+        choose(t, "follow");
+        t.awaitServer("Pip follows before the bed order", p ->
+                PlaytestLevel.of(p).getEntity(dogId) instanceof FrenchieEntity pip && !pip.isOrderedToSit());
+        open(t, dogId);
         t.screenshot("owner-menu-stocked-basket");
         choose(t, "stay");
         t.awaitClient("Pip chooses a stocked toy on his own while staying by his bed", mc -> {
@@ -122,6 +137,21 @@ final class OwnerMenuPlaytest {
                     && basket.getToy(0).getCount() == 1 && basket.getToy(1).getCount() == 1
                     && owner.getInventory().isEmpty(), "Toy custody changed during play");
         });
+        t.server("Bring Pip into reach after the basket play", owner -> {
+            var pip = dog(owner, dogId);
+            pip.interruptPlay();
+            pip.getNavigation().stop();
+            pip.snapTo(BASKET.west(), 0, 0);
+        });
+        standInFrontOfPip(t, dogId);
+        open(t, dogId);
+        t.awaitClient("The menu reports that Pip is staying near his bed", mc -> mc.screen instanceof OwnerScreen menu
+                && menu.getNarrationMessage().getString().contains(
+                Component.translatable("frenchie.frenchies.owner.mode.stay").getString()));
+        DeliveryPlaytest.requireNoButton(t, Component.translatable("frenchie.frenchies.owner.sit"));
+        choose(t, "follow");
+        t.awaitServer("Follow recalls Pip from his bed", p ->
+                PlaytestLevel.of(p).getEntity(dogId) instanceof FrenchieEntity pip && !pip.isStayingAtPetBed());
         t.server("Wear a carrier with thirteen torches in the offhand", owner -> {
             var dog = dog(owner, dogId);
             dog.sitDown();

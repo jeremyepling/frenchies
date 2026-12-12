@@ -31,12 +31,15 @@ public final class OwnerMenu {
 
     public static void open(ServerPlayer owner, FrenchieEntity dog) {
         if (!canAccess(owner, dog)) return;
+        var mode = dog.isStayingAtPetBed() ? Action.STAY : dog.isOrderedToSit() ? Action.SIT : Action.FOLLOW;
+        // Show the next order. Follow also recalls a dog dismissed to its bed.
+        var nextOrder = mode == Action.FOLLOW ? Action.SIT : Action.FOLLOW;
         int actions = 0;
         for (Action action : Action.values()) {
+            if ((action == Action.FOLLOW || action == Action.SIT) && action != nextOrder) continue;
             if (available(owner, dog, action)) actions |= action.bit();
         }
-        String mode = dog.isStayingAtPetBed() ? "stay" : dog.isOrderedToSit() ? "sit" : "follow";
-        var order = label("mode." + mode);
+        var order = label("mode." + mode.key());
         String activity = job(dog);
         var status = activity.equals("idle")
                 ? order
