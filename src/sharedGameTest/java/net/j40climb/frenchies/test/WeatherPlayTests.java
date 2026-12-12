@@ -5,6 +5,7 @@ import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
 //?} else {
@@ -20,9 +21,13 @@ final class WeatherPlayTests {
         FrenchieEntity dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 2, 1, 5);
         dog.tame(owner);
         dog.standUp();
+        // An active stroll can outlast the snowball's 30-tick invitation.
+        dog.goalSelector.removeAllGoals(goal -> goal instanceof RandomStrollGoal);
         var snow = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1);
-        for (int x = 3; x <= 5; ++x) for (int z = 4; z <= 6; ++z) h.setBlock(new BlockPos(x, 1, z), snow);
-        Vec3 landing = h.absoluteVec(new Vec3(4.5, 1.125, 5.5));
+        // Keep the patch outside the dog's two-block ambient scan so only the impact starts play.
+        var patch = BlockPos.betweenClosed(5, 1, 4, 7, 1, 6);
+        for (var pos : patch) h.setBlock(pos, snow);
+        Vec3 landing = h.absoluteVec(new Vec3(6.5, 1.125, 5.5));
         float health = dog.getHealth();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
                 .thenExecute(() -> {
@@ -40,8 +45,7 @@ final class WeatherPlayTests {
                 .thenExecute(() -> {
                     h.assertTrue(dog.getHealth() == health && !dog.isInWater(),
                             "Snow play harmed or immersed the dog");
-                    for (int x = 3; x <= 5; ++x) for (int z = 4; z <= 6; ++z)
-                        h.assertTrue(h.getBlockState(new BlockPos(x, 1, z)).equals(snow), "Snow was modified");
+                    for (var pos : patch) h.assertTrue(h.getBlockState(pos).equals(snow), "Snow was modified");
                     CompanionTravelTests.disconnect(owner);
                 }).thenSucceed();
     }
