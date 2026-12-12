@@ -19,7 +19,7 @@ public record DeliveryPopupPayload(UUID dog, List<Choice> choices, Optional<Prev
         implements CustomPacketPayload {
     public record Choice(String address, Component label) {
         private static final StreamCodec<RegistryFriendlyByteBuf, Choice> CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(36), Choice::address, ComponentSerialization.STREAM_CODEC, Choice::label, Choice::new);
+                ByteBufCodecs.stringUtf8(44), Choice::address, ComponentSerialization.STREAM_CODEC, Choice::label, Choice::new);
     }
 
     public record Preview(Choice destination, Identifier dimension, int seconds) {

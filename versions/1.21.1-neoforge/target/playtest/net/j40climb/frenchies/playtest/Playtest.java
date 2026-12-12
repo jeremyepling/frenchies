@@ -63,7 +63,9 @@ public final class Playtest {
             case "adventureend" -> AdventureOutfitPlaytest.end(this, phase);
             case "frontpack" -> FrontpackPlaytest.steps(this, phase);
             case "companions" -> CompanionIconsPlaytest.steps(this);
+            case "ownermenu" -> OwnerMenuPlaytest.steps(this);
             case "delivery" -> DeliveryPlaytest.steps(this, phase);
+            case "toycharge" -> ToyChargePlaytest.steps(this);
             case "rest" -> RestPosePlaytest.steps(this);
             case "weather" -> WeatherCoatPlaytest.steps(this);
             case "frenchie" -> FrenchiePlaytest.steps(this, phase);

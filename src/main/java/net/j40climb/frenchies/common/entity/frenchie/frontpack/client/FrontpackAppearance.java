@@ -23,12 +23,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /** Snapshot used by the pack layer, its model, and the carried dog's status label. */
 public record FrontpackAppearance(@Nullable FrenchieVariant coat, @Nullable Integer tint,
-                                 @Nullable Float alertYaw, @Nullable Component label, float doze, boolean aviator, boolean flying) {
+                                 @Nullable Float alertYaw, @Nullable Component label, float doze, boolean aviator,
+                                 boolean flying, boolean inNether) {
     private static final Map<LivingEntity, Flight> RECENT_FLIGHT = new WeakHashMap<>();
 
     public static void extract(LivingEntity avatar, AvatarRenderState state) {
@@ -46,7 +48,7 @@ public record FrontpackAppearance(@Nullable FrenchieVariant coat, @Nullable Inte
         FrontpackRenderData.set(state, new FrontpackAppearance(data == null ? null : data.carriedCoat(),
                 FrontpackTint.dyedFabric(worn), yaw, statusLabel(data, state, alert),
                 FrontpackDoze.amount(avatar, state.ageInTicks - avatar.tickCount), flight != null,
-                flight != null && flight.lastTick == avatar.tickCount));
+                flight != null && flight.lastTick == avatar.tickCount, avatar.level().dimension() == Level.NETHER));
     }
 
     private static @Nullable Flight flight(LivingEntity avatar, @Nullable FrontpackData data) {

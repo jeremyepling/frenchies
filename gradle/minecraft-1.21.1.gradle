@@ -1,9 +1,40 @@
+// Integrations using 26.x provider APIs and their dedicated test fixtures.
+tasks.withType(JavaCompile).configureEach {
+    exclude 'net/j40climb/frenchies/setup/WaystonesCompat.java',
+            'net/j40climb/frenchies/setup/CreateAdaptedClientCompat.java',
+            'net/j40climb/frenchies/compat/create/**',
+            'net/j40climb/frenchies/common/entity/frenchie/backpack/DogBackpackMenuContext.java',
+            'net/j40climb/frenchies/common/entity/frenchie/backpack/SophisticatedDogBackpack.java',
+            'net/j40climb/frenchies/common/entity/frenchie/client/DogBackpackLayer.java',
+            'net/j40climb/frenchies/common/entity/frenchie/logistics/LogisticsEvents.java',
+            'net/j40climb/frenchies/mixin/DogBackpackContextMixin.java',
+            'net/j40climb/frenchies/mixin/DogBackpackPayloadMixin.java',
+            'net/j40climb/frenchies/test/WaystonesGameTest.java',
+            'net/j40climb/frenchies/test/CreateDelightRecipeGameTests.java',
+            'net/j40climb/frenchies/test/CreateLogisticsGameTests.java',
+            'net/j40climb/frenchies/test/ExerciseWheelGameTests.java',
+            'net/j40climb/frenchies/test/SophisticatedBackpackGameTests.java',
+            'net/j40climb/frenchies/playtest/BackpackPlaytest.java',
+            'net/j40climb/frenchies/playtest/WorkshopPlaytest.java',
+            'net/j40climb/frenchies/playtest/DogTreatKitchenPlaytest.java'
+}
+
 // Mojang-mapped 1.21.1 names and call signatures for shared gameplay and its scenarios.
 // Version-specific behavior and implementations live alongside the corresponding Java or in versions/1.21.1.
 stonecutter {
     replacements {
         string {
             direction = true
+            replace('ServerLevel level = owner.level()', 'ServerLevel level = owner.serverLevel()')
+            replace('CREATIVE_MODE_TAB.getValue(CreativeModeTabs.', 'CREATIVE_MODE_TAB.get(CreativeModeTabs.')
+            replace('recipes.byKey(ResourceKey.create(Registries.RECIPE, id))', 'recipes.byKey(id)')
+            replace('getRecipeManager().byKey(key)', 'getRecipeManager().byKey(key.location())')
+            replace('crafting.assemble(input)', 'crafting.assemble(input, h.getLevel().registryAccess())')
+            replace('owner.interactOn(dog, MAIN, Vec3.ZERO)', 'owner.interactOn(dog, MAIN)')
+            replace('owner.interactOn(dog, hand, Vec3.ZERO)', 'owner.interactOn(dog, hand)')
+            replace('level.getServer().clockManager().setTotalTicks(level.dimensionType().defaultClock().orElseThrow(),', 'level.setDayTime(')
+            replace('Set.of(), 0, -8, true)', 'Set.of(), 0, -8)')
+            replace('scale = window.getGuiScale()', 'scale = (int) window.getGuiScale()')
             replace('setHomeTo(', 'restrictTo(')
             replace('clearHome()', 'clearRestriction()')
             replace('PathType.FIRE_IN_NEIGHBOR', 'PathType.DANGER_FIRE')

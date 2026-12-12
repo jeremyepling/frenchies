@@ -4,6 +4,7 @@ import net.j40climb.frenchies.setup.NeoForgeGameplayEvents;
 import com.mojang.logging.LogUtils;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages.BellyRub;
 import net.j40climb.frenchies.common.entity.frenchie.weather.WeatherPlayGoal;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.clock.ClockTimeMarkers;
 //?}
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
 //?} else {
@@ -51,7 +53,8 @@ public final class PlayfulInteractionServer {
     static final UUID DOG = UUID.fromString("4b71b711-69b1-489d-960c-b7a3044860be");
     static final String TRICK = "Playful fixture: trick";
     static final String BELLY = "Playful fixture: belly";
-    static final String RUB = "Playful fixture: rub";
+    static final String PET_LOOK = "Playful fixture: look for lean";
+    static final String PET = "Playful fixture: pet";
     static final String STICK = "Playful fixture: stick portrait";
     static final String REJOIN = "Playful fixture: rejoin";
     static final String DONE = "Playful fixture: done";
@@ -61,7 +64,10 @@ public final class PlayfulInteractionServer {
     private static final String[] BELLY_FRAMES = {"belly-up", "belly-kick-high", "belly-kick-low"};
     private static final String[] DRY_FRAMES = {"dry-shake", "dry-shoulder", "dry-roll", "dry-drag"};
     private static final String[] SNOW_FRAMES = {"snow-dive", "snow-plow", "snow-pop"};
-    private enum Step { JOIN, TRICK, BELLY, RUB, BELLY_EXIT, SWIM, DRY, SNOW_INVITE, SNOW, DIG, DIG_STICK, REJOIN, EXIT }
+    private enum Step {
+        JOIN, TRICK, BELLY, BELLY_EXIT, PET_LOOK, PET, PET_EXIT,
+        SWIM, DRY, SNOW_INVITE, SNOW, DIG, DIG_STICK, REJOIN, EXIT
+    }
     private static Step step = Step.JOIN;
     private static Path root;
     private static int phase;
@@ -123,13 +129,21 @@ public final class PlayfulInteractionServer {
                     dog.standUp();
                     dog.snapTo(Vec3.atBottomCenterOf(YARD), 0, 0);
                     require(level.addFreshEntity(dog), "Could not add Frenchie");
-                    owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE));
+                    owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
                     owner.teleportTo(level, 0.5, 200, 2.5, Set.of(), 180, 0, true);
+                    dog.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()));
                     cue(owner, TRICK);
                     advance(Step.TRICK, now);
                 }
                 case TRICK -> {
                     require(dog != null, "Trick dog disappeared");
+                    // Select the rare successful-fetch celebration while waiting for the real client handoff.
+                    if (dog.getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get())) dog.getRandom().setSeed(4096L);
+                    if (now % 100 == 0 && dog.trickStage() == 0 && !frame("trick-crouch")
+                            && owner.getMainHandItem().is(FrenchieRegistry.SQUEAKY_TOY.get()) && dog.getOffhandItem().isEmpty()) {
+                        dog.setItemSlot(EquipmentSlot.OFFHAND, owner.getMainHandItem().split(1));
+                        cue(owner, TRICK);
+                    }
                     if (dog.trickStage() != 0 || !frames(TRICK_FRAMES)) break;
                     require(dog.onGround() && !dog.isOrderedToSit(), "Trick left dog stranded or sitting");
                     dog.getNavigation().stop();
@@ -142,19 +156,43 @@ public final class PlayfulInteractionServer {
                     advance(Step.BELLY, now);
                 }
                 case BELLY -> {
-                    if (dog != null && dog.bellyStage() == 2 && frame("belly-up")) {
-                        cue(owner, RUB);
-                        advance(Step.RUB, now);
-                    }
-                }
-                case RUB -> {
-                    if (dog == null || dog.bellyStage() != 3 || !frames(BELLY_FRAMES)) break;
+                    if (dog == null || !frames(BELLY_FRAMES)) break;
                     require(!dog.isOrderedToSit(), "Belly rub toggled sit");
                     owner.teleportTo(level, 5.5, 200, 5.5, Set.of(), 180, 0, true);
                     advance(Step.BELLY_EXIT, now);
                 }
                 case BELLY_EXIT -> {
-                    if (dog == null || dog.bellyStage() != 0) break;
+                    if (dog == null || dog.bellyStage() != BellyRub.NONE) break;
+                    dog.getNavigation().stop();
+                    dog.setDeltaMovement(Vec3.ZERO);
+                    dog.snapTo(Vec3.atBottomCenterOf(YARD), -90, 0);
+                    dog.yBodyRot = -90;
+                    dog.setYHeadRot(-90);
+                    owner.teleportTo(level, 2.0, 200, 0.5, Set.of(), 90, 0, true);
+                    cue(owner, PET_LOOK);
+                    cue(visitor, PET_LOOK);
+                    advance(Step.PET_LOOK, now);
+                }
+                case PET_LOOK -> {
+                    if (dog == null) break;
+                    if (dog.bellyStage() == BellyRub.NONE) {
+                        // Keep the profile framing while the previous invitation cools down.
+                        dog.getNavigation().stop();
+                        dog.setDeltaMovement(0, dog.getDeltaMovement().y, 0);
+                    }
+                    if (dog.bellyStage() != BellyRub.LEAN_IN || !frame("pet-neutral") || !frame("pet-lean")) break;
+                    cue(owner, PET);
+                    advance(Step.PET, now);
+                }
+                case PET -> {
+                    if (dog == null || dog.bellyStage() != BellyRub.PETTING) break;
+                    require(dog.isOwnedBy(owner) && !dog.isOrderedToSit() && dog.onGround(),
+                            "Petting changed the dog's owner or follow order, or lifted it off the ground");
+                    advance(Step.PET_EXIT, now);
+                }
+                case PET_EXIT -> {
+                    if (dog == null || dog.bellyStage() != BellyRub.NONE || !frame("pet-nuzzle")) break;
+                    owner.teleportTo(level, 5.5, 200, 5.5, Set.of(), 180, 0, true);
                     startSwim(level, dog);
                     advance(Step.SWIM, now);
                 }

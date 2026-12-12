@@ -137,16 +137,22 @@ final class CompanionReactionTests {
         // The old preference ranked the open spot near the lit campfire ahead of shelter.
         h.setBlock(campfire, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
         var shelteredSpot = Vec3.atBottomCenterOf(h.absolutePos(sheltered));
-        dog.standUp();
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.AMBIENT_SIT
+        // Keep the dog beside a clear approach while its owner meets the idle requirement.
+        // A roaming dog can otherwise end up across the fire, where the safe fallback is an open spot.
+        h.startSequence().thenExecuteAfter(820, dog::standUp)
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.AMBIENT_SIT
                                 && dog.distanceToSqr(owner) <= 12 && !dog.isOrderedToSit(),
                         "Idle dog never sat beside its owner voluntarily"))
                 .thenExecute(() -> {
                     h.assertTrue(!h.getLevel().canSeeSky(h.absolutePos(sheltered))
-                                    && h.getLevel().canSeeSky(h.absolutePos(open)),
+                                    && h.getLevel().canSeeSky(h.absolutePos(open))
+                                    && h.getLevel().canSeeSky(h.absolutePos(sheltered.east(4))),
                             "Fixture needs a sheltered spot and an open spot beside the owner");
                     h.assertTrue(dog.distanceToSqr(shelteredSpot) < 0.8,
-                            "Lit campfire drew the Frenchie away from the sheltered resting spot");
+                            "Expected sheltered rest at " + sheltered + ", but the dog sat at " + h.relativePos(dog.blockPosition()));
+                    // Looking at the resting dog must not start an unsolicited pet invitation.
+                    owner.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,
+                            dog.getBoundingBox().getCenter());
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.AMBIENT_REST && !dog.isOrderedToSit(),
                         "Longer idle period did not lead to a resting pose"))

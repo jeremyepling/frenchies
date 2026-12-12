@@ -15,6 +15,8 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 //?}
 import net.minecraft.world.entity.AnimationState;
 
+import java.util.function.Predicate;
+
 //? if >=26.1 {
 public class FrenchieRenderState extends LivingEntityRenderState {
 //?} else {
@@ -23,7 +25,19 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public boolean isBaby, isInvisible;
     public float ageInTicks, xRot, yRot, bodyRot, walkAnimationSpeed, walkAnimationPos;
 *///?}
+    private static Predicate<FrenchieRenderState> conductorHatCheck = state -> false;
+
+    public static void setConductorHatCheck(Predicate<FrenchieRenderState> check) {
+        conductorHatCheck = check;
+    }
+
+    public boolean hasConductorHat() {
+        return conductorHatCheck.test(this);
+    }
+
+    public float extraRunPhase;
     public boolean captain;
+    public boolean logisticsAssigned;
     public int travelOwnerId;
     public boolean hasVest;
     public ExplorerOutfit explorerOutfit = ExplorerOutfit.NONE;
@@ -31,11 +45,13 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public float endermanLook;
     public AdventureOutfit outfit = AdventureOutfit.NONE;
     public boolean adventureFlying;
+    public boolean inNether;
     public float fanAngle;
     public float dragonDuckTime;
     public float turnLean;
     //? if >=26.1 {
     public final ItemStackRenderState mouthItem = new ItemStackRenderState();
+    public final ItemStackRenderState backpack = new ItemStackRenderState();
     //?} else {
     /*public net.minecraft.world.item.ItemStack mouthItem;
     *///?}

@@ -7,16 +7,26 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
-/** Additive head and ear movement for the bow seat and the front pack. */
+/** Shared head, ear, and mouth movement. */
 public final class FrenchieTravelGesture {
     private static final int INTERVAL = 360;
 
     private FrenchieTravelGesture() {}
 
-    public static void addTongue(PartDefinition head) {
+    public static void addMouthParts(PartDefinition head) {
         head.addOrReplaceChild("tongue", CubeListBuilder.create().texOffs(52, 55)
                         .addBox(-0.75F, -0.05F, -1.52F, 1.5F, 0.1F, 1.52F),
                 PartPose.offsetAndRotation(0.017F, 2.32F, -4.62F, 0.62F, 0F, 0F));
+    }
+
+    public static void applyPant(ModelPart head, float ageInTicks) {
+        float breath = 0.5F + 0.5F * Mth.sin(ageInTicks * 0.9F);
+        var tongue = head.getChild("tongue");
+        tongue.visible = true;
+        // Slide the tilted tongue back into the fixed muzzle between breaths.
+        float retract = 1F - breath;
+        tongue.z += 1.35F * retract;
+        tongue.y -= 0.85F * retract;
     }
 
     public static void applyInBoat(ModelPart head, float ageInTicks, int ownerId) {

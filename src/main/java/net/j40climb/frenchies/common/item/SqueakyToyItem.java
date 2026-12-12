@@ -2,21 +2,34 @@ package net.j40climb.frenchies.common.item;
 
 import java.util.Comparator;
 import java.util.List;
-import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.play.SqueakyToyProjectile;
+import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+//? if >=26.1 {
+import net.minecraft.world.item.ItemUseAnimation;
+//?} else {
+/*import net.minecraft.world.item.UseAnim;
+*///?}
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 public class SqueakyToyItem extends Item {
+    public static final int MIN_THROW_TICKS = 4;
+    public static final int MAX_CHARGE_TICKS = 20;
+
+    private static final int USE_DURATION = 72000;
+    private static final int COOLDOWN_TICKS = 16;
     private static final int HEARING_RANGE = 12;
     private static final int MAX_LISTENERS = 6;
     private static final int MAX_AUDIENCE = 3;
@@ -37,27 +50,77 @@ public class SqueakyToyItem extends Item {
     *///?}
         ItemStack held = player.getItemInHand(hand);
         if (player.getCooldowns().isOnCooldown(held)) return InteractionResult.CONSUME;
-        if (level instanceof ServerLevel server) {
-            player.getCooldowns().addCooldown(held, 16);
-            if (player.isShiftKeyDown()) {
-                Vec3 aim = player.getLookAngle();
-                ItemEntity toy = new ItemEntity(server, player.getX(), player.getEyeY() - 0.22, player.getZ(), held.copyWithCount(1));
-                toy.setDeltaMovement(aim.scale(0.67).add(0, 0.12, 0));
-                toy.setPickUpDelay(20);
-                toy.setTarget(player.getUUID());
-                toy.setUnlimitedLifetime();
-                if (server.addFreshEntity(toy)) {
-                    // A throw moves the actual toy, including in Creative.
-                    held.shrink(1);
-                    for (FrenchieEntity dog : listeners(server, player)) {
-                        if (dog.isOwnedBy(player) && dog.toyPlay().fetch(toy)) break;
-                    }
-                }
-            } else {
-                squeak(server, player);
-            }
+        player.startUsingItem(hand);
+        return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity user) {
+        return USE_DURATION;
+    }
+
+    @Override
+    //? if >=26.1 {
+    public ItemUseAnimation getUseAnimation(ItemStack stack) {
+        return ItemUseAnimation.TRIDENT;
+    }
+    //?} else {
+    /*public UseAnim getUseAnimation(ItemStack stack) {
+        return UseAnim.SPEAR;
+    }
+    *///?}
+
+    @Override
+    public boolean useOnRelease(ItemStack stack) {
+        return true;
+    }
+
+    @Override
+    //? if >=26.1 {
+    public boolean releaseUsing(ItemStack held, Level level, LivingEntity user, int remainingTicks) {
+        return releaseToy(held, level, user, remainingTicks);
+    }
+    //?} else {
+    /*public void releaseUsing(ItemStack held, Level level, LivingEntity user, int remainingTicks) {
+        releaseToy(held, level, user, remainingTicks);
+    }
+    *///?}
+
+    private boolean releaseToy(ItemStack held, Level level, LivingEntity user, int remainingTicks) {
+        if (!(user instanceof Player player) || held.isEmpty()) return false;
+        if (!(level instanceof ServerLevel server)) return true;
+
+        int ticks = USE_DURATION - remainingTicks;
+        if (ticks < MIN_THROW_TICKS) {
+            player.getCooldowns().addCooldown(held, COOLDOWN_TICKS);
+            squeak(server, player);
+            return true;
         }
-        return InteractionResult.SUCCESS;
+
+        float charge = throwCharge(ticks);
+        double speed = Mth.lerp(charge, 0.32, 1.0);
+        double lift = Mth.lerp(charge, 0.17, 0.32);
+        Vec3 velocity = player.getLookAngle().scale(speed).add(0, lift, 0);
+        var thrown = new SqueakyToyProjectile(server, player, held, velocity);
+        if (!server.addFreshEntity(thrown)) return false;
+
+        player.getCooldowns().addCooldown(held, COOLDOWN_TICKS);
+        // A throw transfers the held toy to the projectile, even in Creative.
+        held.shrink(1);
+        for (FrenchieEntity dog : listeners(server, player)) {
+            if (dog.isOwnedBy(player) && dog.toyPlay().noticeThrow(thrown)) break;
+        }
+        return true;
+    }
+
+    public static float throwCharge(int ticks) {
+        return Math.clamp((ticks - MIN_THROW_TICKS) / (float) (MAX_CHARGE_TICKS - MIN_THROW_TICKS), 0, 1);
+    }
+
+    public static void offerFetch(ServerLevel level, Player player, ItemEntity toy) {
+        for (FrenchieEntity dog : listeners(level, player)) {
+            if (dog.isOwnedBy(player) && dog.toyPlay().fetch(toy)) break;
+        }
     }
 
     public static void squeak(ServerLevel level, Entity source) {

@@ -35,7 +35,7 @@ final class EscapeDangerGoal extends Goal {
             return;
         }
         if (++hazardTicks == 1) {
-            dog.standUp();
+            if (!dog.isStayingAtPetBed()) dog.standUp();
             dog.reactToDanger(DangerReaction.STARTLE);
         }
         if (hazardTicks >= 40) CompanionRoster.emergency(dog);

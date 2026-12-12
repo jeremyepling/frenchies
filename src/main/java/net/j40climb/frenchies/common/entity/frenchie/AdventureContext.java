@@ -33,7 +33,7 @@ final class AdventureContext {
     void tick(ServerLevel level) {
         long now = level.getGameTime();
         LivingEntity owner = dog.getOwner();
-        boolean together = owner != null && owner.isAlive() && !owner.isSpectator() && owner.level() == level;
+        boolean together = !dog.isStayingAtPetBed() && owner != null && owner.isAlive() && !owner.isSpectator() && owner.level() == level;
         if ((dog.tickCount + dog.getId()) % SAMPLE == 0) {
             sampleEnvironment(level, together ? owner : null, now);
         }

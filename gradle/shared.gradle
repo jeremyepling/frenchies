@@ -17,6 +17,14 @@ repositories {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
+    exclusiveContent {
+        forRepository { maven { url = 'https://maven.twelveiterations.com/repository/maven-public' } }
+        filter {
+            includeModule 'net.blay09.mods', 'waystones-common'
+            includeModule 'net.blay09.mods', 'balm-common'
+            includeModule 'net.blay09.mods', 'shogi-api'
+        }
+    }
 }
 
 ext.sharedVersion = findProperty('shared_target_version') ?: minecraft_version
@@ -41,6 +49,9 @@ dependencies {
     if (minecraft_version == '1.21.1') {
         compileOnly 'dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:4.8.11+1.21.1:mojmap'
     } else {
+        compileOnly("net.blay09.mods:waystones-common:${sharedVersion == '26.1' ? '26.1.2.18' : '26.3.0.3'}") { transitive = false }
+        compileOnly("net.blay09.mods:balm-common:${sharedVersion == '26.1' ? '26.1.2.15' : '26.3.0.3'}") { transitive = false }
+        compileOnly("net.blay09.mods:shogi-api:${sharedVersion == '26.1' ? '26.1.2.12' : '26.3.0.3'}") { transitive = false }
         // Trinkets Updated ships a universal Fabric and NeoForge jar.
         compileOnly "maven.modrinth:XaT8sLP6:${['26.1': 'CFk62USu', '26.3': 'lVR1OKgV', '26.4': 'vL6jFN3i'][sharedVersion]}"
         def dynamicLightsVersion = ['26.1': '4.10.0+26.1', '26.3': '4.13.0+26.3', '26.4': '4.14.0+26.4'][sharedVersion]
@@ -51,6 +62,8 @@ dependencies {
 }
 tasks.named('processResources') {
     if (minecraft_version == '1.21.1') {
+        exclude 'datapacks/create_farmers_delight/**', 'assets/frenchies/train_hat_info/**',
+                'assets/frenchies/**/exercise_wheel*', 'data/frenchies/**/exercise_wheel.json'
         def overlayRoot = rootProject.file('versions/1.21.1/resources').toPath()
         def loaderOverlay = file('target/resources').toPath()
         eachFile { entry ->
@@ -95,9 +108,11 @@ stonecutter {
                 replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
                 replace('extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float a)', 'extractContents(GuiGraphicsExtractor g)')
                 replace('extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a)', 'extractBackground(GuiGraphicsExtractor g)')
+                replace('draw(GuiGraphicsExtractor gui, DeltaTracker delta)', 'draw(GuiGraphicsExtractor gui)')
                 replace('drawWarning(GuiGraphicsExtractor gui, DeltaTracker delta)', 'drawWarning(GuiGraphicsExtractor gui)')
                 replace('net.minecraft.world.level.block.SoundType;', 'net.minecraft.world.level.block.sounds.BlockSoundSets;\nimport net.minecraft.world.level.block.sounds.BlockSoundSet;')
                 replace('SoundType.WOOD', 'BlockSoundSets.WOOD')
+                replace('SoundEvents.WOOL_HIT', 'SoundEvents.WOOL.hitSound().orElseThrow().value()')
                 replace('SoundType.WOOL', 'BlockSoundSets.WOOL')
                 replace('String name, SoundType sound', 'String name, ResourceKey<BlockSoundSet> sound')
                 replace('RegisterGuiLayersEvent', 'RegisterHudLayersEvent')

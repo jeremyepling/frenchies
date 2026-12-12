@@ -40,7 +40,7 @@ public final class BedtimeBuddyGoal extends Goal {
     }
 
     public static @Nullable BlockPos ownerBed(FrenchieEntity dog) {
-        if (dog.hasCompanionJob() || dog.isInWater() || dog.isTetheredToPost()
+        if (dog.hasCompanionJob() || dog.isInWater() || dog.mayBeLeashed() || dog.isStayingAtPetBed()
                 || !(dog.getOwner() instanceof Player owner)) return null;
         var bed = owner.getSleepingPos().orElse(null);
         if (bed == null || dog.distanceToSqr(owner) > 100) return null;

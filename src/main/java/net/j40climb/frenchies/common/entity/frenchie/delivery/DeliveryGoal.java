@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.delivery;
 
+import net.j40climb.frenchies.common.block.MailboxDirectory;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
@@ -15,6 +16,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.dimension.DimensionType;
@@ -33,7 +35,8 @@ public final class DeliveryGoal extends Goal {
     private static final int REMINDER_TICKS = 20 * 30;
     private final FrenchieEntity dog;
     private @Nullable DeliveryDialog dialog;
-    private @Nullable GlobalPos home;
+    private @Nullable GlobalPos fixedDestination;
+    private @Nullable MailboxDirectory.Address mailbox;
     private @Nullable UUID recipient;
     private ItemStack parcel = ItemStack.EMPTY;
     private boolean retained;
@@ -63,9 +66,13 @@ public final class DeliveryGoal extends Goal {
         dog.syncCompanionJob();
     }
 
+    public static boolean isTip(ItemStack stack) {
+        return stack.is(Items.GLOW_BERRIES);
+    }
+
     public boolean tip(ServerPlayer player, InteractionHand hand) {
         var treat = player.getItemInHand(hand);
-        if (reaction != EXPECTING || !player.getUUID().equals(recipient) || !dog.isFood(treat)) return false;
+        if (reaction != EXPECTING || !player.getUUID().equals(recipient) || !isTip(treat)) return false;
         treat.consume(1, player);
         reaction(TIPPED, 10);
         if (dog.onGround()) dog.getJumpControl().jump();
@@ -123,7 +130,11 @@ public final class DeliveryGoal extends Goal {
     }
 
     void start(ServerPlayer owner, InteractionHand hand, @Nullable ServerPlayer target, @Nullable GlobalPos bed) {
-        beginOrder(owner, owner.getItemInHand(hand).split(1), target, bed);
+        beginOrder(owner, owner.getItemInHand(hand).split(1), target, bed, null);
+    }
+
+    void startMailbox(ServerPlayer owner, InteractionHand hand, MailboxDirectory.Address address) {
+        beginOrder(owner, owner.getItemInHand(hand).split(1), null, address.location(), address);
     }
 
     public boolean startHome(ServerPlayer owner, GlobalPos bed) {
@@ -131,28 +142,30 @@ public final class DeliveryGoal extends Goal {
         if (!dog.isAlive() || !dog.isOwnedBy(owner) || dog.hasCompanionJob()) return false;
         var level = owner.level().getServer().getLevel(bed.dimension());
         if (level == null || (level.hasChunkAt(bed.pos()) && !isBedHead(level, bed.pos()))) return false;
-        beginOrder(owner, ItemStack.EMPTY, null, bed);
+        beginOrder(owner, ItemStack.EMPTY, null, bed, null);
         return true;
     }
 
-    private void beginOrder(ServerPlayer owner, ItemStack bundle, @Nullable ServerPlayer target, @Nullable GlobalPos bed) {
+    private void beginOrder(ServerPlayer owner, ItemStack bundle, @Nullable ServerPlayer target,
+                            @Nullable GlobalPos endpoint, @Nullable MailboxDirectory.Address address) {
         reaction = 0;
         completedDelivery = false;
         parcel = bundle;
         dog.syncParcel(parcel);
         goingHome = bundle.isEmpty();
-        home = bed;
+        fixedDestination = endpoint;
+        mailbox = address;
         recipient = target == null ? null : target.getUUID();
         returning = false;
         atDestination = false;
         announced = false;
         nextReminder = 0;
         var level = (ServerLevel) dog.level();
-        var destination = target != null ? target.level() : level.getServer().getLevel(bed.dimension());
+        var destination = target != null ? target.level() : level.getServer().getLevel(endpoint.dimension());
         //? if <26.3 {
-        var end = target != null ? target.position() : bed.pos().getBottomCenter();
+        var end = target != null ? target.position() : endpoint.pos().getBottomCenter();
         //?} else {
-        /*var end = target != null ? target.position() : Vec3.atBottomCenterOf(bed.pos());
+        /*var end = target != null ? target.position() : Vec3.atBottomCenterOf(endpoint.pos());
         *///?}
         plannedSeconds = CourierTrips.plannedSeconds(level, dog.position(), destination, end);
         beginDeparture(level);
@@ -162,6 +175,7 @@ public final class DeliveryGoal extends Goal {
         dog.syncCompanionJob();
         CourierTrips.track(dog);
         if (goingHome) tell(owner, "home_started", dog.getName());
+        else if (mailbox != null) tell(owner, "started", label("mailbox", mailbox.name()));
         else tell(owner, "started", target == null ? label("home") : target.getName());
     }
 
@@ -197,7 +211,8 @@ public final class DeliveryGoal extends Goal {
     public void cancelForCompanion() {
         retained = hasParcel();
         goingHome = false;
-        home = null;
+        fixedDestination = null;
+        mailbox = null;
         recipient = null;
         departure = null;
         reaction = 0;
@@ -272,9 +287,9 @@ public final class DeliveryGoal extends Goal {
             if (!announced || dog.tickCount % 10 == 0) handOff(level, owner, player);
             return;
         }
-        ServerLevel destinationLevel = player != null ? player.level() : home == null ? null : server.getLevel(home.dimension());
+        ServerLevel destinationLevel = player != null ? (ServerLevel) player.level() : fixedDestination == null ? null : server.getLevel(fixedDestination.dimension());
         if (destinationLevel == null) {
-            sendBack(owner, goingHome ? "home_missing" : "bed_missing");
+            sendBack(owner, missingDestinationMessage());
             return;
         }
         //? if <26.3 {
@@ -285,10 +300,10 @@ public final class DeliveryGoal extends Goal {
             beginDeparture(level); // Legacy order or the courier was carried elsewhere.
         }
         //? if <26.3 {
-        Vec3 end = player != null ? player.position() : home.pos().getBottomCenter();
+        Vec3 end = player != null ? player.position() : fixedDestination.pos().getBottomCenter();
         Vec3 start = departure.getBottomCenter();
         //?} else {
-        /*Vec3 end = player != null ? player.position() : Vec3.atBottomCenterOf(home.pos());
+        /*Vec3 end = player != null ? player.position() : Vec3.atBottomCenterOf(fixedDestination.pos());
         Vec3 start = Vec3.atBottomCenterOf(departure);
         *///?}
         double scale = DimensionType.getTeleportationScale(destinationLevel.dimensionType(), level.dimensionType());
@@ -298,7 +313,7 @@ public final class DeliveryGoal extends Goal {
         if (++departureTicks >= MAX_DEPARTURE_TICKS || (departureTicks >= 10 && dog.position().distanceTo(start) >= walk - 0.5)) {
             long remainingTicks = plannedSeconds > 0 ? Math.max(0, 20L * plannedSeconds - departureTicks)
                     : 20L * travelSeconds(level, start, destinationLevel, end);
-            CourierTrips.departAfterTicks(dog, recipient, home, false, remainingTicks);
+            CourierTrips.departAfterTicks(dog, recipient, fixedDestination, false, remainingTicks);
             return;
         }
         if (departureTicks == 1 || departureTicks % 20 == 0) {
@@ -336,37 +351,54 @@ public final class DeliveryGoal extends Goal {
         dog.syncCompanionJob();
     }
 
+    private String missingDestinationMessage() {
+        if (mailbox != null) return "mailbox_unavailable";
+        return goingHome ? "home_missing" : "bed_missing";
+    }
+
     private void handOff(ServerLevel level, @Nullable ServerPlayer owner, @Nullable ServerPlayer player) {
         if (returning) {
             if (!announced) tell(owner, "recover");
         } else if (recipient == null) {
-            var bedLevel = home == null ? null : level.getServer().getLevel(home.dimension());
-            if (bedLevel == null) {
-                sendBack(owner, goingHome ? "home_missing" : "bed_missing");
+            var endpointLevel = fixedDestination == null ? null : level.getServer().getLevel(fixedDestination.dimension());
+            if (endpointLevel == null) {
+                sendBack(owner, missingDestinationMessage());
                 return;
             }
             //? if <26.3 {
-            if (bedLevel != level || dog.position().distanceToSqr(home.pos().getBottomCenter()) > 16) {
+            if (endpointLevel != level || dog.position().distanceToSqr(fixedDestination.pos().getBottomCenter()) > 16) {
             //?} else {
-            /*if (bedLevel != level || dog.position().distanceToSqr(Vec3.atBottomCenterOf(home.pos())) > 16) {
+            /*if (endpointLevel != level || dog.position().distanceToSqr(Vec3.atBottomCenterOf(fixedDestination.pos())) > 16) {
             *///?}
                 // A waiting courier can be picked up and released somewhere else.
                 //? if <26.3 {
-                CourierTrips.depart(dog, null, home, false, travelSeconds(level, dog.position(), bedLevel, home.pos().getBottomCenter()));
+                CourierTrips.depart(dog, null, fixedDestination, false, travelSeconds(level, dog.position(), endpointLevel, fixedDestination.pos().getBottomCenter()));
                 //?} else {
-                /*CourierTrips.depart(dog, null, home, false, travelSeconds(level, dog.position(), bedLevel, Vec3.atBottomCenterOf(home.pos())));
+                /*CourierTrips.depart(dog, null, fixedDestination, false, travelSeconds(level, dog.position(), endpointLevel, Vec3.atBottomCenterOf(fixedDestination.pos())));
                 *///?}
                 return;
             }
-            if (!isBedHead(level, home.pos())) {
-                sendBack(owner, goingHome ? "home_missing" : "bed_missing");
+            if (mailbox != null) {
+                var box = MailboxDirectory.get(level.getServer()).resolve(level.getServer(), mailbox);
+                if (box.isPresent() && hasParcel() && box.get().deposit(parcel)) {
+                    parcel = ItemStack.EMPTY;
+                    dog.syncParcel(parcel);
+                    completedDelivery = true;
+                    sendBack(owner, "mailbox_delivered");
+                } else {
+                    sendBack(owner, "mailbox_unavailable");
+                }
+                return;
+            }
+            if (!isBedHead(level, fixedDestination.pos())) {
+                sendBack(owner, missingDestinationMessage());
                 return;
             }
             if (!announced) tell(owner, goingHome ? "home_waiting" : "at_bed");
         } else if (player != null) {
             if (player.level() != level || dog.distanceToSqr(player) > 36 || !dog.hasLineOfSight(player)) {
                 // They moved while making room. Use another timed hop to their current location.
-                CourierTrips.depart(dog, recipient, home, false,
+                CourierTrips.depart(dog, recipient, fixedDestination, false,
                         travelSeconds(level, dog.position(), player.level(), player.position()));
                 return;
             }
@@ -423,7 +455,8 @@ public final class DeliveryGoal extends Goal {
             output.putInt("FrenchieHandoffReaction", reaction);
             output.putInt("FrenchieHandoffTicks", reactionTicks);
         }
-        if (home != null) output.store("FrenchieHomeBed", GlobalPos.CODEC, home);
+        if (mailbox != null) output.store("FrenchieMailbox", MailboxDirectory.Address.CODEC, mailbox);
+        else if (fixedDestination != null) output.store("FrenchieHomeBed", GlobalPos.CODEC, fixedDestination);
         if (hasParcel()) output.store("FrenchieParcel", ItemStack.CODEC, parcel);
         if (goingHome) output.putBoolean("FrenchieGoingHome", true);
         if (recipient != null) output.store("FrenchieRecipient", UUIDUtil.CODEC, recipient);
@@ -436,7 +469,8 @@ public final class DeliveryGoal extends Goal {
     }
 
     public void load(ValueInput input) {
-        home = input.read("FrenchieHomeBed", GlobalPos.CODEC).orElse(null);
+        mailbox = input.read("FrenchieMailbox", MailboxDirectory.Address.CODEC).orElse(null);
+        fixedDestination = mailbox != null ? mailbox.location() : input.read("FrenchieHomeBed", GlobalPos.CODEC).orElse(null);
         parcel = input.read("FrenchieParcel", ItemStack.CODEC).orElse(ItemStack.EMPTY);
         dog.syncParcel(parcel);
         retained = hasParcel() && input.getBooleanOr("FrenchieParcelRetained", false);

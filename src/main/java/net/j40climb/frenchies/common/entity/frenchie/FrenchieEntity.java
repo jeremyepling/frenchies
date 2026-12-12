@@ -1,8 +1,13 @@
 package net.j40climb.frenchies.common.entity.frenchie;
 
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityGoal;
+import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpack;
+import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryGoal;
+import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsGoal;
+import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction;
 import net.j40climb.frenchies.common.entity.frenchie.play.BubblePlayGoal;
 import net.j40climb.frenchies.common.entity.frenchie.play.FrenchiePlay;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
@@ -21,6 +26,7 @@ import net.j40climb.frenchies.common.entity.frenchie.travel.DeathTrackingGoal;
 import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -44,7 +50,7 @@ import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
+import net.j40climb.frenchies.common.entity.frenchie.rest.PetBedStayGoal;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -55,7 +61,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.BundleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -70,10 +76,12 @@ import net.neoforged.neoforge.event.EventHooks;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 
 public class FrenchieEntity extends TamableAnimal {
 
+    public final WalkAnimationState extraRunStride = new WalkAnimationState();
     public final AnimationState idleAnimationState = new AnimationState();
     public final AnimationState swimAnimationState = new AnimationState();
     public final AnimationState sleepAnimationState = new AnimationState();
@@ -132,7 +140,44 @@ public class FrenchieEntity extends TamableAnimal {
         entityData.set(BELLY_STAGE, stage);
         entityData.set(BELLY_STAGE_START, level().getGameTime());
     }
-    public boolean isBellyRubPose() { return bellyStage() != PlayStages.BellyRub.NONE; }
+    public boolean isBellyRubPose() {
+        int stage = bellyStage();
+        return stage >= PlayStages.BellyRub.ROLL_OVER && stage <= PlayStages.BellyRub.ROLL_UP;
+    }
+
+    private static final EntityDataAccessor<Byte> EXERCISE =
+            SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Float> EXERCISE_RPM =
+            SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.FLOAT);
+    private GlobalPos exerciseWheel;
+
+    public GlobalPos exerciseWheel() { return exerciseWheel; }
+    public boolean runningOnWheel() { return entityData.get(EXERCISE) == 2; }
+    public float exerciseRpm() { return entityData.get(EXERCISE_RPM); }
+
+    public void assignExerciseWheel(GlobalPos wheel) {
+        exerciseWheel = wheel;
+        entityData.set(EXERCISE, (byte) 1);
+        getNavigation().stop();
+        standUp();
+        setFrenchieSleeping(false);
+    }
+
+    public void exerciseOnWheel(float rpm) {
+        entityData.set(EXERCISE, rpm != 0 ? (byte) 2 : (byte) 1);
+        entityData.set(EXERCISE_RPM, Math.abs(rpm));
+    }
+
+    public void leaveExerciseWheel() {
+        var previous = exerciseWheel;
+        exerciseWheel = null;
+        entityData.set(EXERCISE, (byte) 0);
+        entityData.set(EXERCISE_RPM, 0F);
+        if (previous != null && level() instanceof ServerLevel server && previous.dimension().equals(server.dimension())
+                && server.hasChunkAt(previous.pos()) && server.getBlockEntity(previous.pos()) instanceof ExerciseStation station) {
+            station.runnerLeft(getUUID());
+        }
+    }
 
     private float previousSideSleepAmount;
     private float sideSleepAmount;
@@ -161,6 +206,8 @@ public class FrenchieEntity extends TamableAnimal {
     private static final EntityDataAccessor<Optional<EntityReference<LivingEntity>>> WAITING_RECIPIENT =
             SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.OPTIONAL_LIVING_ENTITY_REFERENCE);
     private static final EntityDataAccessor<ItemStack> PARCEL = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> BACKPACK = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.ITEM_STACK);
+    private final DogBackpack backpack = new DogBackpack(this);
     private static final EntityDataAccessor<Integer> HANDOFF = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Long> TOY_EARS_UNTIL = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> CELEBRATION_UNTIL = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.LONG);
@@ -221,7 +268,19 @@ public class FrenchieEntity extends TamableAnimal {
     public int handoffPhase() { return entityData.get(HANDOFF); }
     public ItemStack getParcel() { return entityData.get(PARCEL); }
     public void syncParcel(ItemStack parcel) { entityData.set(PARCEL, parcel.copy()); }
+    public DogBackpack backpack() { return backpack; }
+    public ItemStack backpackAppearance() { return entityData.get(BACKPACK); }
+
+    public void syncBackpack(ItemStack stack) {
+        if (!ItemStack.matches(backpackAppearance(), stack)) entityData.set(BACKPACK, stack.copy());
+    }
+
+    public void sendBackpackTo(ServerPlayer player) {
+        player.connection.send(new ClientboundSetEntityDataPacket(getId(),
+                List.of(SynchedEntityData.DataValue.create(BACKPACK, backpackAppearance().copy()))));
+    }
     public ItemStack getMouthItem() {
+        if (!entityData.get(LOGISTICS_CARGO).isEmpty()) return entityData.get(LOGISTICS_CARGO);
         if (!getParcel().isEmpty()) return getParcel();
         if (!getOffhandItem().isEmpty()) return getOffhandItem();
         if (playPose() == PlayPose.BASKET_CARRY) return new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
@@ -278,8 +337,21 @@ public class FrenchieEntity extends TamableAnimal {
     private static final EntityDataAccessor<Boolean> AVOIDING_ENDERMAN =
             SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BOOLEAN);
     private final DeliveryGoal delivery = new DeliveryGoal(this);
+    private final LogisticsGoal logistics = new LogisticsGoal(this);
+    private static final EntityDataAccessor<Boolean> LOGISTICS_ASSIGNED = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> LOGISTICS_ACTIVE = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<ItemStack> LOGISTICS_CARGO = SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.ITEM_STACK);
+    public LogisticsGoal logistics() { return logistics; }
+    public boolean hasLogisticsAssignment() { return entityData.get(LOGISTICS_ASSIGNED); }
+    public boolean isLogisticsWorking() { return entityData.get(LOGISTICS_ACTIVE); }
+    public void syncLogistics(boolean assigned, boolean active, ItemStack cargo) {
+        entityData.set(LOGISTICS_ASSIGNED, assigned);
+        entityData.set(LOGISTICS_ACTIVE, active);
+        entityData.set(LOGISTICS_CARGO, cargo.copy());
+    }
     private final AgilityGoal agility = new AgilityGoal(this);
     private final PetBedGoal petBedRest = new PetBedGoal(this);
+    private final PetBedStayGoal petBedStay = new PetBedStayGoal(this);
     private final FurnitureVisitGoal furnitureVisit = new FurnitureVisitGoal(this);
     private @Nullable GlobalPos petBed;
 
@@ -291,6 +363,8 @@ public class FrenchieEntity extends TamableAnimal {
             setPathfindingMalus(PathType.FIRE, -1);
         }
         if (level instanceof ServerLevel) {
+            goalSelector.addGoal(1, petBedStay);
+            goalSelector.addGoal(2, logistics);
             goalSelector.addGoal(1, trail);
             goalSelector.addGoal(1, delivery);
             goalSelector.addGoal(3, agility);
@@ -309,23 +383,72 @@ public class FrenchieEntity extends TamableAnimal {
         setHomeTo(bed.immutable(), 7);
     }
 
+    public static final int PET_BED_ROAM_RADIUS = 8;
+    private boolean stayingAtPetBed;
+
+    public boolean isStayingAtPetBed() { return stayingAtPetBed; }
+
+    private boolean canAssignPetBed(ServerPlayer owner, BlockPos bed) {
+        return isTame() && isOwnedBy(owner) && owner.level() == level()
+                && bed.closerToCenterThan(position(), PetBedGoal.LOCAL_RANGE)
+                && level().hasChunkAt(bed) && level().getBlockState(bed).is(FrenchieRegistry.DOG_BED.get());
+    }
+
     public boolean assignPetBed(ServerPlayer owner, BlockPos bed) {
-        if (!isTame() || !isOwnedBy(owner) || owner.level() != level()
-                || !bed.closerToCenterThan(position(), PetBedGoal.LOCAL_RANGE)
-                || !level().hasChunkAt(bed) || !level().getBlockState(bed).is(FrenchieRegistry.DOG_BED.get())) return false;
+        if (!canAssignPetBed(owner, bed)) return false;
+        leavePetBedStay();
         var selected = GlobalPos.of(level().dimension(), bed.immutable());
         petBed = selected.equals(petBed) ? null : selected;
         return true;
     }
 
-    public boolean isTetheredToPost() {
-        return getLeashHolder() instanceof LeashFenceKnotEntity knot
-                && level().getBlockState(knot.blockPosition()).is(FrenchieRegistry.TETHER_POST.get());
+    public boolean canStayAtPetBed(ServerPlayer owner, BlockPos bed) {
+        return canAssignPetBed(owner, bed) && !mayBeLeashed() && !isPassenger() && !hasCompanionJob()
+                && !hasToyJob() && !delivery.hasParcel() && !agility.isActive();
     }
 
-    @Override
-    protected boolean shouldStayCloseToLeashHolder() {
-        return !isTetheredToPost() && super.shouldStayCloseToLeashHolder();
+    public boolean canDismissToBed(ServerPlayer owner) {
+        return isOwnedBy(owner) && owner.level() == level() && petBed != null
+                && petBed.dimension().equals(level().dimension()) && !mayBeLeashed() && !isPassenger()
+                && !hasCompanionJob() && !hasToyJob() && !delivery.hasParcel() && !agility.isActive()
+                && (!level().hasChunkAt(petBed.pos()) || level().getBlockState(petBed.pos()).is(FrenchieRegistry.DOG_BED.get()));
+    }
+
+    public boolean dismissToBed(ServerPlayer owner) {
+        if (!canDismissToBed(owner)) return false;
+        BlockPos bed = petBed.pos();
+        ServerLevel level = owner.level();
+        // Resolve the assigned chunk only when the owner commits the order.
+        if (!level.getBlockState(bed).is(FrenchieRegistry.DOG_BED.get())) return false;
+        if (!bed.closerToCenterThan(position(), PET_BED_ROAM_RADIUS)) {
+            Vec3 landing = CourierTrips.findLanding(level, bed, null);
+            if (landing == null || !level.getWorldBorder().isWithinBounds(BlockPos.containing(landing))) return false;
+            this.snapTo(landing, getYRot(), 0);
+            setDeltaMovement(Vec3.ZERO);
+            resetFallDistance();
+        }
+        return stayAtPetBed(owner, bed);
+    }
+
+    public boolean stayAtPetBed(ServerPlayer owner, BlockPos bed) {
+        if (!canStayAtPetBed(owner, bed)) return false;
+        interruptPlay();
+        standUp();
+        setFrenchieSleeping(false);
+        respondingUntil = 0;
+        getNavigation().stop();
+        petBed = GlobalPos.of(level().dimension(), bed.immutable());
+        stayingAtPetBed = true;
+        setHomeTo(bed, PET_BED_ROAM_RADIUS);
+        CompanionRoster.track(this);
+        return true;
+    }
+
+    private void leavePetBedStay() {
+        if (!stayingAtPetBed) return;
+        stayingAtPetBed = false;
+        if (!mayBeLeashed()) clearHome();
+        getNavigation().stop();
     }
 
     @Override
@@ -339,24 +462,32 @@ public class FrenchieEntity extends TamableAnimal {
             }
         });
         this.goalSelector.addGoal(0, reactions.lavaAvoidance());
+        this.goalSelector.addGoal(1, new Goal() {
+            { setFlags(java.util.EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP)); }
+            @Override public boolean canUse() { return exerciseWheel != null; }
+        });
         this.goalSelector.addGoal(1, new WhistleApproachGoal(this));
         this.goalSelector.addGoal(1, new BedtimeBuddyGoal(this));
         this.goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         this.goalSelector.addGoal(2, new BreedGoal(this, 1.0D));
         this.goalSelector.addGoal(2, reactions.ownerConcern());
         this.goalSelector.addGoal(3, new DiveWithOwnerGoal(this));
-        this.goalSelector.addGoal(3, new TemptGoal(this, 1.25, Ingredient.of(Items.GLOW_BERRIES), false) {
+        this.goalSelector.addGoal(3, new TemptGoal(this, 1.25, this::isFood, false) {
             @Override
             public boolean canUse() {
                 // The owner can show or throw the toy while holding a treat in the other hand.
-                return !hasToyJob() && !play.toy().canAnticipate() && super.canUse();
+                return bellyStage() == PlayStages.BellyRub.NONE && !hasCompanionJob() && !play.respondingToPlayerToy()
+                        && !play.toy().canAnticipate() && super.canUse();
+            }
+            @Override public boolean canContinueToUse() {
+                return !play.respondingToPlayerToy() && super.canContinueToUse();
             }
         });
         this.goalSelector.addGoal(4, new AdventureFollowGoal(this));
         this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.25d, 18f, 7f) {
-            @Override public boolean canUse() { return !waitingAtLava() && !isDivingWithOwner() && !play.toy().pursuingNearbyOwner() && super.canUse(); }
+            @Override public boolean canUse() { return !isStayingAtPetBed() && !waitingAtLava() && !isDivingWithOwner() && !play.toy().pursuingNearbyOwner() && super.canUse(); }
             @Override public boolean canContinueToUse() {
-                return !waitingAtLava() && !isDivingWithOwner() && !play.toy().pursuingNearbyOwner() && super.canContinueToUse();
+                return !isStayingAtPetBed() && !waitingAtLava() && !isDivingWithOwner() && !play.toy().pursuingNearbyOwner() && super.canContinueToUse();
             }
         });
         this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.25));
@@ -405,7 +536,7 @@ public class FrenchieEntity extends TamableAnimal {
 
     @Override
     public boolean isFood(ItemStack stack) {
-        return stack.is(Items.GLOW_BERRIES.asItem());
+        return stack.is(ItemTags.WOLF_FOOD);
     }
 
     @Nullable
@@ -434,6 +565,11 @@ public class FrenchieEntity extends TamableAnimal {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
+        builder.define(LOGISTICS_ASSIGNED, false);
+        builder.define(LOGISTICS_ACTIVE, false);
+        builder.define(LOGISTICS_CARGO, ItemStack.EMPTY);
+        builder.define(EXERCISE, (byte) 0);
+        builder.define(EXERCISE_RPM, 0F);
         builder.define(VARIANT, 0);
         builder.define(LAST_POSE_CHANGE_TICK, 0L);
         builder.define(LAST_SLEEP_CHANGE_TICK, 0L);
@@ -443,6 +579,7 @@ public class FrenchieEntity extends TamableAnimal {
         builder.define(BEDTIME, (byte)0);
         builder.define(HANDOFF, 0);
         builder.define(PARCEL, ItemStack.EMPTY);
+        builder.define(BACKPACK, ItemStack.EMPTY);
         builder.define(TOY_EARS_UNTIL, 0L);
         builder.define(CELEBRATION_UNTIL, 0L);
         builder.define(DANGER_REACTION, (byte) 0);
@@ -504,7 +641,7 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     private boolean canTakeAdventureMovement(boolean permitMapGuide) {
-        return !unableToMoveToOwner() && (!hasCompanionJob() || permitMapGuide) && !hasToyJob()
+        return !isStayingAtPetBed() && !unableToMoveToOwner() && (!hasCompanionJob() || permitMapGuide) && !hasToyJob()
                 && !hasBedtimePlan() && !isFrenchieSleeping()
                 && !respondingToWhistle() && !isEscapingDanger() && !isInLava() && !isOnFire();
     }
@@ -556,8 +693,13 @@ public class FrenchieEntity extends TamableAnimal {
         return oldEndermanLook + (endermanLook - oldEndermanLook) * partialTick;
     }
 
+    public interface ExerciseStation {
+        boolean hasRunner(java.util.UUID dog);
+        void runnerLeft(java.util.UUID dog);
+    }
+
     public boolean hasCompanionJob() {
-        return isDelivering() || isGoingHome() || isDeathTracking() || explorerOutfit() != ExplorerOutfit.NONE;
+        return isLogisticsWorking() || entityData.get(EXERCISE) != 0 || isDelivering() || isGoingHome() || isDeathTracking() || explorerOutfit() != ExplorerOutfit.NONE;
     }
 
     public DeliveryGoal delivery() {
@@ -589,6 +731,10 @@ public class FrenchieEntity extends TamableAnimal {
 
     public boolean isFrenchieSleeping() {
         return this.entityData.get(IS_SLEEPING);
+    }
+
+    public boolean isRestingByPetBed() {
+        return stayingAtPetBed ? petBedStay.isResting() : petBedRest.isResting();
     }
 
     @Override
@@ -633,7 +779,7 @@ public class FrenchieEntity extends TamableAnimal {
         return FrenchieVariant.byId(this.getTypeVariant());
     }
 
-    private void setVariant(FrenchieVariant variant) {
+    public void setVariant(FrenchieVariant variant) {
         this.entityData.set(VARIANT, variant.getId());
     }
 
@@ -713,6 +859,12 @@ public class FrenchieEntity extends TamableAnimal {
         play.interrupt(goalSelector);
         agility.cancel();
         furnitureVisit.stop();
+    }
+
+    @Override
+    public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        CompanionRoster.renamed(this);
     }
 
     @Override
@@ -833,9 +985,20 @@ public class FrenchieEntity extends TamableAnimal {
     //?} else {
     /*public @Nullable InteractionResult beforeVanillaInteract(Player player, InteractionHand hand) {
     *///?}
+        if (hand == InteractionHand.MAIN_HAND && player.isShiftKeyDown() && isOwnedBy(player)
+                && player.getMainHandItem().isEmpty()) {
+            if (player instanceof ServerPlayer owner) OwnerMenu.open(owner, this);
+            return InteractionResult.SUCCESS;
+        }
+        if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
+                && (player.getOffhandItem().getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem
+                    || LogisticsInteraction.wrench(player.getOffhandItem()))) {
+            return InteractionResult.PASS;
+        }
         if (hand == InteractionHand.MAIN_HAND && player.getMainHandItem().isEmpty()
                 && (player.getOffhandItem().is(FrenchieRegistry.FRENCHIE_WHISTLE.get())
-                    || player.getOffhandItem().is(FrenchieRegistry.AGILITY_BATON.get()))) return InteractionResult.PASS;
+                    || player.getOffhandItem().is(FrenchieRegistry.AGILITY_BATON.get())
+                    || backpack.claimsInteraction(player, InteractionHand.OFF_HAND))) return InteractionResult.PASS;
         if (player.getItemInHand(hand).is(FrenchieRegistry.FRENCHIE_WHISTLE.get())) {
             return FrenchieRegistry.FRENCHIE_WHISTLE.get().use(level(), player, hand);
         }
@@ -846,12 +1009,14 @@ public class FrenchieEntity extends TamableAnimal {
         }
         if (handoffPhase() == 2) {
             // The signed bundle may now occupy the main hand. Check for a tip before it handles use.
-            InteractionHand treatHand = isFood(player.getItemInHand(hand)) ? hand : InteractionHand.OFF_HAND;
-            if (isFood(player.getItemInHand(treatHand))
+            InteractionHand treatHand = DeliveryGoal.isTip(player.getItemInHand(hand)) ? hand : InteractionHand.OFF_HAND;
+            if (DeliveryGoal.isTip(player.getItemInHand(treatHand))
                     && (level().isClientSide() || player instanceof ServerPlayer recipient && delivery.tip(recipient, treatHand))) {
                 return InteractionResult.SUCCESS;
             }
         }
+        var backpackResult = backpack.interact(player, hand);
+        if (backpackResult.consumesAction()) return backpackResult;
         //? if >=26.1 {
         return super.interact(player, hand, location);
         //?} else {
@@ -862,30 +1027,29 @@ public class FrenchieEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player pPlayer, InteractionHand pHand) {
         ItemStack itemstack = pPlayer.getItemInHand(pHand);
-        if (itemstack.getItem() instanceof AgilityBatonItem baton) return baton.useOnDog(pPlayer, itemstack, this);
-        if (isTame() && isOwnedBy(pPlayer) && pHand == InteractionHand.MAIN_HAND
-                && pPlayer.isShiftKeyDown() && itemstack.is(Items.BONE)) {
-            if (!level().isClientSide()) play.requestTrick();
+        if (pHand == InteractionHand.OFF_HAND && itemstack.isEmpty() && !pPlayer.getMainHandItem().isEmpty()) {
+            return super.mobInteract(pPlayer, pHand);
+        }
+        if (itemstack.getItem() instanceof net.j40climb.frenchies.common.item.DogTreatItem treat) {
+            return treat.feed(this, pPlayer, pHand);
+        }
+        var logisticsResult = LogisticsInteraction.dog(pPlayer, pHand, this);
+        if (logisticsResult != InteractionResult.PASS) return logisticsResult;
+        if (!pPlayer.isShiftKeyDown() && itemstack.isEmpty() && isOwnedBy(pPlayer) && holdsFetchedItem()) {
+            if (!level().isClientSide()) returnFetchedItem(pPlayer, pHand);
             return InteractionResult.SUCCESS;
         }
-        if (isTame() && isOwnedBy(pPlayer) && pHand == InteractionHand.MAIN_HAND
-                && isBellyRubPose() && itemstack.isEmpty() && !pPlayer.isShiftKeyDown()) {
-            if (!level().isClientSide() && pPlayer instanceof ServerPlayer owner) play.rubBelly(owner);
-            return InteractionResult.SUCCESS;
-        }
-        if (isBellyRubPose() && isOwnedBy(pPlayer) && (pPlayer.isShiftKeyDown() || !itemstack.isEmpty())) {
-            if (!level().isClientSide()) play.cancelBellyRub();
-        }
-        if (!pPlayer.isShiftKeyDown() && itemstack.isEmpty()
-                && isOwnedBy(pPlayer) && (getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get()) || getOffhandItem().is(Items.STICK))) {
-            if (!level().isClientSide()) {
-                ItemStack fetched = getOffhandItem();
-                setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
-                pPlayer.setItemInHand(pHand, fetched);
-                if (fetched.is(FrenchieRegistry.SQUEAKY_TOY.get())) celebrate();
+        if (isTame() && isOwnedBy(pPlayer)) {
+            if (pHand == InteractionHand.MAIN_HAND && itemstack.isEmpty() && !pPlayer.isShiftKeyDown()) {
+                if (level().isClientSide() && bellyStage() != PlayStages.BellyRub.NONE
+                        || pPlayer instanceof ServerPlayer owner && play.affectionClick(owner)) {
+                    return InteractionResult.SUCCESS;
+                }
+            } else if (bellyStage() != PlayStages.BellyRub.NONE && !level().isClientSide()) {
+                play.cancelAffection();
             }
-            return InteractionResult.SUCCESS;
         }
+        if (itemstack.getItem() instanceof AgilityBatonItem baton) return baton.useOnDog(pPlayer, itemstack, this);
         if (itemstack.is(FrenchieRegistry.SQUEAKY_TOY.get()) || itemstack.is(FrenchieRegistry.BUBBLE_TOY.get())) {
             return itemstack.getItem().use(level(), pPlayer, pHand);
         }
@@ -916,9 +1080,9 @@ public class FrenchieEntity extends TamableAnimal {
             boolean compass = isTrackingCompass(itemstack);
             boolean bundle = item instanceof BundleItem;
             boolean empty = itemstack.isEmpty();
-            if (pHand == InteractionHand.MAIN_HAND && empty && !isBellyRubPose()) {
+            if (pHand == InteractionHand.MAIN_HAND && empty) {
                 ItemStack offhand = pPlayer.getOffhandItem();
-                if (offhand.is(Items.FILLED_MAP) || explorerOutfit() != ExplorerOutfit.NONE && isTrackingCompass(offhand)
+                if (offhand.is(Items.FILLED_MAP) || (explorerOutfit() != ExplorerOutfit.NONE || isLogisticsWorking()) && isTrackingCompass(offhand)
                         || !hasCompanionJob() && (offhand.getItem() instanceof BundleItem || isTrackingCompass(offhand)
                         || offhand.is(FrenchieRegistry.SQUEAKY_TOY.get()) || offhand.is(FrenchieRegistry.BUBBLE_TOY.get())
                         || offhand.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) || isFood(offhand))) {
@@ -928,23 +1092,36 @@ public class FrenchieEntity extends TamableAnimal {
             if (pHand != InteractionHand.MAIN_HAND && !map && !compass && !bundle && !(empty && hasCompanionJob())) {
                 return super.mobInteract(pPlayer, pHand);
             }
+            if (!empty && !map && !compass && !bundle) return super.mobInteract(pPlayer, pHand);
             if (level().isClientSide()) return InteractionResult.SUCCESS;
+            if (exerciseWheel != null) {
+                if (empty) {
+                    leaveExerciseWheel();
+                    orderMessage(pPlayer, "follow");
+                } else {
+                    orderMessage(pPlayer, "busy");
+                }
+                return InteractionResult.SUCCESS;
+            }
             delivery.closeDialog();
             if (delivery.hasParcel() && !delivery.canUse() && pPlayer instanceof ServerPlayer owner) {
                 if (empty) delivery.collect(owner, pHand);
                 else CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.whistle.collect", getName()));
             } else if (map && pPlayer instanceof ServerPlayer owner) {
+                logistics.pause();
                 if (isDelivering() || isGoingHome() || hasToyJob()) orderMessage(owner, "busy");
                 else trail.useMap(owner, itemstack);
                 syncCompanionJob();
             } else if (compass && !isDelivering() && !isGoingHome() && !isDeathTracking()
                     && pPlayer instanceof ServerPlayer owner) {
+                logistics.pause();
                 trail.startTracking(owner);
                 syncCompanionJob();
             } else if (hasCompanionJob()) {
                 if (empty && pPlayer instanceof ServerPlayer owner) {
                     if (delivery.canUse()) delivery.collect(owner, pHand);
                     else {
+                        if (isLogisticsWorking()) logistics.pause();
                         trail.cancel();
                         sitDown();
                         orderMessage(owner, "cancel");
@@ -966,6 +1143,35 @@ public class FrenchieEntity extends TamableAnimal {
         return super.mobInteract(pPlayer, pHand);
     }
 
+    private boolean holdsFetchedItem() {
+        return getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get()) || getOffhandItem().is(Items.STICK);
+    }
+
+    private void returnFetchedItem(Player owner, InteractionHand hand) {
+        ItemStack fetched = getOffhandItem();
+        setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
+        owner.setItemInHand(hand, fetched);
+        if (fetched.is(FrenchieRegistry.SQUEAKY_TOY.get())) {
+            celebrate();
+            play.finishedToyPlay();
+        }
+    }
+
+    public void stopOwnerJob(ServerPlayer owner) {
+        if (!canOwnerInteract(owner) || !owner.getMainHandItem().isEmpty()) return;
+        if (hasToyJob() && holdsFetchedItem()) returnFetchedItem(owner, InteractionHand.MAIN_HAND);
+        leaveExerciseWheel();
+        trail.cancel();
+        interruptPlay();
+        sitDown();
+        syncCompanionJob();
+    }
+
+    public boolean canOwnerInteract(Player owner) {
+        return owner.isAlive() && !owner.isSpectator() && isAlive() && owner.level() == level()
+                && isTame() && isOwnedBy(owner) && owner.isWithinEntityInteractionRange(this, 0);
+    }
+
     private static boolean isTrackingCompass(ItemStack stack) {
         return stack.is(Items.RECOVERY_COMPASS) || stack.is(Items.COMPASS) && !stack.has(DataComponents.LODESTONE_TRACKER);
     }
@@ -975,7 +1181,8 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public void cancelForWhistle(boolean keepMap) {
-        if (isTetheredToPost()) dropLeash();
+        logistics.pause();
+        leaveExerciseWheel();
         delivery.closeDialog();
         delivery.cancelForCompanion();
         if (keepMap && explorerOutfit() != ExplorerOutfit.NONE) trail.stop();
@@ -1007,6 +1214,7 @@ public class FrenchieEntity extends TamableAnimal {
         }
     }
     public void sitDown() {
+        leavePetBedStay();
         if (!this.isSitting()) {
             //this.makeSound(SoundEvents.CAMEL_SIT);
             this.setPose(Pose.SITTING);
@@ -1017,6 +1225,7 @@ public class FrenchieEntity extends TamableAnimal {
         setInSittingPose(true);
     }
     public void standUp() {
+        leavePetBedStay();
         if (this.isSitting()) {
             //this.makeSound(SoundEvents.CAMEL_STAND);
             this.setPose(Pose.STANDING);
@@ -1036,6 +1245,9 @@ public class FrenchieEntity extends TamableAnimal {
         super.addAdditionalSaveData(tag);
         var output = new ValueOutput(tag, registryAccess());
     *///?}
+        logistics.save(output);
+        if (exerciseWheel != null) output.store("FrenchieExerciseWheel", GlobalPos.CODEC, exerciseWheel);
+        if (stayingAtPetBed) output.putBoolean("FrenchieStayAtPetBed", true);
         if (petBed != null) output.store("FrenchiePetBed", GlobalPos.CODEC, petBed);
         output.putBoolean("HasToyStick", entityData.get(HAS_TOY_STICK));
         play.save(output);
@@ -1047,6 +1259,7 @@ public class FrenchieEntity extends TamableAnimal {
         if (isFrenchieSleeping() && usesSideSleepPose()) output.putBoolean("SideSleeping", true);
         trail.save(output);
         delivery.save(output);
+        backpack.save(output);
         output.putLong("LastPoseChangeTick", this.entityData.get(LAST_POSE_CHANGE_TICK));
         output.putLong("LastSleepChangeTick", this.entityData.get(LAST_SLEEP_CHANGE_TICK));
     }
@@ -1060,7 +1273,12 @@ public class FrenchieEntity extends TamableAnimal {
         super.readAdditionalSaveData(tag);
         var input = new ValueInput(tag, registryAccess());
     *///?}
+        exerciseWheel = input.read("FrenchieExerciseWheel", GlobalPos.CODEC).orElse(null);
+        entityData.set(EXERCISE, exerciseWheel == null ? (byte) 0 : (byte) 1);
         petBed = input.read("FrenchiePetBed", GlobalPos.CODEC).orElse(null);
+        stayingAtPetBed = isTame() && !isOrderedToSit() && petBed != null
+                && petBed.dimension() == level().dimension() && input.getBooleanOr("FrenchieStayAtPetBed", false);
+        if (stayingAtPetBed) setHomeTo(petBed.pos(), PET_BED_ROAM_RADIUS);
         if (!isTame() && petBed != null && petBed.dimension() == level().dimension() && !mayBeLeashed()) {
             setHomeTo(petBed.pos(), 7);
         }
@@ -1071,6 +1289,9 @@ public class FrenchieEntity extends TamableAnimal {
         ownerAwaySince = input.getLongOr("OwnerAwaySince", -1L);
         trail.load(input);
         delivery.load(input);
+        backpack.load(input);
+        logistics.load(input);
+        if (delivery.canUse() || isDeathTracking()) logistics.pause();
         if (delivery.canUse()) trail.cancel();
         syncCompanionJob();
         this.setVariant(FrenchieVariant.byId(input.getIntOr("Variant", 0)));
@@ -1096,13 +1317,41 @@ public class FrenchieEntity extends TamableAnimal {
     /* Animation */
 
     @Override
+    protected void updateWalkAnimation(float distance) {
+        super.updateWalkAnimation(distance);
+        // Vanilla caps the gait at one phase unit per tick. Integrate the excess travel
+        // separately so normal walking and the special-pose animations keep their timing.
+        float excess = Math.clamp(distance * 4F - 1F, 0F, 2F);
+        //? if >=26.1 {
+        extraRunStride.update(excess, 0.4F, isBaby() ? 3F : 1F);
+        //?} else {
+        /*extraRunStride.update(excess * (isBaby() ? 3F : 1F), 0.4F);
+        *///?}
+    }
+
+    @Override
     public void tick() {
+        if (!level().isClientSide() && (isPassenger() || isLeashed()) && logistics.active()) logistics.pause();
         if (isTame() && level() instanceof ServerLevel level) {
             if (CompanionRoster.finishPendingDismissal(this, level)) return;
+            if (exerciseWheel != null && (!exerciseWheel.dimension().equals(level.dimension())
+                    || !exerciseWheel.pos().closerToCenterThan(position(), 3)
+                    || level.hasChunkAt(exerciseWheel.pos()) && !(level.getBlockEntity(exerciseWheel.pos())
+                            instanceof ExerciseStation station && station.hasRunner(getUUID())))) {
+                leaveExerciseWheel();
+            }
             trail.validateMapDimension(level);
             reactions.checkFooting(level);
             if (isRemoved()) return;
-            if (isTetheredToPost() && (!CompanionSettings.tetherPost() || isEscapingDanger())) dropLeash();
+            if (stayingAtPetBed) {
+                if (petBed.dimension() != level.dimension() || level.hasChunkAt(petBed.pos())
+                        && !level.getBlockState(petBed.pos()).is(FrenchieRegistry.DOG_BED.get())) {
+                    petBed = null;
+                    leavePetBedStay();
+                } else if (isOrderedToSit() || mayBeLeashed() || isPassenger() || hasCompanionJob()) {
+                    leavePetBedStay();
+                }
+            }
         }
         super.tick();
         if (isRemoved()) return;
@@ -1112,7 +1361,7 @@ public class FrenchieEntity extends TamableAnimal {
             endermanLook = Math.clamp(endermanLook + (isAvoidingEnderman() ? 0.16F : -0.12F), 0F, 1F);
             idleAnimationState.animateWhen(getPose() == Pose.STANDING && !isInWater()
                     && !isPassenger() && !isFrenchieSleeping() && getSleepTime() >= 20 && getPoseTime() >= 10
-                    && walkAnimation.speed() < 0.05F && playPose() == PlayPose.NONE && hasIdleFooting(), tickCount);
+                    && !runningOnWheel() && walkAnimation.speed() < 0.05F && playPose() == PlayPose.NONE && hasIdleFooting(), tickCount);
 
             // Swim animation (simple boolean state)
             this.swimAnimationState.animateWhen(this.isInWater(), this.tickCount);
@@ -1127,6 +1376,7 @@ public class FrenchieEntity extends TamableAnimal {
         if (this.level() instanceof ServerLevel serverLevel) {
             adventure.tick(serverLevel);
             play.tick();
+            backpack.sync();
             reactions.observeOwner();
             captain.tick(this);
             if (isTame() && !isRemoved()) CompanionRoster.track(this);
@@ -1264,8 +1514,8 @@ public class FrenchieEntity extends TamableAnimal {
         }
         entityData.set(BEDTIME, (byte)(settled ? 2 : bed == null ? 0 : 1));
         if (settled) getNavigation().stop();
-        setFrenchieSleeping(settled || (bed == null && petBedRest.isResting())
-                || (bed == null && petBedRest.localBed() == null && !agility.isActive()
+        setFrenchieSleeping(settled || (bed == null && isRestingByPetBed())
+                || (bed == null && !stayingAtPetBed && petBedRest.localBed() == null && !agility.isActive()
                 && !isPassenger() && !hasToyJob()
                 && trickStage() == PlayStages.Trick.NONE && bellyStage() == PlayStages.BellyRub.NONE
                 && !hasCompanionJob() && !isOrderedToSit() && !isInWater() && isPlayerSleepTime()));
@@ -1290,11 +1540,17 @@ public class FrenchieEntity extends TamableAnimal {
     //? if >=26.1 {
     protected void dropEquipment(ServerLevel level) {
         super.dropEquipment(level);
+        logistics.dropOnDeath(level);
         delivery.dropOnDeath(level);
+        backpack.dropOnDeath(level);
     //?} else {
     /*protected void dropEquipment() {
         super.dropEquipment();
-        if (level() instanceof ServerLevel serverLevel) delivery.dropOnDeath(serverLevel);
+        if (level() instanceof ServerLevel serverLevel) {
+            logistics.dropOnDeath(serverLevel);
+            delivery.dropOnDeath(serverLevel);
+            backpack.dropOnDeath(serverLevel);
+        }
     *///?}
     }
 
@@ -1304,7 +1560,7 @@ public class FrenchieEntity extends TamableAnimal {
 
     @Override
     protected @Nullable SoundEvent getAmbientSound() {
-        return SoundEvents.PANDA_AMBIENT;
+        return level().dimension() == Level.NETHER ? null : SoundEvents.PANDA_AMBIENT;
     }
 
     @Override
