@@ -269,7 +269,8 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_frontpack_safe_release", yard, 100, FrenchieGameTests::frontpackSafeRelease);
         registerStructureTest(defaultEnv, "frenchie_frontpack_blocked_release", yard, 100,
                 FrenchieGameTests::frontpackBlockedRelease);
-        registerTest(defaultEnv, "frenchie_frontpack_unequip_release", FrenchieDeliveryGameTests::unequipPackedCourier);
+        registerStructureTest(defaultEnv, "frenchie_frontpack_unequip_release", yard, 100,
+                FrenchieDeliveryGameTests::unequipPackedCourier);
         registerStructureTest(defaultEnv, "frenchie_frontpack_pending_delivery_reload",
                 FrenchiePen.STRUCTURE, 500, FrenchieDeliveryGameTests::pendingDeliveryReload);
         registerTest(defaultEnv, "frenchie_frontpack_appearance", FrenchieGameTests::frontpackAppearance);

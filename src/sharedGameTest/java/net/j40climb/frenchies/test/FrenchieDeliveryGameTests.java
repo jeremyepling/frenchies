@@ -2,6 +2,7 @@ package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.block.MailboxBlockEntity;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
@@ -62,16 +63,17 @@ final class FrenchieDeliveryGameTests {
         var owner = GameTestPlayers.connect(h);
         var recipient = GameTestPlayers.connect(h);
         var level = h.getLevel();
-        var dog = h.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 2, 1, 2);
+        // prepareDelivery places the owner one block north, at the center of the ticking yard.
+        var dog = h.spawnWithNoFreeWill(FrenchieRegistry.FRENCHIE.get(), 5, 1, 6);
         var parcel = prepareDelivery(owner, recipient, dog).copy();
         dog.setCustomName(Component.literal("Pip"));
         var id = dog.getUUID();
         var feet = owner.blockPosition();
-        platform(h, feet);
         owner.snapTo(feet, 0, 0);
         // Suspend the player above the arena. There is no safe footing in any direction
         // until we build the platform under them.
         var release = feet.above(12);
+        var area = new AABB(release).inflate(5, 16, 5);
         var chest = namedPack("Pip's carrier", 0x9E3145);
         var offhand = namedPack("Spare carrier", 0x497487);
         owner.setItemSlot(EquipmentSlot.CHEST, chest.copy());
@@ -79,8 +81,25 @@ final class FrenchieDeliveryGameTests {
         // The embedded GameTest connection has no network tick loop to drive ServerPlayer.doTick().
         h.onEachTick(owner::doTick);
         h.startSequence().thenExecuteAfter(4, () -> {
-            confirm(owner, recipient, dog);
-            h.assertTrue(dog.isDelivering() && owner.getMainHandItem().isEmpty(), "Courier did not accept the marked parcel");
+            var players = level.getServer().getPlayerList();
+            h.assertTrue(players.getPlayer(owner.getUUID()) == owner && owner.isAlive() && !owner.isSpectator(),
+                    "Courier owner unavailable before preview");
+            h.assertTrue(recipient != owner && players.getPlayer(recipient.getUUID()) == recipient
+                            && recipient.isAlive() && !recipient.isSpectator(),
+                    "Delivery recipient unavailable before preview");
+            h.assertTrue(level.getEntity(id) == dog && dog.isAlive() && dog.isOwnedBy(owner) && CompanionOrders.of(dog).free(),
+                    "Courier missing or unavailable before preview at " + dog.position() + ", orders=" + CompanionOrders.of(dog));
+            h.assertTrue(owner.isWithinEntityInteractionRange(dog, 0),
+                    "Courier outside interaction range at " + dog.position() + ", owner=" + owner.position());
+            h.assertTrue(ItemStack.matches(parcel, owner.getMainHandItem()), "Marked bundle changed before preview");
+            click(owner, dog);
+            h.assertTrue(dog.delivery().isDialogOpen(), "Bundle interaction did not open the delivery dialog");
+            order(owner, dog, "choose " + recipient.getStringUUID());
+            h.assertTrue(dog.delivery().isDialogOpen() && ItemStack.matches(parcel, owner.getMainHandItem()),
+                    "Recipient selection closed the dialog or changed the marked bundle");
+            order(owner, dog, "send " + recipient.getStringUUID());
+            h.assertTrue(dog.isDelivering() && ItemStack.matches(parcel, dog.getParcel()) && owner.getMainHandItem().isEmpty(),
+                    "Courier did not accept the marked parcel after send, dialog open=" + dog.delivery().isDialogOpen());
             owner.setShiftKeyDown(true);
             OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
             h.assertTrue(FrontpackAttachments.pack(owner).hasCarriedFrenchie() && dog.isRemoved(), "Courier was not packed");
@@ -108,15 +127,19 @@ final class FrenchieDeliveryGameTests {
         }).thenWaitUntil(() -> h.assertTrue(!FrontpackAttachments.pack(owner).hasCarriedFrenchie() && level.getEntity(id) instanceof FrenchieEntity,
                 "Clearing the obstruction did not release the original dog")).thenExecute(() -> {
             var restored = (FrenchieEntity) level.getEntity(id);
-            h.assertTrue(restored.isOwnedBy(owner) && restored.getName().getString().equals("Pip") && restored.isDelivering(),
+            h.assertTrue(restored.isOwnedBy(owner) && restored.getName().getString().equals("Pip") && restored.isDelivering()
+                            && ItemStack.matches(parcel, restored.getParcel()),
                     "Released courier lost its owner, name or parcel");
             owner.setShiftKeyDown(false);
             click(owner, restored);
+            assertCollected(h, owner, recipient, restored, parcel, area);
         }).thenExecuteAfter(12, () -> {
-            h.assertTrue(level.getEntitiesOfClass(FrenchieEntity.class, new AABB(release).inflate(5), d -> d.isOwnedBy(owner)).size() == 1
-                            && !FrontpackAttachments.pack(owner).hasCarriedFrenchie() && ItemStack.matches(parcel, owner.getMainHandItem())
-                            && owner.getInventory().countItem(Items.BUNDLE) == 1 && recipient.getInventory().countItem(Items.BUNDLE) == 0,
-                    "Repeated release lost or duplicated the courier or its named bundle and contents");
+            var dogs = level.getEntitiesOfClass(FrenchieEntity.class, area, d -> d.isOwnedBy(owner));
+            h.assertTrue(dogs.size() == 1 && dogs.getFirst() == level.getEntity(id)
+                            && new AABB(release).inflate(5).intersects(dogs.getFirst().getBoundingBox())
+                            && !FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
+                    "Repeated release lost or duplicated the original courier");
+            assertCollected(h, owner, recipient, dogs.getFirst(), parcel, area);
             h.assertTrue(owner.getInventory().countItem(FrenchieRegistry.FRONT_PACK.get()) == 2
                             && ItemStack.matches(chest, owner.getInventory().getItem(1))
                             && ItemStack.matches(offhand, owner.getOffhandItem()),
@@ -124,6 +147,17 @@ final class FrenchieDeliveryGameTests {
             disconnect(recipient);
             disconnect(owner);
         }).thenSucceed();
+    }
+
+    private static void assertCollected(GameTestHelper h, ServerPlayer owner, ServerPlayer recipient,
+                                        FrenchieEntity dog, ItemStack parcel, AABB area) {
+        h.assertTrue(ItemStack.matches(parcel, owner.getMainHandItem()) && owner.getInventory().countItem(Items.BUNDLE) == 1
+                        && recipient.getInventory().countItem(Items.BUNDLE) == 0,
+                "Owner did not recover exactly one marked bundle and its contents");
+        h.assertTrue(!dog.delivery().hasParcel() && !CompanionNbt.save(dog).contains("FrenchieParcel"),
+                "Released courier retained a copy of the collected parcel");
+        h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class, area, e -> e.getItem().is(Items.BUNDLE)).isEmpty(),
+                "Release dropped an extra bundle in the yard");
     }
 
     static void pendingDeliveryReload(GameTestHelper h) {
