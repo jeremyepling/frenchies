@@ -32,7 +32,20 @@ public class FrenchieRenderState extends LivingEntityRenderState {
         //?}
     }
 
+    public boolean hasBackpack;
+    public float wheelRpm;
     public float extraRunPhase;
+
+    // Resolve after vanilla supplies its gait. A wheel runner is stationary in world space.
+    float gaitPhase() {
+        if (wheelRpm > 0) return ageInTicks * 0.58F * wheelRpm / 8F;
+        return walkAnimationPos + (isSitting || isSleeping ? 0F : extraRunPhase);
+    }
+
+    float gaitSpeed() {
+        return wheelRpm > 0 ? 0.65F : walkAnimationSpeed;
+    }
+
     public boolean captain;
     public boolean logisticsAssigned;
     public int travelOwnerId;

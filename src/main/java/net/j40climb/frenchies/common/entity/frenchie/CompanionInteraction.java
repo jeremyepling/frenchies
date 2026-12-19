@@ -90,7 +90,6 @@ final class CompanionInteraction {
         if (!isOrder(input, hand == InteractionHand.MAIN_HAND, dog.hasCompanionJob())) return null;
         if (dog.level().isClientSide()) return InteractionResult.SUCCESS;
         if (input == Input.EMPTY && !dog.hasCompanionJob() && !dog.delivery().hasParcel()) {
-            dog.delivery().closeDialog();
             dog.toggleSitting();
             tell(dog, player, dog.isOrderedToSit() ? "sit" : "follow");
         } else if (player instanceof ServerPlayer owner) {
@@ -130,7 +129,7 @@ final class CompanionInteraction {
     private static void order(FrenchieEntity dog, ServerPlayer owner, InteractionHand hand, Input input, DeathTrackingGoal trail) {
         boolean empty = input == Input.EMPTY;
         if (dog.exerciseWheel() != null) {
-            if (empty) dog.leaveExerciseWheel();
+            if (empty) dog.interruptFor(CompanionOrders.Interruption.FOLLOW);
             tell(dog, owner, empty ? "follow" : "busy");
             return;
         }

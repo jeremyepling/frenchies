@@ -2,6 +2,7 @@ package net.j40climb.frenchies.common.entity.frenchie.frontpack;
 
 import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 
 import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
@@ -37,10 +38,8 @@ public class FrontpackEvents {
         if (!canCarry(player, frenchie)) return false;
 
         // Server: serialize Frenchie to NBT and store in attachment
-        frenchie.leavePetBedStay();
-        frenchie.leaveExerciseWheel();
+        frenchie.interruptFor(CompanionOrders.Interruption.FRONT_PACK);
         CompanionRoster.packing(frenchie);
-        frenchie.logistics().pause();
         CompoundTag frenchieNBT = CompanionNbt.save(frenchie);
 
         FrontpackData newData = new FrontpackData(

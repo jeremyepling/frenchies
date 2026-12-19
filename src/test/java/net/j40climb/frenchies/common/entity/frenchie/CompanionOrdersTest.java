@@ -9,6 +9,25 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 class CompanionOrdersTest {
     @ParameterizedTest
+    @EnumSource(CompanionOrders.Interruption.class)
+    void emergencyPreemptionDoesNotAbandonCargo(CompanionOrders.Interruption reason) {
+        switch (reason) {
+            case SURVIVAL -> {
+                assertEquals(false, reason.pausesRoute());
+                assertEquals(false, reason.replacesMovement());
+            }
+            case FRONT_PACK, RESTRAINT, DIMENSION_CHANGE, DEATH -> {
+                assertEquals(true, reason.pausesRoute());
+                assertEquals(false, reason.replacesMovement());
+            }
+            case FOLLOW, SIT, WHISTLE, NEW_OWNER_ORDER -> {
+                assertEquals(true, reason.pausesRoute());
+                assertEquals(true, reason.replacesMovement());
+            }
+        }
+    }
+
+    @ParameterizedTest
     @EnumSource(Job.class)
     void ordersAndAutonomousJobs(Job job) {
         for (Mode mode : Mode.values()) {

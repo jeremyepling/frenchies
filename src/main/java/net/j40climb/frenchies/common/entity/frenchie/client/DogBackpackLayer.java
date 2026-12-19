@@ -16,14 +16,14 @@ final class DogBackpackLayer extends RenderLayer<FrenchieRenderState, FrenchieMo
     @Override
     public void submit(PoseStack poses, SubmitNodeCollector collector, int light, FrenchieRenderState state,
                        float yaw, float pitch) {
-        if (state.isInvisible || state.backpack.isEmpty()) return;
+        if (state.isInvisible || !state.hasBackpack) return;
         poses.pushPose();
         getParentModel().setupAnim(state);
     //?} else {
     /*@Override public void render(PoseStack poses, net.minecraft.client.renderer.MultiBufferSource buffers, int light,
                                  net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity dog, float walk, float speed,
                                  float partialTick, float age, float yaw, float pitch) {
-        if (dog.isInvisible() || dog.backpackAppearance().isEmpty()) return;
+        if (dog.isInvisible() || !getParentModel().state.hasBackpack) return;
         poses.pushPose();
     *///?}
         getParentModel().translateToChest(poses);

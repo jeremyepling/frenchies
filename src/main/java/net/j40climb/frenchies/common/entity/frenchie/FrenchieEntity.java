@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders.Interruption;
 import net.j40climb.frenchies.common.entity.frenchie.travel.CompanionTravel;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityGoal;
 import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpack;
@@ -148,9 +149,9 @@ public class FrenchieEntity extends TamableAnimal {
     public float exerciseRpm() { return entityData.get(EXERCISE_RPM); }
 
     public void assignExerciseWheel(GlobalPos wheel) {
+        beginOwnerOrder();
         exerciseWheel = wheel;
         entityData.set(EXERCISE, (byte) 1);
-        beginOwnerOrder();
     }
 
     public void exerciseOnWheel(float rpm) {
@@ -835,18 +836,29 @@ public class FrenchieEntity extends TamableAnimal {
         nextDangerReaction = now + 60;
         entityData.set(DANGER_START, now);
         entityData.set(DANGER_REACTION, (byte) reaction.ordinal());
-        interruptPlay();
-        setFrenchieSleeping(false);
+        interruptFor(Interruption.SURVIVAL);
     }
 
-    /** Called after validation, before installing a new movement order. */
+    /** Call after validation, before installing the new job or taking a snapshot.
+     * Cargo, parcels and toys stay with the activity that owns their recovery. */
+    public void interruptFor(Interruption reason) {
+        if (exerciseWheel != null) leaveExerciseWheel();
+        if (reason.pausesRoute() && logistics.active()) logistics.pause();
+        if (reason == Interruption.FRONT_PACK) leavePetBedStay();
+        if (reason == Interruption.SURVIVAL || reason.replacesMovement()) {
+            interruptPlay();
+            setFrenchieSleeping(false);
+        }
+        if (reason.replacesMovement()) {
+            delivery.closeDialog();
+            respondingUntil = 0;
+            if (reason != Interruption.SIT) standUp();
+            getNavigation().stop();
+        }
+    }
+
     public void beginOwnerOrder() {
-        delivery.closeDialog();
-        respondingUntil = 0;
-        interruptPlay();
-        setFrenchieSleeping(false);
-        standUp();
-        getNavigation().stop();
+        interruptFor(Interruption.NEW_OWNER_ORDER);
     }
 
     public void interruptPlay() {
@@ -1034,10 +1046,8 @@ public class FrenchieEntity extends TamableAnimal {
 
     public void stopOwnerJob(ServerPlayer owner) {
         if (!canOwnerInteract(owner) || !owner.getMainHandItem().isEmpty()) return;
-        delivery.closeDialog();
         if (hasToyJob() && holdsFetchedItem()) returnFetchedItem(owner, InteractionHand.MAIN_HAND);
         trail.cancel();
-        interruptPlay();
         sitDown();
         syncCompanionJob();
     }
@@ -1052,12 +1062,10 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public void cancelForWhistle(boolean keepMap) {
-        logistics.pause();
-        leaveExerciseWheel();
         delivery.cancelForCompanion();
         if (keepMap && explorerOutfit() != ExplorerOutfit.NONE) trail.stop();
         else trail.cancel();
-        beginOwnerOrder();
+        interruptFor(Interruption.WHISTLE);
         respondingUntil = level().getGameTime() + 60;
         syncCompanionJob();
     }
@@ -1073,14 +1081,13 @@ public class FrenchieEntity extends TamableAnimal {
 
     public void toggleSitting() {
         if (this.isSitting()) {
-            standUp();
+            interruptFor(Interruption.FOLLOW);
         } else {
             sitDown();
         }
     }
     public void sitDown() {
-        if (exerciseWheel != null) leaveExerciseWheel();
-        if (isLogisticsWorking()) logistics.pause();
+        interruptFor(Interruption.SIT);
         leavePetBedStay();
         if (!this.isSitting()) {
             //this.makeSound(SoundEvents.CAMEL_SIT);
@@ -1198,11 +1205,15 @@ public class FrenchieEntity extends TamableAnimal {
 
     @Override
     public void tick() {
-        if (!level().isClientSide() && (isPassenger() || isLeashed()) && logistics.active()) logistics.pause();
         if (isTame() && level() instanceof ServerLevel level) {
             if (CompanionRoster.finishPendingDismissal(this, level)) return;
-            if (exerciseWheel != null && (!exerciseWheel.dimension().equals(level.dimension())
-                    || !exerciseWheel.pos().closerToCenterThan(position(), 3)
+            if ((exerciseWheel != null || logistics.active()) && (isPassenger() || isLeashed())) {
+                interruptFor(Interruption.RESTRAINT);
+            } else if ((exerciseWheel != null && !exerciseWheel.dimension().equals(level.dimension()))
+                    || (logistics.active() && !logistics.pickup().dimension().equals(level.dimension()))) {
+                interruptFor(Interruption.DIMENSION_CHANGE);
+            }
+            if (exerciseWheel != null && (!exerciseWheel.pos().closerToCenterThan(position(), 3)
                     || level.hasChunkAt(exerciseWheel.pos()) && !(level.getBlockEntity(exerciseWheel.pos())
                             instanceof ExerciseStation station && station.hasRunner(getUUID())))) {
                 leaveExerciseWheel();
@@ -1393,6 +1404,7 @@ public class FrenchieEntity extends TamableAnimal {
     //? if >=26.1 {
     protected void dropEquipment(ServerLevel level) {
         super.dropEquipment(level);
+        interruptFor(Interruption.DEATH);
         logistics.dropOnDeath(level);
         delivery.dropOnDeath(level);
         backpack.dropOnDeath(level);
@@ -1400,6 +1412,7 @@ public class FrenchieEntity extends TamableAnimal {
     /*protected void dropEquipment() {
         super.dropEquipment();
         if (level() instanceof ServerLevel serverLevel) {
+            interruptFor(Interruption.DEATH);
             logistics.dropOnDeath(serverLevel);
             delivery.dropOnDeath(serverLevel);
             backpack.dropOnDeath(serverLevel);

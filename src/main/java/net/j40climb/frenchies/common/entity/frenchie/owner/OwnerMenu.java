@@ -94,12 +94,8 @@ public final class OwnerMenu {
             case PUT_DOWN -> { return false; }
             case BRINDLE -> dog.setVariant(FrenchieVariant.BRINDLE);
             case FAWN -> dog.setVariant(FrenchieVariant.FAWN);
-            case FOLLOW, SIT -> {
-                dog.interruptPlay();
-                dog.setFrenchieSleeping(false);
-                if (action == Action.SIT) dog.sitDown();
-                else dog.standUp();
-            }
+            case FOLLOW -> dog.interruptFor(CompanionOrders.Interruption.FOLLOW);
+            case SIT -> dog.sitDown();
             case STAY -> { return dog.dismissToBed(owner); }
             case CARRY -> { return FrontpackEvents.carry(owner, dog); }
             case SEND_PACKAGE -> {

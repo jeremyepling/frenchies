@@ -243,9 +243,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
 
         // Apply walk animation (swimming uses its own animation state below)
         if (!renderState.isSwimming) {
-            float phase = renderState.walkAnimationPos;
-            if (!renderState.isSitting && !renderState.isSleeping) phase += renderState.extraRunPhase;
-            this.walkingAnimation.applyWalk(phase, renderState.walkAnimationSpeed, 2.5F, 2.5F);
+            this.walkingAnimation.applyWalk(renderState.gaitPhase(), renderState.gaitSpeed(), 2.5F, 2.5F);
         }
 
         // Apply swim animation when in water

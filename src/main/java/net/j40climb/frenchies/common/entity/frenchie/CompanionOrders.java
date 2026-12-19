@@ -4,6 +4,17 @@ import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 
 /** Explicit orders take precedence over play. A voluntary nap is still Follow. */
 public record CompanionOrders(Mode mode, Job job, boolean leashed) {
+    /** Survival temporarily preempts the route. Explicit orders suspend it until the owner resumes. */
+    public enum Interruption {
+        SURVIVAL, SIT, FOLLOW, WHISTLE, NEW_OWNER_ORDER, FRONT_PACK, RESTRAINT, DIMENSION_CHANGE, DEATH;
+
+        public boolean pausesRoute() { return this != SURVIVAL; }
+
+        public boolean replacesMovement() {
+            return this == SIT || this == FOLLOW || this == WHISTLE || this == NEW_OWNER_ORDER;
+        }
+    }
+
     public enum Mode { FOLLOW, SIT, STAY, PASSENGER }
     public enum Job { IDLE, DELIVERY, HOME, TRACKING, EXPLORING, WHEEL, AGILITY, FETCH, PARCEL, LOGISTICS }
 
