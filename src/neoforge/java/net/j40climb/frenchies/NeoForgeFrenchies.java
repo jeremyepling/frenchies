@@ -43,9 +43,7 @@ public final class NeoForgeFrenchies {
         bus.addListener(NeoForgeFrenchies::networking);
         bus.addListener(NeoForgeFrenchies::attributes);
         bus.addListener(NeoForgeFrenchies::creativeTabs);
-        //? if >=26.1 {
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(DogBackpackIntegration::initialize));
-        //?}
         NeoForge.EVENT_BUS.addListener(NeoForgeFrenchies::commands);
         if (Arrays.asList(System.getProperty("neoforge.enabledGameTestNamespaces", "").split(",")).contains(Frenchies.MOD_ID)) {
             //? if >=26.1 {

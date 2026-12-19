@@ -3,6 +3,8 @@
   "package": "net.j40climb.frenchies.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "DogBackpackContextMixin",
+    "DogBackpackPayloadMixin",
     "PlayerBlockRemovalMixin"
   ],
   "injectors": {

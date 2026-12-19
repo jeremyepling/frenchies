@@ -75,9 +75,10 @@ final class BackpackPlaytest {
             var appearance = dog.backpackAppearance();
             if (!appearance.is(ModItems.GOLD_BACKPACK.get())) return false;
             var wrapper = BackpackWrapper.fromStack(appearance);
-            return PACK_NAME.equals(appearance.getHoverName()) && wrapper.getMainColor() == BLUE
-                    && wrapper.getAccentColor() == AMBER && mc.player.getMainHandItem().isEmpty();
+            return PACK_NAME.equals(appearance.getHoverName()) && (wrapper.getMainColor() & 0xFFFFFF) == BLUE
+                    && (wrapper.getAccentColor() & 0xFFFFFF) == AMBER && mc.player.getMainHandItem().isEmpty();
         });
+        t.settleFrames(8);
         t.screenshot("backpack-worn-rear-three-quarter", mc -> aim(mc, id[0]));
 
         clickDog(t, id, true);
@@ -86,11 +87,17 @@ final class BackpackPlaytest {
                 mc.screen instanceof BackpackScreen screen && PACK_NAME.equals(screen.getTitle())
                         && screen.getMenu().getSlot(0).getItem().is(Items.AMETHYST_SHARD)
                         && screen.getMenu().getSlot(0).getItem().getCount() == 11);
+        t.settleFrames(2);
         t.screenshot("backpack-native-inventory");
         t.client("Open the provider's Settings screen", mc -> ((BackpackScreen) mc.screen).getMenu().openSettings());
         t.awaitClient("Wait for the provider's Settings screen", mc -> mc.screen instanceof BackpackSettingsScreen);
+        t.settleFrames(2);
         t.screenshot("backpack-native-settings");
+        //? if >=26.1 {
         t.client("Use the provider's back action", mc -> mc.screen.onClose());
+        //?} else {
+        /*t.client("Use the provider's back action", mc -> mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0));
+        *///?}
         t.awaitClient("Verify that Back returns to Pip's pack", mc ->
                 mc.screen instanceof BackpackScreen screen && PACK_NAME.equals(screen.getTitle()));
         t.client("Close Pip's pack and release the crouch key", mc -> {
@@ -130,8 +137,9 @@ final class BackpackPlaytest {
                 if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
                         || !dog.backpackAppearance().is(tier.item)) return false;
                 var wrapper = BackpackWrapper.fromStack(dog.backpackAppearance());
-                return wrapper.getMainColor() == tier.main && wrapper.getAccentColor() == tier.accent;
+                return (wrapper.getMainColor() & 0xFFFFFF) == tier.main && (wrapper.getAccentColor() & 0xFFFFFF) == tier.accent;
             });
+            t.settleFrames(3);
             t.screenshot("backpack-worn-" + tier.name + "-rear-three-quarter", mc -> aim(mc, id[0]));
         }
         fitPoses(t, id);
@@ -194,6 +202,7 @@ final class BackpackPlaytest {
             if (readyTick[0] < 0) readyTick[0] = mc.player.tickCount + 12;
             return mc.player.tickCount >= readyTick[0];
         });
+        t.settleFrames(2);
         t.screenshot(file, mc -> frame(mc, id[0], offset));
     }
 

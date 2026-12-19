@@ -150,16 +150,24 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+dependencies {
+    def backpackVersions = [
+        '1.21.1': ['8YikAvYD', 'URsV4WGl'],
+        '26.1.2': ['np2yTZmW', 'ldM4rjxX'],
+        '26.3': ['876hPUgq', 'NXUUJZHN']
+    ][usesMinecraft26_4Apis ? '26.3' : minecraft_version]
+    def backpacks = "maven.modrinth:TyCTlI4b:${backpackVersions[0]}"
+    def backpackCore = "maven.modrinth:nmoqTijg:${backpackVersions[1]}"
+    compileOnly backpacks
+    compileOnly backpackCore
+    if (providers.gradleProperty('withSophisticatedBackpacks').isPresent()) {
+        localRuntime backpacks
+        localRuntime backpackCore
+    }
+}
+
 if (minecraft_version != '1.21.1') {
     dependencies {
-        def backpacks = "maven.modrinth:TyCTlI4b:${minecraft_version == '26.1.2' ? 'np2yTZmW' : '876hPUgq'}"
-        def backpackCore = "maven.modrinth:nmoqTijg:${minecraft_version == '26.1.2' ? 'ldM4rjxX' : 'NXUUJZHN'}"
-        compileOnly backpacks
-        compileOnly backpackCore
-        if (providers.gradleProperty('withSophisticatedBackpacks').isPresent()) {
-            localRuntime backpacks
-            localRuntime backpackCore
-        }
         if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
             localRuntime "curse.maven:farmers-delight-neoforged-1782500:${minecraft_version == '26.1.2' ? '9526832' : '9526885'}"
         }

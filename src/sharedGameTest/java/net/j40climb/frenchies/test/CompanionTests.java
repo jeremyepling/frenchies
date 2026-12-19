@@ -192,7 +192,7 @@ public record CompanionTests(
             registerStructureTest(defaultEnv, "companion_waystones", yard, 1500, WaystonesGameTest::travel);
         }
         //?}
-        //? if neoforge && >=26.1 {
+        //? if neoforge {
         if (net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) {
             registerStructureTest(defaultEnv, "sophisticated_backpack_custody", yard, 60, SophisticatedBackpackGameTests::custody);
             registerStructureTest(defaultEnv, "sophisticated_backpack_menu", yard, 60, SophisticatedBackpackGameTests::menu);
