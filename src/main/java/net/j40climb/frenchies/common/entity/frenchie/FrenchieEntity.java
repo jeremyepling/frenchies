@@ -849,12 +849,13 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public void reactToDanger(DangerReaction reaction) {
+        // The cooldown limits the animation only. A new hazard still interrupts newly started work.
+        interruptFor(Interruption.SURVIVAL);
         long now = level().getGameTime();
         if (now < nextDangerReaction) return;
         nextDangerReaction = now + 60;
         entityData.set(DANGER_START, now);
         entityData.set(DANGER_REACTION, (byte) reaction.ordinal());
-        interruptFor(Interruption.SURVIVAL);
     }
 
     /** Call after validation, before installing the new job or taking a snapshot.
