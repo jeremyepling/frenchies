@@ -22,6 +22,7 @@ import net.minecraft.world.InteractionHand;
 //? if >=26.1 {
 import net.minecraft.world.attribute.EnvironmentAttributes;
 //?}
+import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -345,31 +346,41 @@ final class FurnitureGameTests {
         var dog = furnitureDog(h, owner, FrenchieRegistry.TOY_BASKET.get());
         owner.setGameMode(GameType.SURVIVAL);
         var pos = h.absolutePos(new BlockPos(4, 1, 4));
-        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()));
+        var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
+        toy.set(DataComponents.CUSTOM_NAME, Component.literal("Basket visit ball"));
+        owner.setItemInHand(InteractionHand.MAIN_HAND, toy.copy());
         useBasket(h, owner, pos, ToyBasketBlockEntity.BALL);
         var basket = (ToyBasketBlockEntity) h.getLevel().getBlockEntity(pos);
-        h.assertTrue(basket.hasToy(ToyBasketBlockEntity.BALL) && owner.getMainHandItem().isEmpty(),
+        h.assertTrue(ItemStack.matches(toy, basket.getToy(ToyBasketBlockEntity.BALL)) && owner.getMainHandItem().isEmpty(),
                 "Fixture failed to put the ball in the basket");
-        // Keep the dog within visit range while it waits for its entity-specific first visit.
-        // A failed approach can put the next attempt beyond the entire test.
+        // Keep the dog beside the basket during the staggered first-visit delay.
+        dog.goalSelector.removeAllGoals(goal -> goal instanceof RandomStrollGoal);
         dog.snapTo(Vec3.atBottomCenterOf(pos.east()), 0, 0);
-        for (var fence : new BlockPos[]{new BlockPos(4, 1, 5), new BlockPos(5, 1, 5), new BlockPos(6, 1, 4)}) {
-            h.setBlock(fence, Blocks.OAK_FENCE);
-        }
         owner.getInventory().add(new ItemStack(Items.BONE));
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BASKET_CARRY,
                         "Frenchie did not carry the basket toy; " + CompanionPlayTests.playState(h, dog)))
                 .thenExecute(() -> {
                     h.assertTrue(dog.getMouthItem().is(FrenchieRegistry.SQUEAKY_TOY.get()), "Basket prop was not shown in the mouth");
                     h.assertTrue(dog.getOffhandItem().isEmpty(), "Basket prop was moved into real offhand custody");
-                    h.assertTrue(owner.getInventory().countItem(Items.BONE) == 1, "Basket visit changed owner inventory");
+                    h.assertTrue(ItemStack.matches(toy, basket.getToy(ToyBasketBlockEntity.BALL)),
+                            "Carrying the prop changed the stored toy");
+                    h.assertTrue(owner.getInventory().countItem(Items.BONE) == 1
+                                    && owner.getInventory().countItem(toy.getItem()) == 0,
+                            "Basket visit changed owner inventory");
                 }).thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BASKET_WAIT && dog.getMouthItem().isEmpty(),
                         "Frenchie did not put away the toy and look back"))
+                .thenExecute(() -> h.assertTrue(ItemStack.matches(toy, basket.getToy(ToyBasketBlockEntity.BALL)),
+                        "Putting away the prop changed the stored toy"))
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.NONE, "Toy basket visit did not end"))
-                .thenExecute(() -> h.assertTrue(basket.hasToy(ToyBasketBlockEntity.BALL)
-                                && h.getLevel().getEntitiesOfClass(ItemEntity.class, dog.getBoundingBox().inflate(6),
-                                        item -> item.getItem().is(FrenchieRegistry.SQUEAKY_TOY.get())).isEmpty(),
-                        "The decorative visit removed or dropped the stored toy"))
+                .thenExecute(() -> {
+                    h.assertTrue(ItemStack.matches(toy, basket.getToy(ToyBasketBlockEntity.BALL))
+                                    && dog.getOffhandItem().isEmpty()
+                                    && owner.getInventory().countItem(toy.getItem()) == 0
+                                    && h.getLevel().getEntitiesOfClass(ItemEntity.class, dog.getBoundingBox().inflate(6),
+                                            item -> item.getItem().is(toy.getItem())).isEmpty(),
+                            "The visit changed or duplicated the stored toy");
+                    CompanionTravelTests.disconnect(owner);
+                })
                 .thenSucceed();
     }
 
