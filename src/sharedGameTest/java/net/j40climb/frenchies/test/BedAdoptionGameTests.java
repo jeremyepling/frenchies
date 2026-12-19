@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -22,6 +23,13 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+//? if neoforge {
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
+
+import java.util.function.Consumer;
+//?}
 
 import java.util.List;
 
@@ -37,86 +45,119 @@ final class BedAdoptionGameTests {
         var moved = h.absolutePos(new BlockPos(6, 1, 3));
         var ordinary = h.absolutePos(new BlockPos(2, 1, 5));
         var yard = new AABB(original).inflate(8);
+        var inventory = owner.getInventory();
         try {
             place(h, owner, ordinary, new ItemStack(bedBlock));
             h.assertTrue(level.getBlockState(ordinary).is(bedBlock) && owner.getMainHandItem().isEmpty()
-                            && dogs(h, yard).isEmpty(),
-                    "Placing an ordinary dog bed must furnish the yard without spawning a Frenchie");
+                            && dogs(h, yard).isEmpty() && whistleCount(h, owner, yard, 0),
+                    "Placing an ordinary dog bed must furnish the yard without adding a Frenchie or whistle");
 
             var crafted = craft(h);
             h.assertTrue(crafted.is(bedBlock.asItem()) && crafted.getCount() == 1,
                     "The dog bed recipe must produce one bed");
+            inventory.setSelectedSlot(0);
+            for (int slot = 1; slot < Inventory.INVENTORY_SIZE; slot++) {
+                inventory.setItem(slot, new ItemStack(Items.STONE, 64));
+            }
+            owner.setItemInHand(HAND, crafted);
+            h.assertTrue(inventory.getFreeSlot() == -1, "The invitation bed must occupy the last inventory slot");
             level.setBlockAndUpdate(original.above(), Blocks.STONE.defaultBlockState());
             var before = crafted.copy();
             place(h, owner, original, crafted);
             h.assertTrue(level.getBlockState(original).isAir() && dogs(h, yard).isEmpty()
-                            && ItemStack.matches(owner.getMainHandItem(), before),
-                    "A blocked adoption placement must preserve the crafted bed for a retry");
+                            && ItemStack.matches(owner.getMainHandItem(), before) && whistleCount(h, owner, yard, 0),
+                    "A blocked placement must preserve the invitation without adding a Frenchie or whistle");
 
             level.removeBlock(original.above(), false);
+            //? if neoforge {
+            boolean[] canceled = {false};
+            Consumer<BlockEvent.EntityPlaceEvent> listener = event -> {
+                if (event.getLevel() == level && event.getEntity() == owner && event.getPos().equals(original)) {
+                    event.setCanceled(true);
+                    canceled[0] = true;
+                }
+            };
+            NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, BlockEvent.EntityPlaceEvent.class, listener);
+            try {
+                place(h, owner, original, owner.getMainHandItem());
+            } finally {
+                NeoForge.EVENT_BUS.unregister(listener);
+            }
+            h.assertTrue(canceled[0], "The NeoForge listener must veto the owner's placement at the invitation site");
+            h.assertTrue(level.getBlockState(original).isAir() && dogs(h, yard).isEmpty()
+                            && ItemStack.matches(owner.getMainHandItem(), before) && whistleCount(h, owner, yard, 0),
+                    "A canceled placement must preserve the invitation without adding a bed, Frenchie or whistle");
+            //?}
+
             place(h, owner, original, owner.getMainHandItem());
-            h.assertTrue(level.getBlockState(original).is(bedBlock) && owner.getMainHandItem().isEmpty(),
+            h.assertTrue(level.getBlockState(original).is(bedBlock) && inventory.countItem(bedBlock.asItem()) == 0,
                     "The unobstructed retry must consume one crafted bed and place it");
             var spawned = dogs(h, yard);
             h.assertTrue(spawned.size() == 1, "One crafted bed must create exactly one Frenchie");
             var dog = spawned.getFirst();
             var id = dog.getUUID();
             var home = GlobalPos.of(level.dimension(), original);
-            h.assertTrue(!dog.isTame() && dog.isPersistenceRequired() && home.equals(dog.petBed())
-                            && owner.getInventory().countItem(whistle) == 0,
-                    "Placement must create a persistent untamed dog assigned to its bed without giving a whistle");
+            h.assertTrue(dog.isTame() && dog.isOwnedBy(owner) && dog.isPersistenceRequired()
+                            && home.equals(dog.petBed()),
+                    "Placement must immediately tame the persistent Frenchie and assign it to the new bed");
+            h.assertTrue(owner.getMainHandItem().is(whistle) && whistleCount(h, owner, yard, 1)
+                            && inventory.countItem(Items.STONE) == 64 * (Inventory.INVENTORY_SIZE - 1),
+                    "Placement with a full inventory must immediately put the whistle in the slot freed by the bed");
 
-            dog = CompanionTravelTests.reload(h, dog);
-            h.assertTrue(!dog.isTame() && home.equals(dog.petBed()),
-                    "An untamed Frenchie must retain its invitation bed across entity reload");
-            owner.setItemInHand(HAND, new ItemStack(Items.BONE, 2));
-            GameTestPlayers.interact(owner, dog, HAND);
-            h.assertTrue(level.getEntity(id) == dog && dog.isOwnedBy(owner) && home.equals(dog.petBed()),
-                    "Bone taming must keep the spawned dog and its bed assignment");
-            h.assertTrue(owner.getMainHandItem().is(Items.BONE) && owner.getMainHandItem().getCount() == 1
-                            && owner.getInventory().countItem(whistle) == 1,
-                    "Bone taming must consume one bone and give one whistle");
-
-            var restored = CompanionTravelTests.reload(h, dog);
-            h.assertTrue(restored.isOwnedBy(owner) && home.equals(restored.petBed()),
-                    "The serialized dog must retain ownership and its assigned bed");
-
-            owner.setItemInHand(HAND, ItemStack.EMPTY);
-            h.assertTrue(owner.gameMode.destroyBlock(original) && level.getBlockState(original).isAir(),
-                    "The adopter could not break the dog bed in Survival");
-            var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(original).inflate(1),
-                    entity -> entity.getItem().is(bedBlock.asItem()));
-            h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1,
-                    "Breaking the placed bed must drop exactly one bed");
-            var drop = drops.getFirst();
-            drop.setNoPickUpDelay();
-            drop.playerTouch(owner);
-            h.assertTrue(drop.isRemoved() && owner.getMainHandItem().is(bedBlock.asItem())
-                            && owner.getInventory().countItem(bedBlock.asItem()) == 1,
-                    "The player could not recover the sole bed from the world");
-
-            place(h, owner, moved, owner.getMainHandItem());
-            h.assertTrue(level.getBlockState(moved).is(bedBlock) && owner.getMainHandItem().isEmpty(),
-                    "The recovered bed could not be placed at the second site");
-            h.startSequence().thenExecuteFor(5, () -> {
-                var remaining = dogs(h, yard);
-                h.assertTrue(remaining.size() == 1 && remaining.getFirst().getUUID().equals(id)
-                                && remaining.getFirst().isOwnedBy(owner),
-                        "Moving the recovered bed must leave only the original adopted Frenchie");
-                h.assertTrue(owner.getInventory().countItem(whistle) == 1,
-                        "Moving the bed changed whistle custody");
-            }).thenExecute(() -> {
+            h.startSequence().thenExecuteAfter(1, () -> {
                 try {
+                    h.assertTrue(owner.getMainHandItem().is(whistle) && whistleCount(h, owner, yard, 1),
+                            "The whistle must remain in the player's inventory on the next tick");
+                    var restored = CompanionTravelTests.reload(h, dog);
+                    h.assertTrue(restored.isTame() && restored.isOwnedBy(owner) && home.equals(restored.petBed()),
+                            "The serialized dog must retain ownership and its assigned bed");
+
+                    int slot = 1;
+                    inventory.setItem(slot, ItemStack.EMPTY);
+                    inventory.setSelectedSlot(slot);
+                    h.assertTrue(owner.gameMode.destroyBlock(original) && level.getBlockState(original).isAir(),
+                            "The adopter could not break the dog bed in Survival");
+                    var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(original).inflate(1),
+                            entity -> entity.getItem().is(bedBlock.asItem()));
+                    h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1,
+                            "Breaking the placed bed must drop exactly one bed");
+                    var drop = drops.getFirst();
+                    drop.setNoPickUpDelay();
+                    drop.playerTouch(owner);
+                    h.assertTrue(drop.isRemoved() && owner.getMainHandItem().is(bedBlock.asItem())
+                                    && inventory.countItem(bedBlock.asItem()) == 1,
+                            "The player could not recover the sole bed from the world");
+
+                    place(h, owner, moved, owner.getMainHandItem());
+                    h.assertTrue(level.getBlockState(moved).is(bedBlock) && owner.getMainHandItem().isEmpty(),
+                            "The recovered bed could not be placed at the second site");
+                } catch (RuntimeException | Error failure) {
+                    CompanionTravelTests.disconnect(owner);
+                    throw failure;
+                }
+            }).thenExecuteAfter(5, () -> {
+                try {
+                    var remaining = dogs(h, yard);
+                    h.assertTrue(remaining.size() == 1 && remaining.getFirst().getUUID().equals(id)
+                                    && remaining.getFirst().isOwnedBy(owner) && whistleCount(h, owner, yard, 1),
+                            "Moving the recovered bed must preserve the original adopted Frenchie and whistle");
                     owner.setGameMode(GameType.CREATIVE);
                     var creative = h.absolutePos(new BlockPos(6, 1, 6));
                     place(h, owner, creative, craft(h));
-                    h.assertTrue(level.getBlockState(creative).is(bedBlock) && dogs(h, yard).size() == 2
+                    var adopted = dogs(h, yard);
+                    h.assertTrue(level.getBlockState(creative).is(bedBlock) && adopted.size() == 2
+                                    && adopted.stream().anyMatch(other -> !other.getUUID().equals(id)
+                                            && other.isTame() && other.isOwnedBy(owner)
+                                            && GlobalPos.of(level.dimension(), creative).equals(other.petBed()))
                                     && ItemStack.matches(owner.getMainHandItem(), new ItemStack(bedBlock)),
-                            "Creative placement must leave only an ordinary bed in hand after one invitation");
+                            "Creative placement must adopt one more Frenchie and leave an ordinary bed in hand");
+                    h.assertTrue(whistleCount(h, owner, yard, 1),
+                            "A second adoption must leave the player with their existing whistle");
                     var reused = h.absolutePos(new BlockPos(3, 1, 6));
                     place(h, owner, reused, owner.getMainHandItem());
-                    h.assertTrue(level.getBlockState(reused).is(bedBlock) && dogs(h, yard).size() == 2,
-                            "Reusing the Creative bed must not spawn another Frenchie");
+                    h.assertTrue(level.getBlockState(reused).is(bedBlock) && dogs(h, yard).size() == 2
+                                    && whistleCount(h, owner, yard, 1),
+                            "Reusing the Creative bed must leave both adopted Frenchies and the existing whistle");
                 } finally {
                     CompanionTravelTests.disconnect(owner);
                 }
@@ -124,6 +165,40 @@ final class BedAdoptionGameTests {
         } catch (RuntimeException | Error failure) {
             CompanionTravelTests.disconnect(owner);
             throw failure;
+        }
+    }
+
+    static void offhandAdoption(GameTestHelper h) {
+        var level = h.getLevel();
+        var owner = CompanionTravelTests.player(h, 4.5, 5.5);
+        var bed = h.absolutePos(new BlockPos(3, 1, 3));
+        var yard = new AABB(bed).inflate(8);
+        var inventory = owner.getInventory();
+        var filler = new ItemStack(Items.STONE, 64);
+        try {
+            for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+                inventory.setItem(slot, filler.copy());
+            }
+            h.assertTrue(inventory.getFreeSlot() == -1, "Offhand adoption must start with a full main inventory");
+
+            place(h, owner, bed, InteractionHand.OFF_HAND, craft(h));
+            var adopted = dogs(h, yard);
+            h.assertTrue(level.getBlockState(bed).is(FrenchieRegistry.DOG_BED.get()) && adopted.size() == 1
+                            && adopted.getFirst().isTame() && adopted.getFirst().isOwnedBy(owner)
+                            && GlobalPos.of(level.dimension(), bed).equals(adopted.getFirst().petBed()),
+                    "Offhand placement must place the bed and adopt one Frenchie assigned to it");
+            var offhand = owner.getOffhandItem();
+            h.assertTrue(offhand.is(FrenchieRegistry.FRENCHIE_WHISTLE.get()) && offhand.getCount() == 1,
+                    "The whistle must occupy the offhand slot freed by the consumed bed");
+            for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+                h.assertTrue(ItemStack.matches(inventory.getItem(slot), filler),
+                        "Offhand adoption changed main inventory slot " + slot);
+            }
+            h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, yard).isEmpty(),
+                    "Offhand adoption must keep the whistle and inventory contents out of the world");
+            h.succeed();
+        } finally {
+            CompanionTravelTests.disconnect(owner);
         }
     }
 
@@ -143,13 +218,23 @@ final class BedAdoptionGameTests {
     }
 
     private static void place(GameTestHelper h, ServerPlayer player, BlockPos pos, ItemStack stack) {
-        player.setItemInHand(HAND, stack);
+        place(h, player, pos, HAND, stack);
+    }
+
+    private static void place(GameTestHelper h, ServerPlayer player, BlockPos pos, InteractionHand hand, ItemStack stack) {
+        player.setItemInHand(hand, stack);
         var floor = pos.below();
         var hit = new BlockHitResult(Vec3.atBottomCenterOf(pos), Direction.UP, floor, false);
-        player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), HAND, hit);
+        player.gameMode.useItemOn(player, h.getLevel(), player.getItemInHand(hand), hand, hit);
     }
 
     private static List<FrenchieEntity> dogs(GameTestHelper h, AABB yard) {
         return h.getLevel().getEntitiesOfClass(FrenchieEntity.class, yard);
+    }
+
+    private static boolean whistleCount(GameTestHelper h, ServerPlayer player, AABB yard, int count) {
+        var whistle = FrenchieRegistry.FRENCHIE_WHISTLE.get();
+        return player.getInventory().countItem(whistle) == count
+                && h.getLevel().getEntitiesOfClass(ItemEntity.class, yard, entity -> entity.getItem().is(whistle)).isEmpty();
     }
 }

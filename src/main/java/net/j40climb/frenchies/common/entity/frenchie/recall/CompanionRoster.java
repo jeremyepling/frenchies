@@ -31,6 +31,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
@@ -242,9 +243,13 @@ public final class CompanionRoster extends SavedData {
     }
 
     public static void tamed(ServerPlayer owner, FrenchieEntity dog) {
+        tamed(owner, dog, InteractionHand.MAIN_HAND);
+    }
+
+    public static void tamed(ServerPlayer owner, FrenchieEntity dog, InteractionHand hand) {
         var roster = discover(owner);
         track(dog);
-        roster.giveWhistle(owner);
+        roster.giveWhistle(owner, hand);
     }
 
     public static int replaceWhistle(ServerPlayer owner) {
@@ -253,10 +258,10 @@ public final class CompanionRoster extends SavedData {
             tell(owner, roster.scansInProgress > 0 ? "indexing" : "none");
             return 0;
         }
-        return roster.giveWhistle(owner);
+        return roster.giveWhistle(owner, InteractionHand.MAIN_HAND);
     }
 
-    private int giveWhistle(ServerPlayer owner) {
+    private int giveWhistle(ServerPlayer owner, InteractionHand hand) {
         var item = FrenchieRegistry.FRENCHIE_WHISTLE.get();
         if (refreshWhistles(owner)) {
             tell(owner, "have");
@@ -265,11 +270,14 @@ public final class CompanionRoster extends SavedData {
         var whistle = new ItemStack(item);
         nameWhistle(owner, whistle);
         int slot = owner.getInventory().getFreeSlot();
-        if (slot < 0) {
+        if (slot >= 0) {
+            owner.getInventory().setItem(slot, whistle);
+        } else if (hand == InteractionHand.OFF_HAND && owner.getOffhandItem().isEmpty()) {
+            owner.setItemInHand(hand, whistle);
+        } else {
             tell(owner, "make_room");
             return 0;
         }
-        owner.getInventory().setItem(slot, whistle);
         tell(owner, "received");
         return 1;
     }

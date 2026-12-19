@@ -7,8 +7,8 @@ Use means right-click by default. When crouching, put the item you want to use i
 | Item | What to do |
 | --- | --- |
 | Frenchie spawn egg | Spawn a Frenchie in Creative. In Survival, look for a village doghouse. |
-| Freshly crafted dog bed | Place it once in a clear, dry space to meet an untamed Frenchie. Tame it to keep this bed as its home. A moved bed does not summon another dog. |
-| Bone | Offer bones to tame a wild Frenchie. Your first tame gives you a whistle. |
+| Freshly crafted dog bed | Place it in a clear, dry space to get a tamed Frenchie and a whistle. The bed becomes its home. Moving the bed does not summon another dog. |
+| Bone | Offer a bone to tame a wild or village Frenchie and receive a whistle if you need one. |
 | Vanilla wolf food | Feed two standing adult Frenchies to breed a pup. Raw beef and cooked chicken work. |
 | Name tag | Name the dog. Its name also appears on the whistle when selected. |
 | Lead and fence | Leash the dog, then use the fence to tether it. |

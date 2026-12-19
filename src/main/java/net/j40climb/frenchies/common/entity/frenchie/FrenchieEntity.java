@@ -1048,19 +1048,27 @@ public class FrenchieEntity extends TamableAnimal {
                 if (!pPlayer.getAbilities().instabuild) {
                     itemstack.shrink(1);
                 }
-                //? if neoforge {
-                if (EventHooks.onAnimalTame(this, pPlayer)) return InteractionResult.SUCCESS;
-                //?}
-                super.tame(pPlayer);
-                this.navigation.recomputePath();
-                this.setTarget(null);
-                this.level().broadcastEntityEvent(this, (byte)7);
-                toggleSitting();
-                if (pPlayer instanceof ServerPlayer owner) CompanionRoster.tamed(owner, this);
+                if (canAdopt(pPlayer)) adopt(pPlayer, pHand);
                 return InteractionResult.SUCCESS;
             }
         }
         return super.mobInteract(pPlayer, pHand);
+    }
+
+    public boolean canAdopt(Player player) {
+        //? if neoforge {
+        if (EventHooks.onAnimalTame(this, player)) return false;
+        //?}
+        return !isTame();
+    }
+
+    public void adopt(Player player, InteractionHand hand) {
+        super.tame(player);
+        navigation.recomputePath();
+        setTarget(null);
+        level().broadcastEntityEvent(this, (byte) 7);
+        sitDown();
+        if (player instanceof ServerPlayer owner) CompanionRoster.tamed(owner, this, hand);
     }
 
     boolean holdsFetchedItem() {

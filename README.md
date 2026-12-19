@@ -37,7 +37,7 @@ JARs use `frenchies-<minecraft-version>-<loader>-<mod-version>.jar`, for example
 
 ## Meet your Frenchie
 
-Craft a **dog bed** with white wool and red wool side by side above two planks. Place the freshly crafted bed in a dry, open spot with room above it. One untamed Frenchie appears. Offer a bone to tame it and receive your **Frenchie Whistle**. That bed becomes the dog's home. Breaking and moving the bed won't create another dog. Use the whistle to assign the moved bed.
+Craft a **dog bed** with white wool and red wool side by side above two planks. Place the freshly crafted bed in a dry, open spot with room above it. Your Frenchie appears already tamed to you, with that bed as its home. You also get a **Frenchie Whistle** if you don’t already carry one. Breaking and moving the bed won't create another dog. Use the whistle to assign the moved bed.
 
 Frenchies come in fawn and brindle. You can also adopt a village dog or use the Frenchie Spawn Egg in Creative. Offer a bone to tame it, then right-click with an empty hand to switch between sitting and following. Feed two standing adult Frenchies vanilla wolf food, such as raw beef or cooked chicken, to breed a pup.
 

@@ -16,7 +16,7 @@ Pass an explicit `CompanionOrders.Interruption` when stopping work. A survival i
 
 ## Adoption and rescue
 
-Only a freshly crafted dog bed carries an invitation. The placed block and its loot are ordinary furniture. The invited dog remembers the bed through taming. A village dog still releases its village home.
+Only a freshly crafted dog bed carries an invitation. The placed block and its loot are ordinary furniture. The player who places the bed adopts its dog automatically. Finish adoption after item use succeeds so a canceled placement leaves no dog and Survival can use the freed slot for the whistle. A village dog still releases its village home.
 
 CompanionRoster stores one authoritative entity save during an emergency. RESCUING uses the assigned bed as the destination and can complete while the owner is offline. Recheck the bed and safe landing after loading the relevant chunks. On success, start a bed stay. When the bed is gone or unsafe, clear that assignment and use RETURNING to wait for a safe owner landing. Keep the save until the original UUID enters the world. A normal unload, packed dog or courier in transit never warrants creating a replacement.
 

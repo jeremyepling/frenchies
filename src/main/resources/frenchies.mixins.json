@@ -2,7 +2,7 @@
   "required": true,
   "package": "net.j40climb.frenchies.mixin",
   "compatibilityLevel": "JAVA_25",
-  "mixins": ["BoatCaptainMixin", "CompanionEntityStorageMixin", "CompanionFallMixin", "LightningStrikeMixin", "MiningState", "LooseItemAccess", "VillageDoghouseMixin"],
+  "mixins": ["BoatCaptainMixin", "DogBedPlacementMixin", "CompanionEntityStorageMixin", "CompanionFallMixin", "LightningStrikeMixin", "MiningState", "LooseItemAccess", "VillageDoghouseMixin"],
   "client": ["CompanionAttackMixin", "PackedMenuInputMixin"],
   "injectors": { "defaultRequire": 1 }
 }
