@@ -2,8 +2,11 @@ package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages;
+import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -14,15 +17,18 @@ import net.minecraft.world.entity.EntityType;
 /*import net.minecraft.world.entity.EntityTypes;
 *///?}
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.UUID;
 
 import static net.j40climb.frenchies.test.CompanionTravelTests.disconnect;
 import static net.j40climb.frenchies.test.CompanionTravelTests.player;
@@ -203,6 +209,58 @@ final class CompanionSafetyTests {
                             && ItemStack.matches(toy, back.getOffhandItem()),
                     "Reconnecting after an offline void rescue lost the dog or its toy");
         }).thenExecute(() -> disconnect(returning[0])).thenSucceed();
+    }
+
+    static void offlineVoidWithBed(GameTestHelper h) {
+        var owner = player(h, 2.5, 2.5);
+        var level = h.getLevel();
+        var dog = CompanionWhistleTests.dog(h, owner, 6, 3);
+        var id = dog.getUUID();
+        var bed = new BlockPos(2, 1, 3);
+        var home = GlobalPos.of(level.dimension(), h.absolutePos(bed));
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        CompanionRoster.tamed(owner, dog);
+        CompanionWhistleTests.equip(owner);
+        var hit = new BlockHitResult(Vec3.atCenterOf(home.pos()), Direction.UP, home.pos(), false);
+        owner.gameMode.useItemOn(owner, level, owner.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(home.equals(dog.petBed()) && !dog.isStayingAtPetBed(), "Whistle did not assign the bed without starting a stay");
+        var toy = CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()), "Bed rescue squeaker");
+        dog.setItemSlot(EquipmentSlot.OFFHAND, toy.copy());
+        var away = h.absoluteVec(new Vec3(8.5, 1, 8.5));
+        dog.snapTo(away, 0, 0);
+        dog.hurtServer(level, dog.damageSources().cactus(), 1000);
+        h.assertTrue(dog.isAlive() && dog.position().distanceToSqr(away) < 1 && !dog.isStayingAtPetBed(),
+                "Ordinary damage sent the dog to bed");
+        owner.snapTo(h.absoluteVec(new Vec3(12.5, 1, 12.5)), 0, 0);
+        var returning = new ServerPlayer[1];
+        h.startSequence().thenExecute(() -> {
+            disconnect(owner);
+            dog.snapTo(dog.getX(), level.getMinY() - 96, dog.getZ(), 0, 0);
+        }).thenWaitUntil(() -> {
+            h.assertTrue(level.getServer().getPlayerList().getPlayer(owner.getUUID()) == null, "Owner was online during recovery");
+            h.assertTrue(level.getEntity(id) instanceof FrenchieEntity back && back.isAlive()
+                            && home.pos().closerToCenterThan(back.position(), 3),
+                    "The original dog did not return to its assigned bed with the owner offline");
+        }).thenExecute(() -> {
+            assertBedReturn(h, id, home, toy);
+            returning[0] = reconnect(h, owner);
+            returning[0].snapTo(h.absoluteVec(new Vec3(12.5, 1, 12.5)), 0, 0);
+        }).thenExecuteFor(25, () -> {
+            assertBedReturn(h, id, home, toy);
+            h.assertTrue(returning[0].getInventory().countItem(toy.getItem()) == 0,
+                    "Reconnecting duplicated the dog's toy into the owner's inventory");
+        }).thenExecute(() -> disconnect(returning[0])).thenSucceed();
+    }
+
+    private static void assertBedReturn(GameTestHelper h, UUID id, GlobalPos home, ItemStack toy) {
+        var level = h.getLevel();
+        var back = (FrenchieEntity) level.getEntity(id);
+        h.assertTrue(back != null && back.isAlive() && back.isStayingAtPetBed() && home.equals(back.petBed())
+                        && back.isWithinHome(back.blockPosition()) && level.noCollision(back, back.getBoundingBox())
+                        && ItemStack.matches(toy, back.getOffhandItem()),
+                "The rescued dog lost its safe bed stay or named toy");
+        h.assertTrue(level.getEntitiesOfClass(ItemEntity.class, back.getBoundingBox().inflate(16),
+                item -> ItemStack.matches(item.getItem(), toy)).isEmpty(), "The rescued dog also dropped its toy");
     }
 
     static void rescue(GameTestHelper h, boolean voidFall) {

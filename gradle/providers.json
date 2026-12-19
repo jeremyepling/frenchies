@@ -30,7 +30,8 @@
       "tests": [
         "sophisticated_backpack_custody",
         "sophisticated_backpack_menu",
-        "sophisticated_backpack_persistence"
+        "sophisticated_backpack_persistence",
+        "sophisticated_backpack_death_recovery"
       ],
       "client": "backpack"
     },

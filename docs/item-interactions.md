@@ -7,6 +7,7 @@ Use means right-click by default. When crouching, put the item you want to use i
 | Item | What to do |
 | --- | --- |
 | Frenchie spawn egg | Spawn a Frenchie in Creative. In Survival, look for a village doghouse. |
+| Freshly crafted dog bed | Place it once in a clear, dry space to meet an untamed Frenchie. Tame it to keep this bed as its home. A moved bed does not summon another dog. |
 | Bone | Offer bones to tame a wild Frenchie. Your first tame gives you a whistle. |
 | Vanilla wolf food | Feed two standing adult Frenchies to breed a pup. Raw beef and cooked chicken work. |
 | Name tag | Name the dog. Its name also appears on the whistle when selected. |
@@ -33,7 +34,7 @@ Use means right-click by default. When crouching, put the item you want to use i
 
 | Item | What to do |
 | --- | --- |
-| Dog bed and whistle | Use the whistle on a dog bed with the selected dog within 12 blocks to assign it. Repeat to clear. Crouch-use the whistle on the bed to send the dog there. Choose **Follow** or call the dog before starting fetch or agility. |
+| Dog bed and whistle | Use the whistle on a dog bed with the selected dog within 12 blocks to assign it as the rescue destination. Repeat to clear. Crouch-use the whistle on the bed to send the dog there. Choose **Follow** or call the dog before starting fetch or agility. |
 | Player bed | Sleep within ten blocks of your dog for two minutes of Well Rested and 10% faster block breaking after a full night together. Crouch-use the bed empty-handed to send a dog home. |
 | Toy basket | Store a squeaky toy or bubble toy. Aim at a toy and use an empty hand to retrieve it. Dogs dismissed to a nearby bed can help themselves. |
 | Feeding station | Place it to set out food and water. Glow berries are a crafting ingredient. |
