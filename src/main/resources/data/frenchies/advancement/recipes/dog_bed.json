@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_bed_wool": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [{ "items": ["minecraft:white_wool", "minecraft:red_wool"] }]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": ["frenchies:dog_bed"]
+  }
+}

@@ -15,6 +15,7 @@ import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEquipmen
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayBubbleEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.SqueakyToyProjectile;
 import net.j40climb.frenchies.common.item.BubbleToyItem;
+import net.j40climb.frenchies.common.item.DogBedItem;
 import net.j40climb.frenchies.common.item.DogTreatItem;
 import net.j40climb.frenchies.common.item.FrenchieWhistleItem;
 import net.j40climb.frenchies.common.item.SqueakyToyItem;
@@ -219,7 +220,9 @@ public final class FrenchieRegistry extends FrenchieRegistries {
         Supplier<Block> block = BLOCKS.register(name, () -> factory.apply(
                 BlockBehaviour.Properties.of().setId(key).strength(0.8F).noOcclusion()));
         item(name, properties -> {
-            var blockItem = new BlockItem(block.get(), properties.useBlockDescriptionPrefix());
+            var blockItem = "dog_bed".equals(name)
+                    ? new DogBedItem(block.get(), properties.useBlockDescriptionPrefix())
+                    : new BlockItem(block.get(), properties.useBlockDescriptionPrefix());
             //? if fabric {
             /*blockItem.registerBlocks(Item.BY_BLOCK, blockItem);
             *///?}

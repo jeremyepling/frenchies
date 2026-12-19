@@ -369,8 +369,20 @@ public class FrenchieEntity extends TamableAnimal {
 
     public @Nullable GlobalPos petBed() { return petBed; }
 
-    public void setVillageHome(BlockPos bed) {
+    private boolean adoptionHome;
+
+    public void setAdoptionHome(BlockPos bed) {
         if (isTame()) return;
+        setUntamedHome(bed, true);
+        setPersistenceRequired();
+    }
+
+    public void setVillageHome(BlockPos bed) {
+        if (!isTame()) setUntamedHome(bed, false);
+    }
+
+    private void setUntamedHome(BlockPos bed, boolean retainOnAdoption) {
+        adoptionHome = retainOnAdoption;
         petBed = GlobalPos.of(level().dimension(), bed.immutable());
         setHomeTo(bed.immutable(), 7);
     }
@@ -879,7 +891,11 @@ public class FrenchieEntity extends TamableAnimal {
         super.setTame(tamed, applySideEffects);
         if (tamed) {
             if (adopted && petBed != null) {
-                petBed = null;
+                if (!adoptionHome || petBed.dimension() != level().dimension()
+                        || level().hasChunkAt(petBed.pos()) && !level().getBlockState(petBed.pos()).is(FrenchieRegistry.DOG_BED.get())) {
+                    petBed = null;
+                }
+                adoptionHome = false;
                 if (!mayBeLeashed()) clearHome();
                 setFrenchieSleeping(false);
             }
@@ -1122,6 +1138,7 @@ public class FrenchieEntity extends TamableAnimal {
         logistics.save(output);
         if (exerciseWheel != null) output.store("FrenchieExerciseWheel", GlobalPos.CODEC, exerciseWheel);
         if (stayingAtPetBed) output.putBoolean("FrenchieStayAtPetBed", true);
+        if (adoptionHome) output.putBoolean("FrenchieAdoptionHome", true);
         if (petBed != null) output.store("FrenchiePetBed", GlobalPos.CODEC, petBed);
         output.putBoolean("HasToyStick", entityData.get(HAS_TOY_STICK));
         play.save(output);
@@ -1150,6 +1167,7 @@ public class FrenchieEntity extends TamableAnimal {
         exerciseWheel = LogisticsPlatform.available() ? input.read("FrenchieExerciseWheel", GlobalPos.CODEC).orElse(null) : null;
         entityData.set(EXERCISE, exerciseWheel == null ? (byte) 0 : (byte) 1);
         petBed = input.read("FrenchiePetBed", GlobalPos.CODEC).orElse(null);
+        adoptionHome = !isTame() && petBed != null && input.getBooleanOr("FrenchieAdoptionHome", false);
         stayingAtPetBed = isTame() && !isOrderedToSit() && petBed != null
                 && petBed.dimension() == level().dimension() && input.getBooleanOr("FrenchieStayAtPetBed", false);
         if (stayingAtPetBed) setHomeTo(petBed.pos(), PET_BED_ROAM_RADIUS);

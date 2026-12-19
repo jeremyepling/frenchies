@@ -93,6 +93,7 @@ public record CompanionTests(
         }
         *///?}
         registerPlayTest(yard, "village_doghouse_generation", 200, VillageDoghouseGenerationTests::generation);
+        registerStructureTest(defaultEnv, "frenchie_bed_adoption", yard, 100, BedAdoptionGameTests::adoption);
         registerPlayTest(yard, "companion_reaction_snow", 1400, TestEnvironmentDefinition.Weather.Type.RAIN,
                 CompanionWeatherTests::snow);
         registerPlayTest(yard, "companion_reaction_rain", 3200, TestEnvironmentDefinition.Weather.Type.RAIN,

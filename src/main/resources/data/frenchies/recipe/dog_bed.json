@@ -12,6 +12,10 @@
   },
   "result": {
     "id": "frenchies:dog_bed",
-    "count": 1
+    "count": 1,
+    "components": {
+      "minecraft:custom_data": { "FrenchiesAdoption": true },
+      "minecraft:max_stack_size": 1
+    }
   }
 }
