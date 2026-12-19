@@ -213,16 +213,19 @@ public final class BubblePlayGoal extends Goal {
         Vec3 direction = offset.normalize();
         // Try a short step around a dog that is pursuing a neighboring bubble.
         float side = dog.getId() % 2 == 0 ? 0.85F : -0.85F;
-        if (step(direction) || step(direction.yRot(side)) || step(direction.yRot(-side))) {
+        // A second hunter can be standing just beyond the last bubble. Only require
+        // clearance to the takeoff point, and let a passing dog finish its landing.
+        double stride = Math.min(0.73, offset.length() - 0.22);
+        if (step(direction, stride) || step(direction.yRot(side), stride) || step(direction.yRot(-side), stride)) {
             blockedTicks = 0;
         } else {
             halt();
-            if (++blockedTicks >= 6) nextBubble();
+            if (++blockedTicks >= 20) nextBubble();
         }
     }
 
-    private boolean step(Vec3 direction) {
-        Vec3 goal = dog.position().add(direction.scale(0.73));
+    private boolean step(Vec3 direction, double stride) {
+        Vec3 goal = dog.position().add(direction.scale(stride));
         if (!PlaySafety.clearGroundSegment(dog, dog.position(), goal)) return false;
         dog.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, 1.35);
         return true;

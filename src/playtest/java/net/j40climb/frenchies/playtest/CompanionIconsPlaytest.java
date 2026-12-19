@@ -43,8 +43,8 @@ import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 //?}
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -150,21 +150,22 @@ final class CompanionIconsPlaytest {
         clickDog(t, dogId, false);
         t.awaitClient("Wait for Pip to follow the new trail", mc ->
                 mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog && dog.isDeathTracking());
-        t.server("Stand beside Pip to lift the tracking dog", p -> {
+        t.server("Equip the carrier and approach Pip with an empty hand", p -> {
             var dog = (FrenchieEntity)PlaytestLevel.of(p).getEntity(dogId[0]);
-            //? if <26.3 {
             p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
-            //?}
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             p.teleportTo(PlaytestLevel.of(p), dog.getX() - 1.5, dog.getY(), dog.getZ() + 1, Set.of(), 100, 15, true);
         });
-        //? if <26.3 {
-        t.awaitClient("Verify the owner is wearing the carrier", mc ->
-                mc.player.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.FRONT_PACK.get()));
-        //?}
+        t.awaitClient("See the equipped carrier, empty hand, and active trail", mc ->
+                mc.player.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.FRONT_PACK.get())
+                        && mc.player.getMainHandItem().isEmpty()
+                        && mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog && dog.isDeathTracking());
         clickDog(t, dogId, true);
+        t.awaitClient("Choose Carry in Pip's owner menu", mc -> DeliveryPlaytest.pressOwnerAction(mc, "carry"));
         t.awaitClient("Verify the packed dog kept its tracking icon and name", mc -> {
             var pack = FrontpackAttachments.pack(mc.player);
-            return pack.hasCarriedFrenchie() && pack.frenchieNBT().contains("FrenchieDeathTrail")
+            return mc.screen == null && mc.level.getEntity(dogId[0]) == null
+                    && pack.hasCarriedFrenchie() && pack.frenchieNBT().contains("FrenchieDeathTrail")
                     && pack.frenchieNBT().contains("CustomName");
         });
         t.client("Frame the carried dog's nameplate", mc -> {
@@ -219,6 +220,7 @@ final class CompanionIconsPlaytest {
             mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
             return mc.player.isShiftKeyDown() == crouch && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
         });
+        if (crouch) t.awaitServer("Synchronize crouch before opening the owner menu", p -> p.isShiftKeyDown());
         t.client("Press use on the dog", mc -> PlaytestPlatform.use(mc));
     }
 
