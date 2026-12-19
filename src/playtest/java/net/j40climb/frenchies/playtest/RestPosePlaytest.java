@@ -1,7 +1,6 @@
 package net.j40climb.frenchies.playtest;
 
 import com.mojang.logging.LogUtils;
-import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieModel;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderState;
@@ -35,14 +34,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.sound.PlaySoundSourceEvent;
 
 import java.util.Set;
 
-@EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 public final class RestPosePlaytest {
     private static final BlockPos CENTER = new BlockPos(8, 290, 8);
     private static volatile boolean heardSnore;
@@ -262,11 +256,9 @@ public final class RestPosePlaytest {
         return parts.getChild("root").getChild("carried_dog").getChild("frenchie").getChild("body").getChild("head");
     }
 
-    @SubscribeEvent
-    public static void hearSnore(PlaySoundSourceEvent event) {
+    static void hearSnore(net.minecraft.client.resources.sounds.SoundInstance sound) {
         if (!"rest".equals(System.getProperty("frenchies.playtest.scenario"))) return;
         var mc = Minecraft.getInstance();
-        var sound = event.getSound();
         if (mc.player != null && sound.getIdentifier().equals(FrenchieRegistry.FRENCHIE_SNORE.get().location())
                 && mc.player.distanceToSqr(sound.getX(), sound.getY(), sound.getZ()) < 1
                 && sound.getVolume() < 0.5F) heardSnore = true;

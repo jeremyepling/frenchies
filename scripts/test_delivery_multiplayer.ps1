@@ -1,5 +1,5 @@
 #Requires -Version 7.0
-# Two offline development clients connect only to a disposable loopback server.
+# NeoForge only. Two offline development clients connect only to a disposable loopback server.
 param(
     [switch]$Offline,
     [ValidateSet('delivery','play','whistle','legacy','explorer')][string]$Scenario = 'delivery',

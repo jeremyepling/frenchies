@@ -10,7 +10,6 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -99,7 +98,7 @@ final class DogTreatKitchenPlaytest {
             return mc.player.getMainHandItem().is(stew) && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
         });
         t.screenshot("farmers-delight-kitchen-before-feeding", mc -> mc.getToastManager().clear());
-        t.client("Feed the Frenchie the real cooked serving", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Feed the Frenchie the real cooked serving", mc -> PlaytestPlatform.use(mc));
         t.awaitClient("Observe the reward and the returned empty bowl", mc ->
                 mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog && dog.celebrationBow(1) > 0
                         && mc.player.getItemInHand(InteractionHand.MAIN_HAND).is(Items.BOWL));

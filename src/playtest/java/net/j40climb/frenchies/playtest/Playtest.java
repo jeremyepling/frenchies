@@ -1,17 +1,12 @@
 package net.j40climb.frenchies.playtest;
 
 import com.mojang.logging.LogUtils;
-import net.j40climb.frenchies.Frenchies;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.slf4j.Logger;
 
 import java.io.IOException;
@@ -27,7 +22,6 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** Drives one real client and its integrated server. Only loaded by the playtest run. */
-@EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 public final class Playtest {
     private static final Logger LOG = LogUtils.getLogger();
     private static final long TIMEOUT = Duration.ofSeconds(35).toNanos();
@@ -70,7 +64,9 @@ public final class Playtest {
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
             //? if >=26.1 {
+            //? if neoforge {
             case "backpack" -> BackpackPlaytest.steps(this, phase);
+            //?}
             case "kitchen" -> DogTreatKitchenPlaytest.steps(this, phase);
             case "adventureflight" -> AdventureOutfitPlaytest.flight(this, phase);
             //?}
@@ -144,8 +140,7 @@ public final class Playtest {
         if (!condition) throw new AssertionError(message);
     }
 
-    @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
+    static void tick() {
         String path = System.getProperty("frenchies.playtest.directory");
         if (path == null) return;
         Minecraft mc = Minecraft.getInstance();

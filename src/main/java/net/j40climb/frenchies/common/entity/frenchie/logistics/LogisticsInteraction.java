@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerPlayer;
 /** Allow owners to recover cargo from older saves. */
 public final class LogisticsInteraction {
     public static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
-        //? if >=26.1 {
         dispatcher.register(net.minecraft.commands.Commands.literal("frenchie")
                 .then(net.minecraft.commands.Commands.literal("logistics")
                         .then(net.minecraft.commands.Commands.literal("clear")
@@ -23,7 +22,6 @@ public final class LogisticsInteraction {
                                                     dog.logistics().hasUnresolvedCargo() ? "unavailable" : "inventory_full");
                                             return cleared ? 1 : 0;
                                         })))));
-        //?}
     }
     private static void message(ServerPlayer owner, String key) {
         CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.logistics." + key));

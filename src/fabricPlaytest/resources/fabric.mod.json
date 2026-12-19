@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "frenchies_playtest",
+  "version": "1",
+  "name": "Frenchies client playtests",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.j40climb.frenchies.playtest.PlaytestPlatform"]
+  },
+  "mixins": ["frenchies-playtest.mixins.json"],
+  "depends": { "frenchies": "*" }
+}

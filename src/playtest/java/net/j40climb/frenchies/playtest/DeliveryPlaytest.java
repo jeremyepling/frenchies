@@ -7,7 +7,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryScreen;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -63,7 +62,7 @@ final class DeliveryPlaytest {
                 *///?}
                 return mc.player.getMainHandItem().isEmpty() && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(BED);
             });
-            t.client("Right-click the bed to set the vanilla respawn point", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+            t.client("Right-click the bed to set the vanilla respawn point", mc -> PlaytestPlatform.use(mc));
             t.awaitServer("The blue bed is the owner's respawn point", p -> p.getRespawnConfig() != null
                     && BED.equals(p.getRespawnConfig().respawnData().pos()) && !p.getRespawnConfig().forced());
             selectSlot(t, 0);
@@ -172,7 +171,7 @@ final class DeliveryPlaytest {
                     && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos);
         });
         t.screenshot("mailbox-at-dispatch");
-        t.client("Right-click the mailbox", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Right-click the mailbox", mc -> PlaytestPlatform.use(mc));
         t.awaitClient("The owner sees three rows of mailbox slots above their inventory", mc -> mc.screen != null
                 && mc.screen.getTitle().equals(Component.translatable("block.frenchies.mailbox"))
                 && mc.player.containerMenu instanceof net.minecraft.world.inventory.ChestMenu chest
@@ -188,7 +187,7 @@ final class DeliveryPlaytest {
                     && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
         });
         t.awaitServer("The sender is crouching", ServerPlayer::isShiftKeyDown);
-        t.client("Use the dog to open its owner menu", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Use the dog to open its owner menu", mc -> PlaytestPlatform.use(mc));
         t.awaitClient("Choose Send package from the owner menu", mc -> pressOwnerAction(mc, "send_package"));
         t.client("Release crouch", mc -> mc.options.keyShift.setDown(false));
         t.awaitClient("Choose the owner's registered mailbox from the destination list", mc ->
@@ -261,7 +260,7 @@ final class DeliveryPlaytest {
             return (withParcel ? ItemStack.matches(mc.player.getMainHandItem(), parcel()) : mc.player.getMainHandItem().isEmpty())
                     && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
         });
-        t.client("Right-click the courier", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Right-click the courier", mc -> PlaytestPlatform.use(mc));
     }
 
     private static void openChooser(Playtest t) {

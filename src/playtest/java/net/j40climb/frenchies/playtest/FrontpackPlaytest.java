@@ -1,11 +1,11 @@
 package net.j40climb.frenchies.playtest;
 
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.test.FrenchiePen;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -92,20 +92,20 @@ final class FrontpackPlaytest {
             pickUpDog(t);
         }
         t.awaitServer("Check the original dog is inside the pack and absent from the pen", p -> {
-            var data = p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA);
+            var data = FrontpackAttachments.pack(p);
             return data.hasCarriedFrenchie() && data.frenchieNBT().read("UUID", UUIDUtil.CODEC).filter(DOG_ID::equals).isPresent()
                     && data.frenchieNBT().getIntOr("Variant", -1) == COAT.getId() && dogCount(p) == 0;
         });
         t.awaitClient("Check the tracked pack uses the brindle variant", mc -> {
             return mc.level.getEntity(DOG_ID) == null
-                    && mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).carriedCoat() == COAT;
+                    && FrontpackAttachments.pack(mc.player).carriedCoat() == COAT;
         });
         if (phase == 1) {
             t.server("Kill the carrier while the Frenchie is packed", p -> p.kill(PlaytestLevel.of(p)));
             t.awaitClient("Wait for the carrier's death screen", mc -> mc.screen instanceof DeathScreen);
             t.client("Request vanilla respawn", mc -> mc.player.respawn());
             t.awaitServer("Verify respawn retained the same packed dog", p -> p.isAlive()
-                    && p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).frenchieNBT()
+                    && FrontpackAttachments.pack(p).frenchieNBT()
                     .read("UUID", UUIDUtil.CODEC).filter(DOG_ID::equals).isPresent());
             t.server("Return the carrier to the cleared plot", p -> p.teleportTo(
                     PlaytestLevel.of(p).getServer().overworld(), PLAYER_START.x, PLAYER_START.y, PLAYER_START.z,
@@ -141,7 +141,7 @@ final class FrontpackPlaytest {
         usePackInAir(t, InteractionHand.OFF_HAND, DyeColor.LIME, false);
         t.awaitServer("Swap the held pack without releasing the Frenchie to the empty main hand", p ->
                 hasDye(p.getItemBySlot(EquipmentSlot.CHEST), DyeColor.LIME) && hasDye(p.getOffhandItem(), DyeColor.RED)
-                        && p.getMainHandItem().isEmpty() && p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie()
+                        && p.getMainHandItem().isEmpty() && FrontpackAttachments.pack(p).hasCarriedFrenchie()
                         && PlaytestLevel.of(p).getEntity(DOG_ID) == null && p.getInventory().countItem(FrenchieRegistry.FRONT_PACK.get()) == 2);
         t.awaitClient("Wear the lime carrier with the red spare in hand", mc ->
                 hasDye(mc.player.getItemBySlot(EquipmentSlot.CHEST), DyeColor.LIME) && hasDye(mc.player.getOffhandItem(), DyeColor.RED));
@@ -192,7 +192,11 @@ final class FrontpackPlaytest {
             var inventory = (InventoryScreen) mc.screen;
             var slot = inventory.getMenu().getSlot(InventoryMenu.USE_ROW_SLOT_START + 1);
             int scale = mc.getWindow().getGuiScale();
-            //? if <26.3 {
+            //? if fabric {
+            /*var screen = (net.j40climb.frenchies.playtest.mixin.ContainerScreenAccess) inventory;
+            dyedSlot[0] = (screen.frenchies$left() + slot.x) * scale;
+            dyedSlot[1] = (screen.frenchies$top() + slot.y) * scale;
+            *///?} else if <26.3 {
             dyedSlot[0] = (inventory.getGuiLeft() + slot.x) * scale;
             dyedSlot[1] = (inventory.getGuiTop() + slot.y) * scale;
             //?} else {
@@ -212,7 +216,7 @@ final class FrontpackPlaytest {
                 mc.player.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.FRONT_PACK.get()));
         pickUpDog(t);
         t.awaitClient("Wait for the washed carrier after putting it on and picking up the dog", mc ->
-                mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).carriedCoat() == COAT);
+                FrontpackAttachments.pack(mc.player).carriedCoat() == COAT);
         framePlayer(t);
         t.screenshot("frontpack-rejoined");
         t.awaitClient("Check red and lime fabric pixels returned to the original carrier color after washing",
@@ -225,13 +229,13 @@ final class FrontpackPlaytest {
         t.screenshot("frontpack-packed-owner-menu");
         DeliveryPlaytest.closeWithEscape(t, OwnerScreen.class);
         t.awaitServer("Closing the menu leaves one packed dog and all torches", p ->
-                p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie() && PlaytestLevel.of(p).getEntity(DOG_ID) == null
+                FrontpackAttachments.pack(p).hasCarriedFrenchie() && PlaytestLevel.of(p).getEntity(DOG_ID) == null
                         && p.getOffhandItem().is(Items.TORCH) && p.getOffhandItem().getCount() == 13);
         openPackedMenu(t);
         t.awaitClient("Choose Put Down in the packed dog menu", mc -> DeliveryPlaytest.pressOwnerAction(mc, "put_down"));
         t.awaitServer("Verify the only dog has the same UUID, owner and coat after restart", FrontpackPlaytest::isRestored);
         t.awaitClient("Check the pack disappeared and the restored dog synchronized", mc ->
-                !mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie()
+                !FrontpackAttachments.pack(mc.player).hasCarriedFrenchie()
                         && mc.level.getEntity(DOG_ID) instanceof FrenchieEntity dog && dog.isOwnedBy(mc.player) && dog.getVariant() == COAT);
         t.server("Stow the unchanged torches for the empty-hand comparison", p -> {
             Playtest.require(p.getOffhandItem().is(Items.TORCH) && p.getOffhandItem().getCount() == 13,
@@ -245,7 +249,7 @@ final class FrontpackPlaytest {
             mc.player.setYRot(0);
         });
         t.awaitClient("Verify the second click will also hit empty air", FrontpackPlaytest::aimingAtAir);
-        t.client("Right-click empty air a second time", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Right-click empty air a second time", mc -> PlaytestPlatform.use(mc));
         firstPersonViews(t, false);
         t.awaitClient("Compare the first-person view with the dog inside and outside the pack", mc -> {
             var shots = mc.gameDirectory.toPath().resolve("screenshots");
@@ -274,7 +278,7 @@ final class FrontpackPlaytest {
                     && mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS;
         });
         t.awaitServer("Synchronize the carrier's crouch input before equipping", p -> p.isShiftKeyDown() == crouching);
-        t.client("Right-click the " + hand + " front pack into the chest slot", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Right-click the " + hand + " front pack into the chest slot", mc -> PlaytestPlatform.use(mc));
     }
 
     static void openPackedMenu(Playtest t) {
@@ -287,7 +291,7 @@ final class FrontpackPlaytest {
         t.awaitClient("Raycast empty air with a free main hand and offhand torches", mc ->
                 aimingAtAir(mc) && mc.player.getOffhandItem().is(Items.TORCH));
         t.awaitServer("The carrier sees the owner crouching", p -> p.isShiftKeyDown());
-        t.client("Open the packed dog menu", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Open the packed dog menu", mc -> PlaytestPlatform.use(mc));
         t.awaitClient("See the packed dog menu", mc -> mc.screen instanceof OwnerScreen);
     }
 
@@ -308,7 +312,7 @@ final class FrontpackPlaytest {
                     && mc.player.getMainHandItem().isEmpty()
                     && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
         });
-        t.client("Open the owner menu", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Open the owner menu", mc -> PlaytestPlatform.use(mc));
         t.awaitClient("Choose the equipped front pack", mc -> DeliveryPlaytest.pressOwnerAction(mc, "carry"));
     }
 
@@ -387,7 +391,7 @@ final class FrontpackPlaytest {
                             && mc.getCameraEntity() == mc.player && Math.abs(mc.gameRenderer.getMainCamera().xRot() - pitch) < 0.1
                             && hasDye(mc.player.getItemBySlot(EquipmentSlot.CHEST), DyeColor.RED)
                             && mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty()
-                            && mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie() == packed;
+                            && FrontpackAttachments.pack(mc.player).hasCarriedFrenchie() == packed;
             });
             t.screenshot("frontpack-first-person-" + label + "-" + angle);
         }
@@ -473,7 +477,7 @@ final class FrontpackPlaytest {
     }
 
     static boolean isRestored(ServerPlayer p) {
-        return !p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie()
+        return !FrontpackAttachments.pack(p).hasCarriedFrenchie()
                 && PlaytestLevel.of(p).getEntity(DOG_ID) instanceof FrenchieEntity dog && dog.isOwnedBy(p)
                 && dog.getVariant() == COAT && dog.getBoundingBox().intersects(TEST_AREA) && dogCount(p) == 1;
     }

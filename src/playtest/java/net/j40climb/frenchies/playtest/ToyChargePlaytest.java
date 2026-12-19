@@ -5,11 +5,9 @@ import java.io.IOException;
 import java.util.Set;
 import java.util.function.Predicate;
 import javax.imageio.ImageIO;
-import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.item.SqueakyToyItem;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
@@ -19,12 +17,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
-@EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 final class ToyChargePlaytest {
     private static final BlockPos START = new BlockPos(0, 240, 0);
     private static final Component TOY_NAME = Component.literal("Charge test squeaker");
@@ -62,7 +55,7 @@ final class ToyChargePlaytest {
         });
         t.client("Press use for a standing quick tap", mc -> {
             mc.options.keyUse.setDown(true);
-            KeyMapping.click(mc.options.keyUse.getKey());
+            PlaytestPlatform.use(mc);
         });
         t.client("Release the quick tap", mc -> mc.options.keyUse.setDown(false));
         t.awaitServer("Confirm the squeak cooldown and the original toy in hand", player -> {
@@ -86,7 +79,7 @@ final class ToyChargePlaytest {
         t.client("Press and hold use while standing", mc -> {
             pending = partial;
             mc.options.keyUse.setDown(true);
-            KeyMapping.click(mc.options.keyUse.getKey());
+            PlaytestPlatform.use(mc);
         });
         t.awaitClient("Capture the partially charged frame", mc -> partial.scale > 0);
         t.client("Watch for the meter to reach full charge", mc -> pending = full);
@@ -132,8 +125,7 @@ final class ToyChargePlaytest {
     }
 
     // Read the rendered frame while the charge state is visible, even if several ticks run before the next frame.
-    @SubscribeEvent
-    public static void afterFrame(RenderFrameEvent.Post event) {
+    static void afterFrame() {
         if (pending == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (pending.when.test(mc)) {

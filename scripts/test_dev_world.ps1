@@ -3,7 +3,9 @@
 [CmdletBinding(DefaultParameterSetName = 'Selected')]
 param(
     [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4', '26.4.1')]
-    [string]$Target = '26.1.2',
+    [string]$Target = '26.3',
+    [ValidateSet('fabric', 'neoforge')][string]$Loader = 'fabric',
+    [switch]$PrepareOnly,
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
     [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen')]
     [string[]]$Scenario,
@@ -22,12 +24,23 @@ if ($All) {
     throw 'Choose a client scenario, e.g. -Scenario delivery, or use -All for the full gameplay suite.'
 }
 $checkout = Split-Path $PSScriptRoot -Parent
+# Keep the existing Create yard, accessory profiles and Sophisticated Backpacks on NeoForge.
+if (!$PSBoundParameters.ContainsKey('Loader') -and ($AccessoryJar -or 'backpack' -in $Scenario -or $Target -eq '1.21.1')) {
+    $Loader = 'neoforge'
+}
+$Loader = $Loader.ToLowerInvariant()
+if ('backpack' -in $Scenario -and $Loader -ne 'neoforge') {
+    throw 'The Sophisticated Backpacks scenario requires -Loader neoforge.'
+}
+if (('backpack' -in $Scenario -or 'kitchen' -in $Scenario) -and $Target -notin '26.1.2', '26.3') {
+    throw 'The pinned kitchen and backpack providers are available for Minecraft 26.1.2 and 26.3.'
+}
 if ($Target -eq '1.21.1') {
     if ($All) { $Scenario = @($Scenario | Where-Object { $_ -ne 'adventureflight' }) }
     elseif ('adventureflight' -in $Scenario) { throw 'The Happy Ghast flight scenario requires Minecraft 26.1.2 or later.' }
 }
-$targetDir = Join-Path $checkout "versions/${Target}-neoforge"
-$project = ":${Target}-neoforge"
+$targetDir = Join-Path $checkout "versions/$Target-$Loader"
+$project = ":$Target-$Loader"
 $runId = [guid]::NewGuid().ToString('N')
 $runRoot = Join-Path $targetDir ".tmp/world-playtests/$runId"
 $base = $null
@@ -40,8 +53,11 @@ if (!$SourceWorld -or $SourceWorld.EndsWith('.zip')) {
         $workspace = Join-Path $parent.FullName 'workspace'
         $yard = Join-Path $workspace 'manual-playtests/frenchies-field-day'
         if (!$SourceWorld -and !$AccessoryJar) {
-            $base = Join-Path $yard "Base-$Target-neoforge.zip"
-            if ($Target -eq '1.21.1' -and !(Test-Path -LiteralPath $base)) {
+            $base = Join-Path $yard "Base-$Target-$Loader-frenchies.zip"
+            if (!(Test-Path -LiteralPath $base)) {
+                $base = Join-Path $yard "Base-$Target-$Loader.zip"
+            }
+            if ($Target -eq '1.21.1' -and $Loader -eq 'neoforge' -and !(Test-Path -LiteralPath $base)) {
                 $base = Join-Path $yard 'Base-1.21.1.zip'
             }
             if (Test-Path -LiteralPath $base) { $SourceWorld = $base }
@@ -50,23 +66,29 @@ if (!$SourceWorld -or $SourceWorld.EndsWith('.zip')) {
     if ($SourceWorld) {
         if (!$parent) { throw 'Install minecraft-workspace to use Field Day archives.' }
         $source = Join-Path $runRoot 'baseline'
-        python -B "$workspace/tools/playtest/world_recipe.py" $SourceWorld $source --minecraft $Target --loader neoforge
+        $modFilter = @()
+        if (!$AccessoryJar -and (Split-Path $SourceWorld -Leaf) -eq "Base-$Target-$Loader-frenchies.zip") {
+            $modFilter = @('--mods', 'frenchies')
+        }
+        python -B "$workspace/tools/playtest/world_recipe.py" $SourceWorld $source --minecraft $Target --loader $Loader @modFilter
         if ($LASTEXITCODE) { throw "Cannot load Field Day archive $SourceWorld" }
         $receipt = Get-Content -Raw -LiteralPath "$source/world-recipe.json" | ConvertFrom-Json
-        if (!$AccessoryJar -and $SourceWorld -eq $base -and $Target -eq '1.21.1') {
+        if (!$AccessoryJar -and $SourceWorld -eq $base -and $Target -eq '1.21.1' -and $Loader -eq 'neoforge') {
             $AccessoryJar = @(Get-ChildItem -LiteralPath "$yard/server/mods" -Filter '*.jar' -File |
                 Where-Object { $_.Name -in $receipt.installedJars -and $_.Name -notlike 'frenchies-*' } |
                 Select-Object -ExpandProperty FullName)
         }
         $provided = @($AccessoryJar | ForEach-Object { if ($_) { Split-Path $_ -Leaf } })
         foreach ($jar in $receipt.installedJars) {
+            if ($Loader -eq 'fabric' -and $jar -like 'fabric-api-*.jar') { continue }
             if ($jar -notlike 'frenchies-*' -and $jar -notin $provided) { throw "Supply $jar with -AccessoryJar for this baseline." }
         }
         $SourceWorld = $source
     }
 }
 if (!$SourceWorld) {
-    $SourceWorld = Join-Path $targetDir "run/client-$(Split-Path $checkout -Leaf)/saves/dev"
+    $client = if ($Loader -eq 'fabric') { 'client' } else { "client-$(Split-Path $checkout -Leaf)" }
+    $SourceWorld = Join-Path $targetDir "run/$client/saves/dev"
 }
 $world = (Resolve-Path -LiteralPath $SourceWorld).Path
 $accessories = @($AccessoryJar | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
@@ -83,7 +105,7 @@ if ((Get-Item -LiteralPath $world).Attributes.HasFlag([IO.FileAttributes]::Repar
 $options = @('--console=plain')
 if ($Offline) { $options += '--offline' }
 $hash = (Get-FileHash -LiteralPath $level).Hash
-Write-Host "Minecraft target: $Target"
+Write-Host "Minecraft target: $Target $Loader"
 Write-Host "Source save: $world"
 Write-Host "Test worlds, logs and results: $runRoot"
 
@@ -104,7 +126,7 @@ try {
                 $mods = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'mods'))
                 Copy-Item -LiteralPath $accessories -Destination $mods.FullName
             }
-            if ($accessories.Count -and $Target -eq '26.3') {
+            if ($accessories.Count -and $Target -eq '26.3' -and $Loader -eq 'neoforge') {
                 # Preserve provider warnings in the log while keeping Quick Play unattended.
                 $config = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'config'))
                 Set-Content -LiteralPath (Join-Path $config.FullName 'neoforge-client.toml') -Value 'showLoadWarnings = false'
@@ -120,6 +142,10 @@ try {
         }
     } finally { if ($lock) { $lock.Dispose() } }
 
+    if ($PrepareOnly) {
+        foreach ($name in $Scenario) { Join-Path $runRoot "$name/saves/playtest" }
+        return
+    }
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name

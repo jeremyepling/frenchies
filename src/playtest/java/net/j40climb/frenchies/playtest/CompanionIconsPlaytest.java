@@ -1,5 +1,7 @@
 package net.j40climb.frenchies.playtest;
 
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
+import net.j40climb.frenchies.Frenchies;
 //? if >=26.3 {
 /*import net.minecraft.world.entity.EntityTypes;
 *///?}
@@ -13,11 +15,9 @@ import java.util.UUID;
 //?}
 import java.util.function.Predicate;
 import javax.imageio.ImageIO;
-import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
@@ -50,12 +50,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
-@EventBusSubscriber(modid = Frenchies.MOD_ID, value = Dist.CLIENT)
 final class CompanionIconsPlaytest {
     private static final BlockPos START = new BlockPos(0, 201, 0);
     private static String flashScreenshot;
@@ -168,7 +163,7 @@ final class CompanionIconsPlaytest {
         //?}
         clickDog(t, dogId, true);
         t.awaitClient("Verify the packed dog kept its tracking icon and name", mc -> {
-            var pack = mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA);
+            var pack = FrontpackAttachments.pack(mc.player);
             return pack.hasCarriedFrenchie() && pack.frenchieNBT().contains("FrenchieDeathTrail")
                     && pack.frenchieNBT().contains("CustomName");
         });
@@ -184,7 +179,7 @@ final class CompanionIconsPlaytest {
             mc.player.setXRot(-70);
         });
         captureFlash(t, "creeper-frontpack", mc -> {
-            var warning = mc.player.getExistingDataOrNull(FrenchieRegistry.FRENCHIE_WARNING);
+            var warning = FrontpackAttachments.warningOrNull(mc.player);
             return warning != null && warning.visible(mc.level.getGameTime());
         });
         t.server("Bring a second creeper within sight of the carried dog", p -> spawnCreeper(PlaytestLevel.of(p), p.blockPosition().north(3)));
@@ -224,7 +219,7 @@ final class CompanionIconsPlaytest {
             mc.player.lookAt(Anchor.EYES, dog.getEyePosition());
             return mc.player.isShiftKeyDown() == crouch && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() == dog;
         });
-        t.client("Press use on the dog", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Press use on the dog", mc -> PlaytestPlatform.use(mc));
     }
 
     private static int spawnCreeper(ServerLevel level, BlockPos pos) {
@@ -242,8 +237,7 @@ final class CompanionIconsPlaytest {
         });
     }
 
-    @SubscribeEvent
-    public static void afterFrame(RenderFrameEvent.Post event) {
+    static void afterFrame() {
         if (flashVisible == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (flashVisible.test(mc)) {

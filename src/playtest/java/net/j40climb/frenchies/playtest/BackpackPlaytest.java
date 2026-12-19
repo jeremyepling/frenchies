@@ -3,7 +3,6 @@ package net.j40climb.frenchies.playtest;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.test.FrenchiePen;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
@@ -215,7 +214,7 @@ final class BackpackPlaytest {
         t.awaitClient("Aim at Pip within interaction reach", mc -> aim(mc, id[0])
                 && mc.player.isShiftKeyDown() == crouch && mc.hitResult instanceof EntityHitResult hit
                 && hit.getEntity().getId() == id[0]);
-        t.client("Use the real client interaction key", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Use the real client interaction key", mc -> PlaytestPlatform.use(mc));
     }
 
     private static boolean aim(Minecraft mc, int id) {
