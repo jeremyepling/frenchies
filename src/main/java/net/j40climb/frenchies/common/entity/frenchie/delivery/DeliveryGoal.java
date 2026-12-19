@@ -210,6 +210,11 @@ public final class DeliveryGoal extends Goal {
 
     public void dropOnDeath(ServerLevel level) {
         if (canUse()) CourierTrips.forget(dog);
+        if (parcel.unresolved()) {
+            parcel.preserveOnDeath(level, dog);
+            phase = DeliveryPhase.IDLE;
+            return;
+        }
         if (parcel.get().isEmpty()) return;
         ItemStack parcel = this.parcel.get();
         dog.spawnAtLocation(level, parcel);

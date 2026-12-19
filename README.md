@@ -97,6 +97,8 @@ At the recipient's feet, the Frenchie sits with the parcel on display. Right-cli
 
 Use `/frenchie recall` anywhere to call back traveling or waiting dogs, including any unaccepted parcels. To send a dog home on its own, use `/frenchie home` within 12 blocks of it, or crouch and right-click your bed with an empty hand.
 
+If your Frenchie dies while a missing mod prevents Minecraft from loading its backpack, cargo or parcel, the world saves those items for you. Restore the missing mod and run `/frenchie recover` in any dimension. Only the dog's owner can collect them. Each stack needs an empty inventory slot. Anything that still can't load or fit stays available for another try.
+
 ## Carry your copilot
 
 Craft a Frenchie Front Pack with string in the left and right squares of one row and three leather in the row below. Right-click the air with the pack to equip it on your chest. Open your adult dog's owner menu and choose the carry action. While carrying your dog, empty your main hand, crouch and right-click the air. Choose **Put down** to set your Frenchie on safe ground, or close the menu to keep carrying it. The pack looks for safe ground if the space ahead is blocked. Pickup and release each have their own sound. You can also call your selected dog out of the pack with the whistle.

@@ -236,6 +236,7 @@ public final class LogisticsGoal extends Goal {
     }
 
     public void dropOnDeath(ServerLevel level) {
+        cargo.preserveOnDeath(level, dog);
         if (cargo().isEmpty()) return;
         //? if >=26.1 {
         dog.spawnAtLocation(level, cargo());
