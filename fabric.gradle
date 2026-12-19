@@ -68,7 +68,9 @@ loom {
                 source sourceSets.playtest
                 def directory = file(".tmp/world-playtests/${playtestId}/${playtestScenario}")
                 runDir project.relativePath(directory)
-                programArgs '--width', '960', '--height', '540', '--quickPlaySingleplayer', 'playtest'
+                // Keep the same offline player UUID when the next phase reopens the save.
+                programArgs '--username', "FF${playtestId.take(14)}".toString(),
+                        '--width', '960', '--height', '540', '--quickPlaySingleplayer', 'playtest'
                 vmArg "-Dfrenchies.playtest.directory=${directory}"
                 vmArg "-Dfrenchies.playtest.scenario=${playtestScenario}"
                 vmArg "-Dfrenchies.playtest.phase=${playtestPhase}"

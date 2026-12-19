@@ -62,6 +62,10 @@ public final class Playtest {
         /*// The server ignores interaction packets until the client acknowledges the level load.
         awaitServer("Wait for the server to accept player input", player -> player.connection.hasClientLoaded());
         *///?}
+        if (scenario.equals("delivery")) {
+            server(phase == 1 ? "Record the courier owner's UUID" : "Rejoin as the original courier owner",
+                    player -> verifyPlayerIdentity(player.getUUID()));
+        }
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
             //? if neoforge {
@@ -84,6 +88,21 @@ public final class Playtest {
             default -> throw new IllegalArgumentException("Unknown playtest " + scenario);
         }
         deadline = System.nanoTime() + Duration.ofSeconds(90).toNanos();
+    }
+
+    private void verifyPlayerIdentity(UUID player) {
+        Path identity = directory.resolve("delivery-owner.uuid");
+        try {
+            if (phase == 1) {
+                Files.writeString(identity, player.toString());
+            } else {
+                String previousPlayer = Files.readString(identity).trim();
+                require(previousPlayer.equals(player.toString()),
+                        "Courier owner UUID changed across the restart: " + previousPlayer + " -> " + player);
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot verify the courier owner's UUID", e);
+        }
     }
 
     private void verifyCopyDirectory(Minecraft mc) {
