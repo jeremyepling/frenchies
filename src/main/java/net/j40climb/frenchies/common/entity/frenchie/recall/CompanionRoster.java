@@ -431,8 +431,13 @@ public final class CompanionRoster extends SavedData {
                 // Let nearby dogs follow on foot only while their AI can actually run.
                 if (e.location.dimension().equals(owner.level().dimension())) {
                     var source = ChunkPos.containing(e.location.pos());
-                    if (source.getChessboardDistance(owner.chunkPosition()) <= 2
-                            && CourierTrips.entitiesReady((ServerLevel) owner.level(), source)) continue;
+                    if (source.getChessboardDistance(owner.chunkPosition()) <= 2) {
+                        var level = (ServerLevel) owner.level();
+                        if (CourierTrips.entitiesReady(level, source)) continue;
+                        // A resting follower may already be beside the owner at a chunk boundary.
+                        if (level.getEntity(row.getKey()) instanceof FrenchieEntity dog
+                                && dog.distanceTo(owner) < FrenchieEntity.FOLLOW_START_DISTANCE) continue;
+                    }
                 }
                 e.state = State.CATCHING_UP;
                 e.due = now;

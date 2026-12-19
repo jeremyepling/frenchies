@@ -388,6 +388,7 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public static final int PET_BED_ROAM_RADIUS = 8;
+    public static final int FOLLOW_START_DISTANCE = 18;
     private boolean stayingAtPetBed;
 
     public boolean isStayingAtPetBed() { return stayingAtPetBed; }
@@ -484,7 +485,7 @@ public class FrenchieEntity extends TamableAnimal {
             @Override public boolean canContinueToUse() { return canSeekFood() && super.canContinueToUse(); }
         });
         this.goalSelector.addGoal(4, new AdventureFollowGoal(this));
-        this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.25d, 18f, 7f) {
+        this.goalSelector.addGoal(4, new FollowOwnerGoal(this, 1.25d, FOLLOW_START_DISTANCE, 7f) {
             @Override public boolean canUse() { return !isStayingAtPetBed() && !waitingAtLava() && !isDivingWithOwner() && !play.toy().pursuingNearbyOwner() && super.canUse(); }
             @Override public boolean canContinueToUse() {
                 return !isStayingAtPetBed() && !waitingAtLava() && !isDivingWithOwner() && !play.toy().pursuingNearbyOwner() && super.canContinueToUse();
@@ -849,8 +850,9 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public void reactToDanger(DangerReaction reaction) {
-        // The cooldown limits the animation only. A new hazard still interrupts newly started work.
-        interruptFor(Interruption.SURVIVAL);
+        // A new hit interrupts play even during the animation cooldown. Repeated
+        // damage from the same hazard must not reset an escape already underway.
+        if (!isEscapingDanger()) interruptFor(Interruption.SURVIVAL);
         long now = level().getGameTime();
         if (now < nextDangerReaction) return;
         nextDangerReaction = now + 60;
