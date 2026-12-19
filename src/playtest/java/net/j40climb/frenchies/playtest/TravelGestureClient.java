@@ -149,11 +149,14 @@ public final class TravelGestureClient {
             return;
         }
         int phase = Math.floorMod(mc.level.getGameTime() + 37L * owner.getId(), 360);
+        // The first sustained turn starts at phase 38. Leave a margin for the
+        // render state's fractional tick when sampling the settled head.
+        boolean settledPhase = phase >= 35 && phase < 43;
         String frame;
-        if (samples == 0 && phase >= 35 && (!flight || phase < 45 || phase >= 290)) frame = "neutral";
+        if (samples == 0 && (flight ? settledPhase || phase >= 290 : phase >= 35)) frame = "neutral";
         else if (samples == 1 && phase >= 6 && phase <= 9) frame = "ears";
         else if (samples == 2 && phase >= 15 && phase <= 17) frame = "glance";
-        else if (samples == 3 && phase >= 35 && phase < 45) frame = "settled";
+        else if (samples == 3 && settledPhase) frame = "settled";
         else if (samples == 4 && phase >= 80 && phase <= 95) frame = "left";
         else if (samples == 5 && phase >= 140 && phase <= 146) frame = "forward";
         else if (samples == 6 && phase >= 228 && phase <= 244) frame = "right";
@@ -197,11 +200,7 @@ public final class TravelGestureClient {
             var state = (AvatarRenderState) mc.getEntityRenderDispatcher().getRenderer(owner).createRenderState(owner, 0.5F);
             var part = mc.getEntityModels().bakeLayer(FrontpackModel.LAYER_LOCATION);
             new FrontpackModel(part).setupAnim(state);
-            //? if <26.3 {
             body = part.getChild("root").getChild("carried_dog").getChild("frenchie").getChild("body");
-            //?} else {
-            /*body = part.getChild("root").getChild("frenchie").getChild("body");
-            *///?}
         } else {
             var state = (FrenchieRenderState) mc.getEntityRenderDispatcher().getRenderer(dog).createRenderState(dog, 0.5F);
             var part = mc.getEntityModels().bakeLayer(FrenchieModel.FRENCHIE);
