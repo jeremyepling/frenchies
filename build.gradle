@@ -161,8 +161,14 @@ dependencies {
     compileOnly backpacks
     compileOnly backpackCore
     if (providers.gradleProperty('withSophisticatedBackpacks').isPresent()) {
-        localRuntime backpacks
-        localRuntime backpackCore
+        if (usesMinecraft26_4Apis) {
+            // The 26.3 API is compile-only. Gradle configures every target, so only reject a requested runtime.
+            def message = "Sophisticated Backpacks has no supported NeoForge runtime for Minecraft ${minecraft_version}. Remove -PwithSophisticatedBackpacks."
+            configurations.runtimeClasspath.incoming.beforeResolve { throw new GradleException(message) }
+        } else {
+            localRuntime backpacks
+            localRuntime backpackCore
+        }
     }
 }
 
