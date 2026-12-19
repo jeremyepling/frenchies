@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.owner;
 
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
@@ -45,7 +46,9 @@ public final class OwnerMenu {
         var status = activity.equals("idle")
                 ? order
                 : Component.translatable("frenchie.frenchies.owner.status", order, label("job." + activity));
-        FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(dog.getUUID(), dog.getDisplayName(), status, actions));
+        Optional<UUID> route = (actions & Action.CLEAR_ROUTE.bit()) != 0
+                ? Optional.of(dog.logistics().clearToken()) : Optional.empty();
+        FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(dog.getUUID(), dog.getDisplayName(), status, actions, route));
     }
 
     // Use the saved identity on the server. The attachment sent to clients only contains appearance.
@@ -63,7 +66,7 @@ public final class OwnerMenu {
         var name = CompanionNbt.customName(pack.frenchieNBT(), owner.registryAccess())
                 .orElseGet(() -> FrenchieRegistry.FRENCHIE.get().getDescription());
         var status = label("packed");
-        FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(id.get(), name, status, Action.PUT_DOWN.bit()));
+        FrenchieNetworking.sendOwnerMenu(owner, new OwnerMenuPayload(id.get(), name, status, Action.PUT_DOWN.bit(), Optional.empty()));
         return true;
     }
 

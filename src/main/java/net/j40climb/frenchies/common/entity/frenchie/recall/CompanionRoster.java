@@ -63,21 +63,22 @@ public final class CompanionRoster extends SavedData {
                 Codec.STRING.xmap(State::valueOf, State::name).fieldOf("state").forGetter(e -> e.state),
                 Codec.LONG.fieldOf("due").forGetter(e -> e.due),
                 CompoundTag.CODEC.optionalFieldOf("dog").forGetter(e -> Optional.ofNullable(e.saved)),
-                Codec.BOOL.optionalFieldOf("bed_stay", false).forGetter(e -> e.bedStay)
+                // Keep the original save key. Both Sit and bed Stay now survive owner respawn.
+                Codec.BOOL.optionalFieldOf("bed_stay", false).forGetter(e -> e.holdingPosition)
         ).apply(i, Entry::new));
 
         final UUID owner;
         String name;
         GlobalPos location;
         boolean following;
-        boolean bedStay;
+        boolean holdingPosition;
         State state;
         long due;
         @Nullable CompoundTag saved;
         boolean warned;
 
-        Entry(UUID owner, String name, GlobalPos location, boolean following, State state, long due, Optional<CompoundTag> saved, boolean bedStay) {
-            this.bedStay = bedStay;
+        Entry(UUID owner, String name, GlobalPos location, boolean following, State state, long due, Optional<CompoundTag> saved, boolean holdingPosition) {
+            this.holdingPosition = holdingPosition;
             this.owner = owner;
             this.name = name;
             this.location = location;
@@ -124,8 +125,8 @@ public final class CompanionRoster extends SavedData {
         if (complete && indexed.add(level.dimension().identifier().toString())) setDirty();
     }
 
-    void indexLegacy(UUID id, UUID owner, String name, GlobalPos pos, boolean following) {
-        if (!dogs.containsKey(id)) register(id, owner, name, pos, following);
+    void indexLegacy(UUID id, UUID owner, String name, GlobalPos pos, boolean following, boolean holdingPosition) {
+        if (!dogs.containsKey(id)) register(id, owner, name, pos, following).holdingPosition = holdingPosition;
     }
 
     static CompanionRoster get(ServerLevel level) {
@@ -153,13 +154,13 @@ public final class CompanionRoster extends SavedData {
         if (e == null || !e.owner.equals(owner)) {
             e = roster.register(dog.getUUID(), owner, dog.getName().getString(), GlobalPos.of(level.dimension(), dog.blockPosition()), following);
         }
-        if ((dog.isStayingAtPetBed() && e.state == State.APPROACHING)
-                || (!following && e.state == State.CATCHING_UP && e.saved == null)) {
+        if (!following && e.state == State.CATCHING_UP && e.saved == null) {
             e.state = State.ACTIVE;
             roster.setDirty();
         }
-        if (e.bedStay != dog.isStayingAtPetBed()) {
-            e.bedStay = dog.isStayingAtPetBed();
+        boolean waiting = dog.isOrderedToSit() || dog.isStayingAtPetBed();
+        if (e.holdingPosition != waiting) {
+            e.holdingPosition = waiting;
             roster.setDirty();
         }
         if (e.following != following || !e.location.dimension().equals(level.dimension())
@@ -182,6 +183,18 @@ public final class CompanionRoster extends SavedData {
         var owner = level.getServer().getPlayerList().getPlayer(entry.owner);
         if (owner != null && dog.getUUID().equals(roster.selected.get(entry.owner))) {
             roster.refreshWhistles(owner);
+        }
+    }
+
+    /** Only an accepted replacement ends a pending call. The greeting timer is transient across reloads. */
+    public static void cancelApproach(FrenchieEntity dog) {
+        if (!(dog.level() instanceof ServerLevel level)) return;
+        var roster = level.getServer().getDataStorage().get(TYPE);
+        if (roster == null) return;
+        var entry = roster.dogs.get(dog.getUUID());
+        if (entry != null && entry.state == State.APPROACHING) {
+            entry.state = State.ACTIVE;
+            roster.setDirty();
         }
     }
 
@@ -389,7 +402,7 @@ public final class CompanionRoster extends SavedData {
             // A packed companion has already rejoined the respawned owner, including its paused job.
             if (row.getKey().equals(packedId)) continue;
             var e = row.getValue();
-            if (!e.bedStay && e.state != State.RESCUING && e.owner.equals(owner.getUUID()) && e.state != State.DISMISSED && e.state != State.DISMISSING) {
+            if (!e.holdingPosition && e.state != State.RESCUING && e.owner.equals(owner.getUUID()) && e.state != State.DISMISSED && e.state != State.DISMISSING) {
                 e.state = State.CALLING;
                 DeathTrackingGoal.clearSavedMap(e.saved);
                 e.due = 0;
@@ -442,7 +455,10 @@ public final class CompanionRoster extends SavedData {
                 return;
             }
             if (e.state == State.APPROACHING) {
-                if (dog.isOrderedToSit() || dog.hasCompanionJob() || dog.level() == owner.level() && dog.distanceToSqr(owner) <= 4 * 4 && dog.hasLineOfSight(owner)) {
+                // A new order or restraint can end the walk before its teleport deadline.
+                if (dog.isPassenger() || dog.mayBeLeashed()
+                        || dog.isOrderedToSit() || dog.hasCompanionJob()
+                        || dog.level() == owner.level() && dog.distanceToSqr(owner) <= 4 * 4 && dog.hasLineOfSight(owner)) {
                     e.state = State.ACTIVE;
                     setDirty();
                     return;
@@ -538,7 +554,7 @@ public final class CompanionRoster extends SavedData {
         // During recovery the entry owns the only copy. Its location is the intended landing.
         if (bed != null) e.location = bed;
         e.state = bed == null ? State.RETURNING : State.RESCUING;
-        e.bedStay = false;
+        e.holdingPosition = false;
         e.following = false;
         e.warned = false;
         e.due = 0;

@@ -3,6 +3,7 @@ package net.j40climb.frenchies.common.entity.frenchie.logistics;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.UUID;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.SavedStack;
@@ -30,6 +31,9 @@ public final class LogisticsGoal extends Goal {
     private GlobalPos pickup, destination;
     private Direction side = Direction.UP;
     private boolean paused = true;
+    // A wrench link is valid only for this live assignment, never for a replacement or a reload.
+    private UUID clearToken;
+
     private final SavedStack cargo = new SavedStack("LogisticsCargo");
     private final PickupAttempts attempts = new PickupAttempts();
     private ItemEntity target;
@@ -49,6 +53,15 @@ public final class LogisticsGoal extends Goal {
     public ItemStack cargo() { return cargo.get(); }
     public boolean hasUnresolvedCargo() { return cargo.unresolved(); }
 
+    public UUID clearToken() {
+        if (clearToken == null) clearToken = UUID.randomUUID();
+        return clearToken;
+    }
+
+    public boolean acceptsClear(UUID token) {
+        return assigned() && token.equals(clearToken);
+    }
+
     public boolean assign(ServerPlayer player, BlockPos from, BlockPos to, Direction face) {
         if (!dog.isOwnedBy(player) || !CompanionOrders.of(dog).free() || dog.isLeashed()
                 || cargo.occupied() || !LogisticsPlatform.available()
@@ -58,6 +71,7 @@ public final class LogisticsGoal extends Goal {
         pickup = GlobalPos.of(dog.level().dimension(), from.immutable());
         destination = GlobalPos.of(dog.level().dimension(), to.immutable());
         side = face;
+        clearToken = null;
         startRoute();
         return true;
     }
@@ -104,6 +118,7 @@ public final class LogisticsGoal extends Goal {
             cargo.set(ItemStack.EMPTY);
         }
         pause();
+        clearToken = null;
         pickup = destination = null;
         sync();
         return true;
@@ -223,6 +238,7 @@ public final class LogisticsGoal extends Goal {
     }
 
     public void load(ValueInput input) {
+        clearToken = null;
         pickup = input.read("LogisticsPickup", GlobalPos.CODEC).orElse(null);
         destination = input.read("LogisticsDestination", GlobalPos.CODEC).orElse(null);
         paused = input.getBooleanOr("LogisticsPaused", true);

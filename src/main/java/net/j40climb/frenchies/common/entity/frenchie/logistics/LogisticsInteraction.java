@@ -5,6 +5,9 @@ import java.util.Map;
 import java.util.UUID;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionMessages;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -54,7 +57,7 @@ public final class LogisticsInteraction {
             }
             var clear = Component.translatable("frenchie.frenchies.logistics.clear")
                     .withStyle(style -> style.withClickEvent(new ClickEvent.RunCommand(
-                            "/frenchie logistics clear " + dog.getUUID())));
+                            "/" + clearCommand(dog))));
             if (job.pickup() == null || job.destination() == null) {
                 owner.sendSystemMessage(clear);
             } else {
@@ -101,23 +104,33 @@ public final class LogisticsInteraction {
     }
 
     public static void forget(ServerPlayer player) { SETUPS.remove(player.getUUID()); }
-    public static void register(com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher) {
-        dispatcher.register(net.minecraft.commands.Commands.literal("frenchie")
-                .then(net.minecraft.commands.Commands.literal("logistics")
-                        .then(net.minecraft.commands.Commands.literal("clear")
-                                .then(net.minecraft.commands.Commands.argument("dog", net.minecraft.commands.arguments.UuidArgument.uuid())
-                                        .executes(context -> {
-                                            var owner = context.getSource().getPlayerOrException();
-                                            var id = net.minecraft.commands.arguments.UuidArgument.getUuid(context, "dog");
-                                            if (!(owner.level().getEntity(id) instanceof FrenchieEntity dog)
-                                                    || owner.distanceToSqr(dog) > 64 || !dog.isOwnedBy(owner)) return 0;
-                                            boolean cleared = dog.logistics().clear(owner);
-                                            message(owner, cleared ? "cleared" :
-                                                    dog.logistics().hasUnresolvedCargo() ? "missing_provider" : "inventory_full");
-                                            forget(owner);
-                                            return cleared ? 1 : 0;
-                                        })))));
+
+    public static String clearCommand(FrenchieEntity dog) {
+        return "frenchie logistics clear " + dog.getUUID() + " " + dog.logistics().clearToken();
     }
+
+    public static void register(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal("frenchie")
+                .then(Commands.literal("logistics").then(Commands.literal("clear")
+                        .then(Commands.argument("dog", UuidArgument.uuid())
+                                .then(Commands.argument("route", UuidArgument.uuid())
+                                        .executes(context -> clear(context.getSource().getPlayerOrException(),
+                                                UuidArgument.getUuid(context, "dog"), UuidArgument.getUuid(context, "route"))))))));
+    }
+
+    private static int clear(ServerPlayer owner, UUID id, UUID token) {
+        if (!(owner.level().getEntity(id) instanceof FrenchieEntity dog) || !dog.isOwnedBy(owner)
+                || !owner.isAlive() || owner.isSpectator() || !dog.isAlive() || owner.distanceToSqr(dog) > 64) return 0;
+        var job = dog.logistics();
+        if (!job.acceptsClear(token)) {
+            message(owner, "unavailable");
+            return 0;
+        }
+        boolean cleared = job.clear(owner);
+        message(owner, cleared ? "cleared" : job.hasUnresolvedCargo() ? "missing_provider" : "inventory_full");
+        return cleared ? 1 : 0;
+    }
+
     private static void message(ServerPlayer owner, String key) {
         CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.logistics." + key));
     }

@@ -2,6 +2,7 @@ package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
+import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityGoal;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
@@ -19,6 +20,11 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+//? if <26.3 {
+import net.minecraft.world.entity.EntityType;
+//?} else {
+/*import net.minecraft.world.entity.EntityTypes;
+*///?}
 //? if >=26.1 {
 import net.minecraft.world.attribute.EnvironmentAttributes;
 //?}
@@ -509,7 +515,16 @@ final class FurnitureGameTests {
         agilityCourse(h, true, ItemStack.EMPTY, FrenchieRegistry.AGILITY_HURDLE.get());
     }
 
+    static void thunderCourse(GameTestHelper h) {
+        agilityCourse(h, false, ItemStack.EMPTY, true,
+                FrenchieRegistry.AGILITY_HURDLE.get(), FrenchieRegistry.AGILITY_HOOP.get());
+    }
+
     private static void agilityCourse(GameTestHelper h, boolean blocked, ItemStack food, Block... obstacles) {
+        agilityCourse(h, blocked, food, false, obstacles);
+    }
+
+    private static void agilityCourse(GameTestHelper h, boolean blocked, ItemStack food, boolean thunder, Block... obstacles) {
         var owner = GameTestPlayers.connect(h);
         owner.snapTo(Vec3.atCenterOf(h.absolutePos(new BlockPos(2, 1, 2))), 0, 0);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 1);
@@ -551,11 +566,20 @@ final class FurnitureGameTests {
                 courseTicked[0] = true;
             });
         }
+        if (thunder) {
+            sequence.thenWaitUntil(() -> h.assertTrue(dog.goalSelector.getAvailableGoals().stream()
+                            .anyMatch(goal -> goal.isRunning() && goal.getGoal() instanceof AgilityGoal),
+                    "The accepted agility goal has not started running"))
+                    .thenExecute(() -> h.spawn(EntityType.LIGHTNING_BOLT, 1, 1, 9))
+                    .thenWaitUntil(() -> h.assertTrue(dog.reactions().isFrightened(), "The dog did not hear the thunder"))
+                    .thenExecute(() -> h.assertTrue(dog.agility().isActive(), "Thunder immediately canceled the active course"));
+        }
         sequence.thenWaitUntil(() -> h.assertTrue(!dog.agility().isActive(), "Course did not finish or recover"))
                 .thenExecute(() -> {
                     double exitZ = first.getZ() + 4 * (obstacles.length - 1) + 2.25;
                     if (blocked) h.assertTrue(dog.getZ() < first.getZ() + 1.5, "Blocked course advanced beyond its obstacle");
                     else h.assertTrue(dog.getZ() > exitZ, "Successful course did not reach the exit");
+                    if (thunder) h.assertTrue(dog.reactions().isFrightened(), "The course only finished after thunder fear expired");
                     h.assertTrue(dog.canRespondToOwner(), "Agility run left the dog unavailable for ordinary orders");
                 });
         if (!food.isEmpty()) {

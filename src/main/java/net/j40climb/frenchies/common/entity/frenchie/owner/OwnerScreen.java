@@ -68,7 +68,9 @@ public final class OwnerScreen extends Screen {
 
     private void choose(OwnerMenu.Action action) {
         if (minecraft.player != null) {
-            minecraft.player.connection.sendCommand("frenchie owner " + data.dog() + " " + action.key());
+            String command = "frenchie owner " + data.dog() + " " + action.key();
+            if (action == OwnerMenu.Action.CLEAR_ROUTE) command += " " + data.route().orElseThrow();
+            minecraft.player.connection.sendCommand(command);
         }
         onClose();
     }

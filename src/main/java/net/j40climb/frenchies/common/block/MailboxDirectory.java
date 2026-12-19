@@ -7,6 +7,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
@@ -40,6 +41,21 @@ public final class MailboxDirectory extends SavedData {
         return server.getDataStorage().computeIfAbsent(TYPE);
     }
 
+    public static void joined(ServerPlayer player) {
+        get(player.level().getServer()).refreshName(player.getUUID(), player.getName().getString());
+    }
+
+    public void refreshName(UUID owner, String name) {
+        // A profile name may be reused while the previous owner is offline.
+        byOwner.replaceAll((id, address) -> {
+            String label = id.equals(owner) ? name
+                    : address.name().equalsIgnoreCase(name) ? id.toString() : address.name();
+            if (label.equals(address.name())) return address;
+            setDirty();
+            return new Address(id, label, address.location(), address.id());
+        });
+    }
+
     public Optional<Address> find(UUID owner) {
         return Optional.ofNullable(byOwner.get(owner));
     }
@@ -67,7 +83,11 @@ public final class MailboxDirectory extends SavedData {
     }
 
     public Optional<MailboxBlockEntity> resolve(MinecraftServer server, Address address) {
-        if (!address.equals(byOwner.get(address.owner()))) return Optional.empty();
+        // Confirmed parcels follow the same physical mailbox even after a profile rename.
+        var current = byOwner.get(address.owner());
+        if (current == null || !current.id().equals(address.id()) || !current.location().equals(address.location())) {
+            return Optional.empty();
+        }
         var level = server.getLevel(address.location().dimension());
         var pos = address.location().pos();
         if (level != null && level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof MailboxBlockEntity box

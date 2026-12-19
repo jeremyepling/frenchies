@@ -70,20 +70,7 @@ final class BedAdoptionGameTests {
 
             level.removeBlock(original.above(), false);
             //? if neoforge {
-            boolean[] canceled = {false};
-            Consumer<BlockEvent.EntityPlaceEvent> listener = event -> {
-                if (event.getLevel() == level && event.getEntity() == owner && event.getPos().equals(original)) {
-                    event.setCanceled(true);
-                    canceled[0] = true;
-                }
-            };
-            NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, BlockEvent.EntityPlaceEvent.class, listener);
-            try {
-                place(h, owner, original, owner.getMainHandItem());
-            } finally {
-                NeoForge.EVENT_BUS.unregister(listener);
-            }
-            h.assertTrue(canceled[0], "The NeoForge listener must veto the owner's placement at the invitation site");
+            vetoPlacement(h, owner, original, owner.getMainHandItem());
             h.assertTrue(level.getBlockState(original).isAir() && dogs(h, yard).isEmpty()
                             && ItemStack.matches(owner.getMainHandItem(), before) && whistleCount(h, owner, yard, 0),
                     "A canceled placement must preserve the invitation without adding a bed, Frenchie or whistle");
@@ -143,7 +130,16 @@ final class BedAdoptionGameTests {
                             "Moving the recovered bed must preserve the original adopted Frenchie and whistle");
                     owner.setGameMode(GameType.CREATIVE);
                     var creative = h.absolutePos(new BlockPos(6, 1, 6));
-                    place(h, owner, creative, craft(h));
+                    var invitation = craft(h);
+                    //? if neoforge {
+                    var unspent = invitation.copy();
+                    vetoPlacement(h, owner, creative, invitation);
+                    h.assertTrue(level.getBlockState(creative).isAir() && dogs(h, yard).size() == 1
+                                    && ItemStack.matches(owner.getMainHandItem(), unspent) && whistleCount(h, owner, yard, 1),
+                            "A canceled Creative placement must preserve the invitation, original dog and whistle");
+                    invitation = owner.getMainHandItem();
+                    //?}
+                    place(h, owner, creative, invitation);
                     var adopted = dogs(h, yard);
                     h.assertTrue(level.getBlockState(creative).is(bedBlock) && adopted.size() == 2
                                     && adopted.stream().anyMatch(other -> !other.getUUID().equals(id)
@@ -220,6 +216,25 @@ final class BedAdoptionGameTests {
     private static void place(GameTestHelper h, ServerPlayer player, BlockPos pos, ItemStack stack) {
         place(h, player, pos, HAND, stack);
     }
+
+    //? if neoforge {
+    private static void vetoPlacement(GameTestHelper h, ServerPlayer owner, BlockPos pos, ItemStack stack) {
+        boolean[] canceled = {false};
+        Consumer<BlockEvent.EntityPlaceEvent> listener = event -> {
+            if (event.getLevel() == h.getLevel() && event.getEntity() == owner && event.getPos().equals(pos)) {
+                event.setCanceled(true);
+                canceled[0] = true;
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, BlockEvent.EntityPlaceEvent.class, listener);
+        try {
+            place(h, owner, pos, stack);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
+        h.assertTrue(canceled[0], "The NeoForge listener must veto the owner's placement at the invitation site");
+    }
+    //?}
 
     private static void place(GameTestHelper h, ServerPlayer player, BlockPos pos, InteractionHand hand, ItemStack stack) {
         player.setItemInHand(hand, stack);

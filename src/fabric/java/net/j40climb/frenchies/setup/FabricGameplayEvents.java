@@ -7,8 +7,10 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.block.MailboxBlockEntity;
+import net.j40climb.frenchies.common.block.MailboxDirectory;
 import net.j40climb.frenchies.common.entity.frenchie.assistance.DiggingAssistantEvents;
 import net.j40climb.frenchies.common.entity.frenchie.play.TreeStickSearch;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
@@ -22,6 +24,7 @@ import net.minecraft.world.InteractionResult;
 public final class FabricGameplayEvents {
     public static void register() {
         ServerLifecycleEvents.SERVER_STARTED.register(LegacyCompanionIndex::start);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> MailboxDirectory.joined(handler.getPlayer()));
         ServerEntityEvents.ENTITY_UNLOAD.register(CompanionRoster::leave);
         // The roster must see the copied front pack before deciding which dogs to recall.
         var afterAttachments = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "after_attachment_copy");

@@ -19,6 +19,8 @@
         "create_wrench_boundary",
         "create_wrench_chute_depot",
         "create_wrench_recovery",
+        "create_wrench_stale_clear",
+        "create_wrench_dimension_reset",
         "create_wrench_reserved",
         "create_wrench_belt",
         "create_wrench_unloaded",

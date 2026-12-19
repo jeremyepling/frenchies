@@ -142,6 +142,67 @@ final class CompanionWhistleTests {
                 .thenExecute(() -> disconnect(owner)).thenSucceed();
     }
 
+    static void boardDuringApproach(GameTestHelper h) {
+        var owner = player(h, 2.5, 4.5);
+        owner.setYRot(-90);
+        var dog = dog(h, owner, 8, 4);
+        var id = dog.getUUID();
+        var ownerPosition = owner.position();
+        var cart = h.spawn(EntityType.MINECART, 8, 1, 7);
+        cart.setNoGravity(true);
+        equip(owner);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie did not land before the whistle"))
+                .thenExecute(() -> {
+                    h.assertTrue(!dog.isPassenger() && dog.hasLineOfSight(owner) && dog.distanceToSqr(owner) > 16
+                                    && dog.distanceToSqr(owner) < 256,
+                            "Frenchie must be on foot and within whistle approach range");
+                    whistle(owner, false);
+                    h.assertTrue(dog.respondingToWhistle(), "The whistle did not start an on-foot approach");
+                }).thenWaitUntil(() -> h.assertTrue(dog.respondingToWhistle() && !dog.getNavigation().isDone(),
+                        "Frenchie did not start walking toward the caller"))
+                .thenExecute(() -> {
+                    h.assertTrue(dog.distanceToSqr(owner) > 16, "Frenchie already reached the caller before boarding");
+                    cart.snapTo(dog.position(), 0, 0);
+                    cart.setDeltaMovement(Vec3.ZERO);
+                    h.assertTrue(dog.startRiding(cart), "Frenchie could not enter the stationary minecart");
+                }).thenExecuteFor(65, () -> h.assertTrue(h.getLevel().getEntity(id) == dog && dog.isAlive()
+                                && dog.getVehicle() == cart && dog.distanceToSqr(owner) > 16
+                                && owner.position().distanceToSqr(ownerPosition) < 0.01,
+                        "The earlier whistle removed the Frenchie from its minecart or moved it toward the caller"))
+                .thenExecute(() -> {
+                    h.assertTrue(!dog.respondingToWhistle(), "The interrupted on-foot response never expired");
+                    disconnect(owner);
+                }).thenSucceed();
+    }
+
+    static void sitThroughOwnerRespawn(GameTestHelper h) {
+        var owner = player(h, 2.5, 8.5);
+        owner.setYRot(-90);
+        var seated = dog(h, owner, 8, 4);
+        var follower = dog(h, owner, 8, 6);
+        follower.standUp();
+        var level = h.getLevel();
+        Vec3[] seat = new Vec3[1];
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(seated.onGround() && follower.onGround(),
+                        "Both Frenchies must be on the ground before respawn"))
+                .thenExecute(() -> {
+                    CompanionRoster.track(seated);
+                    CompanionRoster.track(follower);
+                    seat[0] = seated.position();
+                    h.assertTrue(seated.isOrderedToSit() && !follower.isOrderedToSit()
+                                    && seated.distanceToSqr(owner) > 16 && follower.distanceToSqr(owner) > 16,
+                            "Respawn needs one distant seated dog and one distant follower");
+                    CompanionRoster.respawn(owner);
+                }).thenWaitUntil(() -> h.assertTrue(follower.respondingToWhistle(),
+                        "The respawn hook did not recall the registered follower"))
+                .thenExecuteFor(60, () -> h.assertTrue(level.getEntity(seated.getUUID()) == seated && seated.isOrderedToSit()
+                                && !seated.respondingToWhistle() && seated.position().distanceToSqr(seat[0]) < 0.01,
+                        "The owner's respawn recalled or moved a Frenchie ordered to sit"))
+                .thenWaitUntil(() -> h.assertTrue(near(h, owner, follower.getUUID()).distanceToSqr(owner) < 16,
+                        "The recall did not bring the original follower to the owner"))
+                .thenExecute(() -> disconnect(owner)).thenSucceed();
+    }
+
     static void namedSelection(GameTestHelper h) {
         var owner = player(h, 4.5, 5.5);
         var first = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 1, 5);

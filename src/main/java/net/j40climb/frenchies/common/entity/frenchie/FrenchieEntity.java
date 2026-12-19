@@ -863,13 +863,16 @@ public class FrenchieEntity extends TamableAnimal {
         if (exerciseWheel != null) leaveExerciseWheel();
         if (reason.pausesRoute() && logistics.active()) logistics.pause();
         if (reason == Interruption.FRONT_PACK) leavePetBedStay();
+        if (reason.replacesMovement() || reason == Interruption.RESTRAINT) {
+            if (reason != Interruption.WHISTLE) CompanionRoster.cancelApproach(this);
+            respondingUntil = 0;
+        }
         if (reason == Interruption.SURVIVAL || reason.replacesMovement()) {
             interruptPlay();
             setFrenchieSleeping(false);
         }
         if (reason.replacesMovement()) {
             delivery.closeDialog();
-            respondingUntil = 0;
             if (reason != Interruption.SIT) standUp();
             getNavigation().stop();
         }
@@ -1254,7 +1257,7 @@ public class FrenchieEntity extends TamableAnimal {
                 return;
             }
             if (CompanionRoster.finishPendingDismissal(this, level)) return;
-            if ((exerciseWheel != null || logistics.active()) && (isPassenger() || isLeashed())) {
+            if ((exerciseWheel != null || logistics.active() || respondingToWhistle()) && (isPassenger() || isLeashed())) {
                 interruptFor(Interruption.RESTRAINT);
             } else if ((exerciseWheel != null && !exerciseWheel.dimension().equals(level.dimension()))
                     || (logistics.active() && !logistics.pickup().dimension().equals(level.dimension()))) {

@@ -28,8 +28,19 @@ public final class FrenchieCommands {
         net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction.register(dispatcher);
         var dogArgument = Commands.argument("dog", UuidArgument.uuid());
         for (var action : OwnerMenu.Action.values()) {
-            dogArgument.then(Commands.literal(action.name().toLowerCase(java.util.Locale.ROOT)).executes(ctx ->
-                    OwnerMenu.respond(ctx.getSource().getPlayerOrException(), UuidArgument.getUuid(ctx, "dog"), action)));
+            var choice = Commands.literal(action.name().toLowerCase(java.util.Locale.ROOT));
+            if (action == OwnerMenu.Action.CLEAR_ROUTE) {
+                choice.then(Commands.argument("route", UuidArgument.uuid()).executes(ctx -> {
+                    var owner = ctx.getSource().getPlayerOrException();
+                    var id = UuidArgument.getUuid(ctx, "dog");
+                    if (!(owner.level().getEntity(id) instanceof FrenchieEntity dog)
+                            || !dog.logistics().acceptsClear(UuidArgument.getUuid(ctx, "route"))) return 0;
+                    return OwnerMenu.respond(owner, id, action);
+                }));
+            } else {
+                choice.executes(ctx -> OwnerMenu.respond(ctx.getSource().getPlayerOrException(), UuidArgument.getUuid(ctx, "dog"), action));
+            }
+            dogArgument.then(choice);
         }
         dispatcher.register(Commands.literal("frenchie")
                 .then(Commands.literal("owner").then(dogArgument))

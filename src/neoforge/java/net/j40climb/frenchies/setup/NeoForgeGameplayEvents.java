@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.setup;
 
 import net.j40climb.frenchies.Frenchies;
+import net.j40climb.frenchies.common.block.MailboxDirectory;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.common.entity.frenchie.recall.FrenchieCommands;
 import net.j40climb.frenchies.common.entity.frenchie.recall.LegacyCompanionIndex;
@@ -42,6 +43,11 @@ public final class NeoForgeGameplayEvents {
     @SubscribeEvent
     public static void leave(EntityLeaveLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel level) CompanionRoster.leave(event.getEntity(), level);
+    }
+
+    @SubscribeEvent
+    public static void login(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) MailboxDirectory.joined(player);
     }
 
     @SubscribeEvent

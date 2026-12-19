@@ -56,6 +56,11 @@ public final class DogBedItem extends BlockItem {
         try {
             var result = use.get();
             if (result.consumesAction() && placement.dog != null && placement.dog.isAlive()) {
+                // Even Creative must keep the invitation when a placement event is canceled.
+                if (owner.getAbilities().instabuild) {
+                    CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(INVITATION));
+                    stack.set(DataComponents.MAX_STACK_SIZE, stack.getItem().getDefaultInstance().getMaxStackSize());
+                }
                 placement.dog.adopt(owner, context.getHand());
                 placement.dog = null;
             }
@@ -96,10 +101,6 @@ public final class DogBedItem extends BlockItem {
             return false;
         }
         placement.dog = dog;
-        if (player.getAbilities().instabuild) {
-            CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(INVITATION));
-            stack.set(DataComponents.MAX_STACK_SIZE, getDefaultInstance().getMaxStackSize());
-        }
         return true;
     }
 }

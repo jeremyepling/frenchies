@@ -44,13 +44,13 @@ final class OwnerConcernGoal extends Goal {
 
     boolean pending() {
         long now = dog.level().getGameTime();
-        return (now < thunderUntil || now < fallUntil) && dog.canRespondToOwner();
+        return (now < thunderUntil || now < fallUntil) && !dog.agility().isActive() && dog.canRespondToOwner();
     }
 
     @Override
     public boolean canUse() {
         long now = dog.level().getGameTime();
-        if ((now >= thunderUntil && now >= fallUntil) || !dog.canRespondToOwner()) return false;
+        if (!pending()) return false;
         if (now >= nextThreatCheck) {
             nearbyThreat = PlaySafety.dangerNearby(dog, dog.getOwner());
             nextThreatCheck = now + 10;

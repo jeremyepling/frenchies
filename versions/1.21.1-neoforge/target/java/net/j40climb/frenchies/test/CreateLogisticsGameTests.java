@@ -4,6 +4,7 @@ import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
+import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.compat.create.ExerciseWheel;
@@ -34,6 +35,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -43,6 +46,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 import java.util.List;
 import java.util.Optional;
@@ -325,19 +330,116 @@ final class CreateLogisticsGameTests {
                     for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
                         owner.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
                     }
-                    CompanionWhistleTests.command(owner, "frenchie logistics clear " + id);
+                    var clear = LogisticsInteraction.clearCommand(dog[0]);
+                    CompanionWhistleTests.command(owner, clear);
                     retained(h, dog[0], cargo);
                     h.assertTrue(dog[0].hasLogisticsAssignment(), "Clearing into a full inventory lost the assignment");
                     owner.setItemInHand(HAND, ItemStack.EMPTY);
-                    h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.CLEAR_ROUTE) == 1,
-                            "Explicit Clear Route failed with one free slot");
-                    CompanionWhistleTests.command(owner, "frenchie logistics clear " + id);
+                    CompanionWhistleTests.command(owner, menuClearCommand(dog[0]));
+                    CompanionWhistleTests.command(owner, clear);
                     h.assertTrue(!dog[0].hasLogisticsAssignment() && dog[0].getMouthItem().isEmpty()
                                     && ItemStack.matches(owner.getMainHandItem(), cargo)
                                     && owner.getInventory().countItem(cargo.getItem()) == cargo.getCount()
                                     && ground(h, cargo) == 0,
                             "Clearing did not return the original stack exactly once");
                 }).thenSucceed();
+    }
+
+    static void staleClearCommand(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 3.5);
+        var visitor = CompanionTravelTests.player(h, 5.5, 2.5);
+        h.setBlock(PICKUP, Blocks.AIR);
+        h.setBlock(DESTINATION, Blocks.CHEST);
+        var target = (ChestBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(DESTINATION));
+        for (int i = 0; i < target.getContainerSize(); i++) {
+            target.setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+        }
+        var dog = dog(h, owner, 3, 4);
+        assign(h, owner, dog, DESTINATION, DESTINATION_FACE);
+        var stale = LogisticsInteraction.clearCommand(dog);
+        var staleMenu = menuClearCommand(dog);
+        CompanionWhistleTests.command(owner, stale);
+        h.assertTrue(!dog.hasLogisticsAssignment(), "The owner's current link did not clear the first route");
+
+        // Rebuild the same route on the same dog so position and identity cannot make an old link safe.
+        assign(h, owner, dog, DESTINATION, DESTINATION_FACE);
+        var cargo = CompanionWhistleTests.named(new ItemStack(Items.COPPER_INGOT, 5), "Replacement route cargo");
+        drop(h, cargo);
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(ItemStack.matches(dog.logistics().cargo(), cargo),
+                        "The dog has not picked up the replacement route's named cargo"))
+                .thenExecute(() -> {
+                    owner.moveTo(dog.position().add(0, 0, -1.5), 0, 0);
+                    visitor.moveTo(dog.position().add(0, 0, 1.5), 0, 0);
+                    owner.setItemInHand(HAND, ItemStack.EMPTY);
+                    var current = LogisticsInteraction.clearCommand(dog);
+                    var currentMenu = menuClearCommand(dog);
+                    CompanionWhistleTests.command(owner, stale);
+                    assertClearRefused(h, dog, owner, visitor, cargo);
+                    CompanionWhistleTests.command(owner, staleMenu);
+                    assertClearRefused(h, dog, owner, visitor, cargo);
+                    CompanionWhistleTests.command(visitor, current);
+                    assertClearRefused(h, dog, owner, visitor, cargo);
+
+                    owner.setGameMode(GameType.SPECTATOR);
+                    try {
+                        CompanionWhistleTests.command(owner, current);
+                        assertClearRefused(h, dog, owner, visitor, cargo);
+                        CompanionWhistleTests.command(owner, currentMenu);
+                        assertClearRefused(h, dog, owner, visitor, cargo);
+                    } finally {
+                        owner.setGameMode(GameType.SURVIVAL);
+                    }
+                    CompanionWhistleTests.command(owner, current);
+                    CompanionWhistleTests.command(owner, current);
+                    h.assertTrue(!dog.hasLogisticsAssignment() && dog.getMouthItem().isEmpty()
+                                    && ItemStack.matches(owner.getMainHandItem(), cargo)
+                                    && owner.getInventory().countItem(cargo.getItem()) == cargo.getCount()
+                                    && visitor.getInventory().countItem(cargo.getItem()) == 0
+                                    && stored(h, DESTINATION, DESTINATION_FACE, cargo) == 0 && ground(h, cargo) == 0,
+                            "A valid link must return the exact replacement cargo to its owner once");
+                    CompanionTravelTests.disconnect(owner, visitor);
+                }).thenSucceed();
+    }
+
+    private static String menuClearCommand(FrenchieEntity dog) {
+        return "frenchie owner " + dog.getUUID() + " clear_route " + dog.logistics().clearToken();
+    }
+
+    private static void assertClearRefused(GameTestHelper h, FrenchieEntity dog,
+                                           ServerPlayer owner, ServerPlayer visitor, ItemStack cargo) {
+        assertRoute(h, dog, DESTINATION);
+        retained(h, dog, cargo);
+        h.assertTrue(owner.getInventory().countItem(cargo.getItem()) == 0
+                        && visitor.getInventory().countItem(cargo.getItem()) == 0
+                        && stored(h, DESTINATION, DESTINATION_FACE, cargo) == 0,
+                "A stale or foreign link moved the replacement route's cargo");
+    }
+
+    static void dimensionReset(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5.5, 3.5);
+        var dog = dog(h, owner, 3, 4);
+        h.setBlock(PICKUP, Blocks.AIR);
+        h.setBlock(DESTINATION, Blocks.CHEST);
+        try {
+            startSetup(owner, dog);
+            owner.setShiftKeyDown(false);
+            select(owner, h.absolutePos(PICKUP.below()), Direction.UP);
+            select(owner, h.absolutePos(DESTINATION), DESTINATION_FACE);
+            var home = h.getLevel().dimension();
+            var away = home.equals(Level.NETHER) ? Level.OVERWORLD : Level.NETHER;
+            // Dispatch both travel notifications with no wrench action between them. This keeps
+            // the setup dimension identical at confirmation, so a lazy dimension check cannot clear it.
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(owner, home, away));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(owner, away, home));
+            click(owner, dog);
+            h.assertTrue(!dog.hasLogisticsAssignment() && dog.logistics().cargo().isEmpty(),
+                    "An out-and-back dimension trip left the pending wrench confirmation active");
+
+            assign(h, owner, dog, DESTINATION, DESTINATION_FACE);
+            h.succeed();
+        } finally {
+            CompanionTravelTests.disconnect(owner);
+        }
     }
 
     static void reservedAndObstructed(GameTestHelper h) {

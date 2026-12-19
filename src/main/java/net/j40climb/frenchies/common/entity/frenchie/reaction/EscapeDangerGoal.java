@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.level.block.Blocks;
 
 /** First look for a walkable exit. A companion that cannot reach one returns through the roster. */
 final class EscapeDangerGoal extends Goal {
@@ -51,7 +52,10 @@ final class EscapeDangerGoal extends Goal {
         for (var pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
                 BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ))) {
         *///?}
-            if (dog.getType().isBlockDangerous(dog.level().getBlockState(pos))) return true;
+            var state = dog.level().getBlockState(pos);
+            // Frenchies walk on powder snow. Only the surface below their paws is safe.
+            if (pos.getY() < dog.getBlockY() && state.is(Blocks.POWDER_SNOW)) continue;
+            if (dog.getType().isBlockDangerous(state)) return true;
         }
         return false;
     }

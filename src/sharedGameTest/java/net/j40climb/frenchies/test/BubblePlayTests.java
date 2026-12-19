@@ -3,7 +3,9 @@ package net.j40climb.frenchies.test;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayBubbleEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
+import net.j40climb.frenchies.common.entity.frenchie.play.PlaySafety;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -11,6 +13,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -208,13 +213,32 @@ final class BubblePlayTests {
     }
 
     static void group(GameTestHelper h, boolean repeat) {
+        group(h, repeat, false);
+    }
+
+    static void huntBesideBedStay(GameTestHelper h) {
+        group(h, false, true);
+    }
+
+    private static void group(GameTestHelper h, boolean repeat, boolean withBedStay) {
         var owner = blower(h, 5.5, 2.5);
         owner.setXRot(0);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 6);
+        var staying = withBedStay ? stayBesidePuff(h, owner) : null;
+        if (staying != null) {
+            h.onEachTick(() -> h.assertTrue(staying.isStayingAtPetBed()
+                            && switch (staying.playPose()) {
+                                case BUBBLE_APPROACH, BUBBLE_BOW, BUBBLE_POUNCE, BUBBLE_NOSE -> false;
+                                default -> true;
+                            }, "The nearby dog broke its bed stay or hunted the bubbles"));
+        }
         var pops = contactSounds(owner);
         var puff = new ArrayList<PlayBubbleEntity>();
         var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
                 .thenExecute(() -> {
+                    if (staying != null) h.assertTrue(staying.isStayingAtPetBed()
+                                    && staying.distanceToSqr(owner) < dog.distanceToSqr(owner),
+                            "The staying dog must be nearer the puffing player than the hunter");
                     blow(owner);
                     puff.addAll(bubbles(owner));
                     h.assertTrue(puff.size() == 3 && dog.bubblePlay().engaged(), "One puff should recruit the dog");
@@ -244,6 +268,16 @@ final class BubblePlayTests {
                 .thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
     }
 
+    private static FrenchieEntity stayBesidePuff(GameTestHelper h, ServerPlayer owner) {
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 7, 1, 3);
+        dog.tame(owner);
+        dog.standUp();
+        var bed = new BlockPos(8, 1, 3);
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(dog.stayAtPetBed(owner, h.absolutePos(bed)), "The nearer dog did not accept bed Stay");
+        return dog;
+    }
+
     static void delivery(GameTestHelper h) {
         var owner = blower(h, 5.5, 2.5);
         var recipient = CompanionTravelTests.player(h, 9.5, 8.5);
@@ -270,8 +304,12 @@ final class BubblePlayTests {
     }
 
     private static PlayBubbleEntity bubble(GameTestHelper h, FrenchieEntity dog, double height) {
+        return bubble(h, dog, height, 2);
+    }
+
+    private static PlayBubbleEntity bubble(GameTestHelper h, FrenchieEntity dog, double height, double offset) {
         var bubble = new PlayBubbleEntity(FrenchieRegistry.PLAY_BUBBLE.get(), h.getLevel());
-        bubble.setPos(dog.position().add(2, height, 0));
+        bubble.setPos(dog.position().add(offset, height, 0));
         h.assertTrue(h.getLevel().addFreshEntity(bubble), "Could not place a reachable bubble");
         dog.bubblePlay().offer(bubble);
         h.assertTrue(dog.bubblePlay().engaged(), "Dog failed to accept a reachable bubble");
@@ -345,6 +383,53 @@ final class BubblePlayTests {
                     target.setDeltaMovement(Vec3.ZERO);
                 }).thenExecuteAfter(65, () -> h.assertTrue(!dog.bubblePlay().engaged() && dog.playPose() == NONE,
                         "Frenchie kept chasing a bubble too high to reach"))
+                .thenSucceed();
+    }
+
+    static void retryObstructedPounce(GameTestHelper h) {
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 1, 5);
+        var level = h.getLevel();
+        var observer = CompanionTravelTests.player(h, 8.5, 8.5);
+        var pops = contactSounds(observer);
+        PlayBubbleEntity[] target = new PlayBubbleEntity[1];
+        BlockPos[] ceiling = new BlockPos[1];
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie has not landed"))
+                .thenExecute(() -> {
+                    target[0] = bubble(h, dog, 0.84, 0.25);
+                    long seed = 0;
+                    while (RandomSource.create(seed).nextInt(4) != 0) seed++;
+                    target[0].getRandom().setSeed(seed);
+                }).thenWaitUntil(() -> h.assertTrue(dog.playPose() == BUBBLE_BOW,
+                        "Frenchie did not prepare to pounce"))
+                .thenExecute(() -> {
+                    ceiling[0] = dog.blockPosition().above();
+                    h.assertTrue(level.getBlockState(ceiling[0]).isAir(), "Pounce fixture needs open headroom");
+                    level.setBlockAndUpdate(ceiling[0], Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
+                    h.assertTrue(level.noCollision(dog, dog.getBoundingBox()) && dog.hasLineOfSight(target[0])
+                                    && !PlaySafety.clearGroundSegment(dog, dog.position(), dog.position()),
+                            "The slab must block the hop without intersecting the dog or hiding the bubble");
+                }).thenExecuteFor(7, () -> {
+                    h.assertTrue(target[0].isAlive() && dog.hasLineOfSight(target[0]),
+                            "The same bubble must stay in sight under the slab");
+                    var towardBubble = target[0].position().add(target[0].getDeltaMovement().scale(3)).subtract(dog.position());
+                    h.assertTrue(towardBubble.horizontalDistance() < 0.47,
+                            "The bubble drifted far enough to require another approach");
+                    h.assertTrue(dog.bubblePlay().engaged() && dog.onGround() && dog.getDeltaMovement().y <= 0
+                                    && dog.playPose() != BUBBLE_POUNCE,
+                            "Frenchie abandoned its target or pounced while the hop was blocked");
+                }).thenExecute(() -> {
+                    level.removeBlock(ceiling[0], false);
+                    h.assertTrue(PlaySafety.clearGroundSegment(dog, dog.position(), dog.position()),
+                            "Removing the slab did not clear the hop");
+                }).thenWaitUntil(() -> h.assertTrue(dog.playPose() == BUBBLE_POUNCE && dog.getDeltaMovement().y > 0,
+                        "Frenchie did not retry the pounce after the slab was removed"))
+                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == BUBBLE_NOSE && target[0].noseDogId() == dog.getId(),
+                        "The retried pounce missed the original bubble"))
+                .thenWaitUntil(() -> h.assertTrue(target[0].isRemoved() && pops.count() == 1
+                                && (!dog.onGround() || dog.getDeltaMovement().y > 0),
+                        "The original bubble never popped with a surprised hop"))
+                .thenExecute(pops::close)
+                .thenExecute(() -> CompanionTravelTests.disconnect(observer))
                 .thenSucceed();
     }
 }

@@ -82,6 +82,8 @@ public record CompanionTests(
             registerPlayTest(yard, "create_wrench_boundary", 500, CreateLogisticsGameTests::boundaryResume);
             registerPlayTest(yard, "create_wrench_chute_depot", 500, CreateLogisticsGameTests::chuteToDepot);
             registerPlayTest(yard, "create_wrench_recovery", 650, CreateLogisticsGameTests::recovery);
+            registerPlayTest(yard, "create_wrench_stale_clear", 240, CreateLogisticsGameTests::staleClearCommand);
+            registerPlayTest(yard, "create_wrench_dimension_reset", 100, CreateLogisticsGameTests::dimensionReset);
             registerPlayTest(yard, "create_wrench_reserved", 600, CreateLogisticsGameTests::reservedAndObstructed);
             registerPlayTest(yard, "create_wrench_belt", 400, CreateLogisticsGameTests::belt);
             registerPlayTest(yard, "create_wrench_unloaded", 1200, CreateLogisticsGameTests::unloadedDestination);
@@ -136,6 +138,8 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_whistle_transit_call", 650, h -> CompanionWhistleTests.courier(h, false, false));
         registerPlayTest(yard, "companion_whistle_transit_dismiss", 650, h -> CompanionWhistleTests.courier(h, true, false));
         registerPlayTest(yard, "companion_whistle_boat_call", 650, h -> CompanionWhistleTests.boat(h, false));
+        registerPlayTest(yard, "companion_whistle_board_during_approach", 150, CompanionWhistleTests::boardDuringApproach);
+        registerPlayTest(yard, "companion_whistle_respawn_sit", 150, CompanionWhistleTests::sitThroughOwnerRespawn);
         registerPlayTest(yard, "companion_whistle_boat_dismiss", 650, h -> CompanionWhistleTests.boat(h, true));
         var toyThrowLane = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "toy_throw_lane");
         registerPlayTest(toyThrowLane, "companion_whistle_powder_courier", 500, CompanionWhistleTests::powderCourier);
@@ -145,10 +149,12 @@ public record CompanionTests(
         registerPlayTest(yard, "play_bubble_audience", 260, BubblePlayTests::audience);
         registerPlayTest(yard, "play_bubble_pops", 260, BubblePlayTests::pops);
         registerPlayTest(yard, "play_bubble_group", 250, h -> BubblePlayTests.group(h, false));
+        registerPlayTest(yard, "play_bubble_bed_stay", 250, BubblePlayTests::huntBesideBedStay);
         registerPlayTest(yard, "play_bubble_repeat", 260, h -> BubblePlayTests.group(h, true));
         registerPlayTest(yard, "play_bubble_vertical", 120, BubblePlayTests::vertical);
         registerPlayTest(yard, "play_bubble_delivery", 150, BubblePlayTests::delivery);
         registerPlayTest(yard, "play_bubble_nose", 230, BubblePlayTests::nose);
+        registerPlayTest(yard, "play_bubble_obstructed_pounce", 150, BubblePlayTests::retryObstructedPounce);
         registerPlayTest(yard, "play_bubble_unreachable", 230, BubblePlayTests::unreachable);
         registerPlayTest(yard, "play_priority_squeak", 190, SlimePlayTests::squeakDuringSlimePlay);
         registerPlayTest(toyThrowLane, "play_priority_throw", 270, SlimePlayTests::throwDuringSlimePlay);
@@ -183,6 +189,7 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_snow_fetch_return", 400, h -> CompanionSnowTests.fetch(h, false));
         registerPlayTest(yard, "companion_snow_fetch_reclaimed", 400, h -> CompanionSnowTests.fetch(h, true));
         registerPlayTest(yard, "companion_snow_powder_walk", 240, CompanionSnowTests::powderWalk);
+        registerPlayTest(yard, "companion_snow_powder_sit", 100, CompanionSnowTests::sitOnPowder);
         registerPlayTest(yard, "companion_fetch_partial_block", 220, CompanionTravelTests::fetchPartialBlock);
         registerPlayTest(yard, "companion_fetch_water_surface", 450, h -> CompanionTravelTests.fetchWater(h, false));
         registerPlayTest(yard, "companion_fetch_water_submerged", 450, h -> CompanionTravelTests.fetchWater(h, true));
@@ -241,6 +248,7 @@ public record CompanionTests(
         registerPlayTest(yard, "frenchie_home_yard_vanilla_lead", 240, FurnitureGameTests::leadOnFence);
         registerPlayTest(yard, "frenchie_home_yard_feeding_station", 900, FurnitureGameTests::feedingStationMoment);
         registerPlayTest(yard, "frenchie_agility_course_success", 320, FurnitureGameTests::jumpCourse);
+        registerPlayTest(yard, "frenchie_agility_course_thunder", 250, FurnitureGameTests::thunderCourse);
         registerPlayTest(yard, "frenchie_agility_weave_ramp", 320, FurnitureGameTests::weaveAndRampCourse);
         registerPlayTest(yard, "frenchie_agility_tunnel", 200, FurnitureGameTests::tunnelCourse);
         registerPlayTest(yard, "frenchie_agility_course_blocked", 180, FurnitureGameTests::blockedCourse);
@@ -261,6 +269,7 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_home_bed_interaction", yard, 100, FrenchieRecallGameTests::sendUsingBed);
         registerStructureTest(defaultEnv, "frenchie_delivery_packed_cancel", yard, 100, FrenchieDeliveryGameTests::packAndCancel);
         registerStructureTest(defaultEnv, "mailbox_offline_delivery", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "offline"));
+        registerStructureTest(defaultEnv, "mailbox_renamed_delivery", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "renamed"));
         registerStructureTest(defaultEnv, "mailbox_full_return", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "full"));
         registerStructureTest(defaultEnv, "mailbox_removed_return", FrenchiePen.STRUCTURE, 900, h -> FrenchieDeliveryGameTests.mailbox(h, "removed"));
         registerStructureTest(defaultEnv, "frenchie_delivery_recipient_full",

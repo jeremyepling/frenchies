@@ -1,11 +1,13 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.block.MailboxBlockEntity;
+import net.j40climb.frenchies.common.block.MailboxDirectory;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
+import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.minecraft.core.BlockPos;
@@ -425,7 +427,7 @@ final class FrenchieDeliveryGameTests {
             h.assertTrue(dog.delivery().collect(owner, HAND), "Could not collect the restored parcel");
         } else {
             h.getLevel().getServer().getCommands().performPrefixedCommand(owner.createCommandSourceStack(),
-                    "frenchie logistics clear " + dog.getUUID());
+                    LogisticsInteraction.clearCommand(dog));
             h.assertTrue(!dog.logistics().assigned(), "The owner's clear command did not release the restored cargo");
         }
         h.assertTrue(ItemStack.matches(owner.getMainHandItem(), expected) && owner.getInventory().countItem(Items.BUNDLE) == 1
@@ -561,6 +563,9 @@ final class FrenchieDeliveryGameTests {
         block.setPlacedBy(level, pos, level.getBlockState(pos), recipient, new ItemStack(block));
         var box = (MailboxBlockEntity) level.getBlockEntity(pos);
         var address = "mailbox " + box.id();
+        var directory = MailboxDirectory.get(level.getServer());
+        var originalAddress = directory.find(recipient.getUUID()).orElseThrow();
+        var renamedOwner = "RenamedCourier";
         sender.snapTo(pos.east(), 0, 0);
         recipient.snapTo(pos.west(), 0, 0);
         h.assertTrue(box.getContainerSize() == 27 && box.canOpen(recipient) && box.stillValid(recipient)
@@ -594,13 +599,20 @@ final class FrenchieDeliveryGameTests {
                         h.assertTrue(recipient.gameMode.destroyBlock(pos) && level.getBlockEntity(pos) == null,
                                 "Owner could not break the mailbox while the parcel was in transit");
                         disconnect(recipient);
+                    } else if (outcome.equals("renamed")) {
+                        h.assertTrue(!renamedOwner.equals(originalAddress.name()), "Rename needs a different account name");
+                        directory.refreshName(recipient.getUUID(), renamedOwner);
+                        var current = directory.find(recipient.getUUID()).orElseThrow();
+                        h.assertTrue(current.name().equals(renamedOwner) && current.owner().equals(originalAddress.owner())
+                                        && current.id().equals(originalAddress.id()) && current.location().equals(originalAddress.location()),
+                                "Refreshing an account name must preserve the mailbox owner, identity and location");
                     }
                 })
                 .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) instanceof FrenchieEntity returned
                                 && returned.distanceToSqr(sender) < 36, "Courier never returned to its sender"))
                 .thenExecute(() -> {
                     var returned = (FrenchieEntity) level.getEntity(id);
-                    if (outcome.equals("offline")) {
+                    if (outcome.equals("offline") || outcome.equals("renamed")) {
                         h.assertTrue(!returned.isDelivering() && returned.getParcel().isEmpty()
                                         && sender.getInventory().countItem(Items.BUNDLE) == 0
                                         && box.countItem(Items.BUNDLE) == 2 && ItemStack.matches(box.getItem(0), previous)
@@ -610,7 +622,7 @@ final class FrenchieDeliveryGameTests {
                                         + ", mailbox bundles=" + box.countItem(Items.BUNDLE) + ", previous matches="
                                         + ItemStack.matches(box.getItem(0), previous) + ", delivered matches=" + ItemStack.matches(box.getItem(1), expected)
                                         + ", mailbox at address=" + (level.getBlockEntity(pos) == box)
-                                        + ", registered=" + net.j40climb.frenchies.common.block.MailboxDirectory.get(level.getServer()).find(recipient.getUUID()));
+                                        + ", registered=" + directory.find(recipient.getUUID()));
                     } else {
                         if (returned.isDelivering()) click(sender, returned);
                         h.assertTrue(ItemStack.matches(sender.getMainHandItem(), expected) && returned.getParcel().isEmpty()

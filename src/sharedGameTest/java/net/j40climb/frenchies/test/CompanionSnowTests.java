@@ -127,4 +127,36 @@ final class CompanionSnowTests {
                                 && h.getLevel().getBlockState(dog.blockPosition().below()).is(Blocks.STONE),
                         "Dog did not reach the opposite bank via its own navigation")).thenSucceed();
     }
+
+    static void sitOnPowder(GameTestHelper h) {
+        var floor = BlockPos.betweenClosed(3, 1, 3, 8, 1, 8);
+        for (var pos : floor) h.setBlock(pos, Blocks.STONE);
+        var owner = CompanionTravelTests.player(h, 2.5, 5.5);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 2, 5);
+        dog.tame(owner);
+        dog.standUp();
+        var id = dog.getUUID();
+        var level = h.getLevel();
+        Vec3[] seat = new Vec3[1];
+        BlockPos[] support = new BlockPos[1];
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie did not settle on the stone control"))
+                .thenExecute(() -> {
+                    GameTestPlayers.interact(owner, dog, HAND);
+                    h.assertTrue(dog.isOrderedToSit(), "The owner's empty-hand interaction did not order Sit");
+                    seat[0] = dog.position();
+                    support[0] = BlockPos.containing(seat[0].add(0, -0.25, 0));
+                    for (var pos : floor) h.setBlock(pos, Blocks.POWDER_SNOW);
+                }).thenExecuteAfter(4, () -> h.assertTrue(dog.onGround(),
+                        "Frenchie did not regain footing after the floor swap: " + h.relativeVec(dog.position())))
+                .thenExecuteFor(50, () -> {
+                    h.assertTrue(dog.isOrderedToSit() && dog.dangerReaction().name().equals("NONE"),
+                            "Standing on powder snow triggered an escape and interrupted Sit");
+                    h.assertTrue(level.getEntity(id) == dog, "The powder snow triggered an emergency return");
+                    h.assertTrue(level.getBlockState(support[0]).is(Blocks.POWDER_SNOW),
+                            "The seat's original footing did not change to powder snow");
+                    h.assertTrue(dog.onGround() && dog.position().distanceToSqr(seat[0]) < 0.01,
+                            "The Frenchie left its powder snow seat: onGround=" + dog.onGround()
+                                    + ", initial=" + h.relativeVec(seat[0]) + ", current=" + h.relativeVec(dog.position()));
+                }).thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
+    }
 }

@@ -47,7 +47,7 @@ public final class BubblePlayGoal extends Goal {
     }
 
     public boolean offerPuff(List<PlayBubbleEntity> puff) {
-        if (running || engaged()) return false;
+        if (running || engaged() || dog.isStayingAtPetBed()) return false;
         boolean resting = dog.isOrderedToSit() || dog.isSitting() || dog.isFrenchieSleeping();
         if (!dog.play().canWatch(true) || (!resting && !dog.onGround() && !dog.play().ambientPlayActive())) return false;
         // An earlier invitation may have timed out before the goal selector started it.
@@ -244,9 +244,11 @@ public final class BubblePlayGoal extends Goal {
         double jump = Math.sqrt(0.16 * rise + 0.0016) - 0.04;
         if (!dog.onGround() || !PlaySafety.clearGroundSegment(dog, dog.position(), dog.position().add(reach))
                 || !dog.level().noCollision(dog, dog.getBoundingBox().expandTowards(reach.x, rise + 0.25, reach.z))) {
-            nextBubble();
+            // Another hunter can briefly cross this jump. Keep the claim while the path clears.
+            if (++blockedTicks >= 10) nextBubble();
             return;
         }
+        blockedTicks = 0;
         dog.setDeltaMovement(reach.normalize().scale(Math.min(0.055, correction / 4)).add(0, jump, 0));
         ++pounces;
         stage(PlayPose.BUBBLE_POUNCE);
