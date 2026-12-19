@@ -117,8 +117,11 @@ final class FieldDayEndurance {
                 }
             }
         }
-        check(dogs == 4, "Expected four owned dogs, got " + dogs);
-        int a = first.verify(), b = second.verify();
+        var follower = (FrenchieEntity) level.getEntity(second.companion);
+        // Catch-up temporarily stores just the departing follower in the roster.
+        boolean inTransit = follower == null && followDeadline != 0 && ticks <= followDeadline;
+        check(dogs == (inTransit ? 3 : 4), "Unexpected owned dog count " + dogs + " at tick " + ticks);
+        int a = first.verify(false), b = second.verify(inTransit);
         check(a + looseA == issued && b + looseB == issued, "Missing or duplicated copper in batch " + issued);
         if (reopening) {
             if (ticks == started) {
@@ -139,16 +142,16 @@ final class FieldDayEndurance {
             if (second.carrying() && !second.paused) second.toggle(second);
             if (!first.paused || !second.paused) return null;
             second.toggle(second);
-            first.verify();
-            second.verify();
+            first.verify(false);
+            second.verify(false);
             Files.writeString(root.resolve("issued"), Integer.toString(issued));
             return "PASS saved batch " + issued + " in flight after " + ticks + " ticks, first paused, second active, reunions=" + reunions;
         }
         if (followDeadline != 0) {
-            var buddy = (FrenchieEntity) level.getEntity(second.companion);
-            if (ticks > followDeadline) throw new AssertionError("Follower stalled " + followState(buddy));
-            if ((followDeadline - ticks) % 50 == 0) System.out.println("Field Day waiting " + followState(buddy));
-            if (buddy.distanceTo(second.owner) <= 7) {
+            if (inTransit) return null;
+            if (ticks > followDeadline) throw new AssertionError("Follower stalled " + followState(follower));
+            if ((followDeadline - ticks) % 50 == 0) System.out.println("Field Day waiting " + followState(follower));
+            if (follower.distanceTo(second.owner) <= 7) {
                 reunions++;
                 followDeadline = 0;
             }
@@ -165,16 +168,15 @@ final class FieldDayEndurance {
             // Simulate a departing owner. Leave both companions untouched while the worker is on its route.
             // Follow starts at 18 blocks. Free roaming between batches can put the dog
             // midway between two stops, or closer to the next stop than to its owner.
-            var buddy = level.getEntity(second.companion);
             var stop = java.util.stream.Stream.of(
                     new Vec3(-49.5, 64, 29.5), new Vec3(-20.5, 64, 29.5),
                     new Vec3(-49.5, 64, 58.5), new Vec3(-20.5, 64, 58.5))
                     .filter(point -> second.owner.distanceToSqr(point) >= 18 * 18)
-                    .max(java.util.Comparator.comparingDouble(point -> buddy.distanceToSqr(point))).orElseThrow();
-            check(buddy.distanceToSqr(stop) >= 20 * 20, "Departure would not trigger Follow");
+                    .max(java.util.Comparator.comparingDouble(point -> follower.distanceToSqr(point))).orElseThrow();
+            check(follower.distanceToSqr(stop) >= 20 * 20, "Departure would not trigger Follow");
             second.owner.moveTo(stop, 0, 0);
             followDeadline = ticks + 200;
-            System.out.println("Field Day departure " + followState((FrenchieEntity) level.getEntity(second.companion)));
+            System.out.println("Field Day departure " + followState(follower));
         }
         issued++;
         deadline = ticks + 600;
@@ -290,13 +292,17 @@ final class FieldDayEndurance {
             check(dog.logistics().paused() == target.paused, "Unexpected wrench response from team " + target.number);
         }
 
-        int verify() {
+        int verify(boolean companionInTransit) {
             var dog = dog();
             var buddy = (FrenchieEntity) level.getEntity(companion);
-            check(dog != null && dog.isOwnedBy(owner) && buddy != null && buddy.isOwnedBy(owner), "Lost dog or owner " + number);
-            check(buddy.isOrderedToSit() == (number == 1) && !dog.isOrderedToSit()
-                    && buddy.backpack().wornStack().isEmpty() && buddy.logistics().cargo().isEmpty()
-                    && !buddy.getMouthItem().is(Items.COPPER_INGOT), "Companion changed " + number);
+            check(dog != null && dog.isOwnedBy(owner) && !dog.isOrderedToSit(), "Lost worker or owner " + number);
+            if (buddy == null) {
+                check(companionInTransit, "Lost companion " + companion + " at tick " + ticks);
+            } else {
+                check(buddy.isOwnedBy(owner) && buddy.isOrderedToSit() == (number == 1)
+                        && buddy.backpack().wornStack().isEmpty() && buddy.logistics().cargo().isEmpty()
+                        && !buddy.getMouthItem().is(Items.COPPER_INGOT), "Companion changed " + number);
+            }
             var job = dog.logistics();
             check(GlobalPos.of(level.dimension(), PILE).equals(job.pickup())
                     && GlobalPos.of(level.dimension(), receiver).equals(job.destination())
@@ -305,6 +311,7 @@ final class FieldDayEndurance {
                             : !dog.getMouthItem().is(Items.COPPER_INGOT),
                     "Wrong cargo " + number);
             for (var pet : new FrenchieEntity[]{dog, buddy}) {
+                if (pet == null) continue;
                 for (var item : pet.getAllSlots()) {
                     check(!item.is(Items.COPPER_INGOT) && !item.is(ModItems.GOLD_BACKPACK.get()), "Unexpected equipment");
                 }

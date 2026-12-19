@@ -427,8 +427,13 @@ public final class CompanionRoster extends SavedData {
             var owner = server.getPlayerList().getPlayer(e.owner);
             if (!DeliveryGoal.available(owner) && e.state != State.DISMISSING) continue;
             if (e.state == State.ACTIVE) {
-                if (e.location.dimension().equals(owner.level().dimension())
-                        && ChunkPos.containing(e.location.pos()).getChessboardDistance(owner.chunkPosition()) <= 2) continue;
+                // A loaded chunk can stop ticking entities even two chunks from the owner.
+                // Let nearby dogs follow on foot only while their AI can actually run.
+                if (e.location.dimension().equals(owner.level().dimension())) {
+                    var source = ChunkPos.containing(e.location.pos());
+                    if (source.getChessboardDistance(owner.chunkPosition()) <= 2
+                            && CourierTrips.entitiesReady(owner.level(), source)) continue;
+                }
                 e.state = State.CATCHING_UP;
                 e.due = now;
                 roster.setDirty();
