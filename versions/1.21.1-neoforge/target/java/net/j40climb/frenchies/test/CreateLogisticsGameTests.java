@@ -455,7 +455,9 @@ final class CreateLogisticsGameTests {
         var marked = cargo();
         var neutral = cargo();
         neutral.set(DataComponents.CUSTOM_NAME, Component.literal("Unreserved copper"));
-        var wall = new BlockPos(7, 1, 4);
+        // Keep the dog centered in the pen and in insertion range. A diagonal
+        // offset can embed its head in the wall and trigger emergency rescue.
+        var wall = DESTINATION.west();
         var stand = wall.west();
         var barriers = List.of(stand.north(), stand.south(), stand.west(), stand.above());
         h.startSequence().thenExecuteFor(35, () -> {
@@ -466,14 +468,14 @@ final class CreateLogisticsGameTests {
                         "The dog ignored an item reserved for its own owner"))
                 .thenExecute(() -> {
                     h.setBlock(wall, Blocks.STONE);
-                    dog.moveTo(h.absoluteVec(new Vec3(6.62, 1, 4.5)), 0, 0);
+                    dog.moveTo(Vec3.atBottomCenterOf(h.absolutePos(stand)), 0, 0);
                     dog.setDeltaMovement(Vec3.ZERO);
                     barriers.forEach(pos -> h.setBlock(pos, Blocks.STONE));
                 }).thenExecuteFor(20, () -> {
                     var chest = Vec3.atCenterOf(h.absolutePos(DESTINATION));
                     var hit = h.getLevel().clip(new ClipContext(dog.getEyePosition(), chest,
                             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, dog));
-                    h.assertTrue(chest.distanceToSqr(dog.position()) < 2.25 * 2.25
+                    h.assertTrue(!dog.isInWall() && chest.distanceToSqr(dog.position()) < 2.25 * 2.25
                                     && hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(h.absolutePos(wall))
                                     && stored(h, DESTINATION, DESTINATION_FACE, marked) == 0,
                             "The blocked dog left insertion range or delivered through the wall");
@@ -481,7 +483,7 @@ final class CreateLogisticsGameTests {
                     assertReserved(h, visitorDrop, visitor, visitorStack);
                 }).thenExecute(() -> barriers.forEach(pos -> h.setBlock(pos, Blocks.AIR)))
                 .thenWaitUntil(() -> h.assertTrue(stored(h, DESTINATION, DESTINATION_FACE, marked) == marked.getCount(),
-                        "The dog never walked around the wall to deliver the original marked stack"))
+                        "The dog never walked around the wall to deliver the original marked stack " + describe(h, dog)))
                 .thenExecute(() -> {
                     assertReserved(h, visitorDrop, visitor, visitorStack);
                     drop(h, neutral);
