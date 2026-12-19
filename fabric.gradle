@@ -17,15 +17,9 @@ dependencies {
     def fabricDependency = minecraft_version == '1.21.1' ? 'modImplementation' : 'implementation'
     if (minecraft_version == '1.21.1') {
         mappings loom.officialMojangMappings()
-        modCompileOnly "maven.modrinth:trinkets:JagCscwi"
-        modCompileOnly "org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.0"
     }
     add fabricDependency, "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
     add fabricDependency, "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
-    if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
-        def versionId = ['1.21.1':'wbVXT4Ua', '26.1.2':'3s3vr72P', '26.3':'dRScyUeE', '26.4':'TdhT3zvl'][usesMinecraft26_4Apis ? '26.4' : minecraft_version]
-        add(minecraft_version == '1.21.1' ? 'modRuntimeOnly' : 'runtimeOnly', "maven.modrinth:7vxePowz:${versionId}")
-    }
 }
 
 def gameTests = sourceSets.create('gametest') {

@@ -45,6 +45,7 @@ sourceSets.main.java.srcDir rootProject.file("versions/${minecraft_version}/java
 sourceSets.main.resources.srcDir new File(sharedTarget, 'resources')
 sourceSets.main.resources.srcDir rootProject.file("versions/${usesMinecraft26_4Apis ? '26.3' : minecraft_version}/resources")
 
+apply from: rootProject.file('gradle/providers.gradle')
 sourceSets.create('sharedGameTest')
 sourceSets.test {
     compileClasspath += sourceSets.main.compileClasspath
@@ -52,43 +53,8 @@ sourceSets.test {
 }
 dependencies {
     if (minecraft_version == '1.21.1') {
-        def waystones = loader == 'fabric' ? 'Uv6FtJUQ' : 'sE6fMBGR'
-        def balm = loader == 'fabric' ? 'HY6fKMHC' : 'gMedgtzL'
-        ["maven.modrinth:LOpKHB2A:${waystones}", "maven.modrinth:MBAkmtvl:${balm}"].each { provider ->
-            add(loader == 'fabric' ? 'modCompileOnly' : 'compileOnly', provider)
-            if (providers.gradleProperty('withWaystones').getOrElse('false').toBoolean()) {
-                add(loader == 'fabric' ? 'modRuntimeOnly' : 'runtimeOnly', provider)
-            }
-        }
         compileOnly 'dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:4.8.11+1.21.1:mojmap'
     } else {
-        // Each entry pairs the common compile API with the loader-specific Modrinth runtime.
-        def waystonesProviders = [
-            '26.1.2': [
-                'waystones-common': [api: '26.1.2.18', fabric: 'tFUGZ9Ij', neoforge: 'TfAH91Gv'],
-                'balm-common':      [api: '26.1.2.15', fabric: 'GsjBKPJs', neoforge: 'FgDdQRa6'],
-                'shogi-api':        [api: '26.1.2.12', fabric: 'u9XumgCL', neoforge: 'kt43miwb']
-            ],
-            '26.3': [
-                'waystones-common': [api: '26.3.0.3', fabric: 'prbIOsDC', neoforge: 'CEfraVFf'],
-                'balm-common':      [api: '26.3.0.3', fabric: 'MYj31XNG', neoforge: 'QcBcRJZb'],
-                'shogi-api':        [api: '26.3.0.3', fabric: '9gkJoFhj', neoforge: 'wFw6qDQV']
-            ],
-            '26.4': [
-                'waystones-common': [api: '26.4.0.1', fabric: 'FZJWE5Zn', neoforge: 'EooTmkOx'],
-                'balm-common':      [api: '26.4.0.3', fabric: 'B4Tv0yfy', neoforge: 'I8V3DmaI'],
-                'shogi-api':        [api: '26.4.0.2', fabric: 'nstewFHT', neoforge: 'oV5qqnOa']
-            ]
-        ][compatibilityVersion]
-        def projects = ['waystones-common': 'LOpKHB2A', 'balm-common': 'MBAkmtvl', 'shogi-api': 'bi4iCmsw']
-        waystonesProviders.each { artifact, pin ->
-            compileOnly("net.blay09.mods:${artifact}:${pin.api}") { transitive = false }
-            if (providers.gradleProperty('withWaystones').getOrElse('false').toBoolean()) {
-                add(loader == 'fabric' ? 'runtimeOnly' : 'localRuntime', "maven.modrinth:${projects[artifact]}:${pin[loader]}")
-            }
-        }
-        // Trinkets Updated ships a universal Fabric and NeoForge jar.
-        compileOnly "maven.modrinth:XaT8sLP6:${['26.1.2': 'CFk62USu', '26.3': 'lVR1OKgV', '26.4': 'vL6jFN3i'][compatibilityVersion]}"
         def dynamicLightsVersion = ['26.1.2': '4.10.0+26.1', '26.3': '4.13.0+26.3', '26.4': '4.14.0+26.4'][compatibilityVersion]
         compileOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${dynamicLightsVersion}"
     }

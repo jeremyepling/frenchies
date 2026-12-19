@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "aliases": {
+    "26.4.1": "26.4"
+  },
+  "providers": {
+    "create": {
+      "flag": "withCreate",
+      "tests": [
+        "create_exercise_wheel",
+        "create_wrench_logistics",
+        "create_conductor_wolf",
+        "create_conductor_frenchie",
+        "create_conductor_whistle",
+        "create_exercise_wheel_power",
+        "create_exercise_wheel_custody",
+        "create_wrench_chest",
+        "create_wrench_unreachable",
+        "create_wrench_boundary",
+        "create_wrench_chute_depot",
+        "create_wrench_recovery",
+        "create_wrench_reserved",
+        "create_wrench_belt",
+        "create_wrench_unloaded",
+        "create_wrench_backpack"
+      ]
+    },
+    "sophisticatedbackpacks": {
+      "flag": "withSophisticatedBackpacks",
+      "tests": [
+        "sophisticated_backpack_custody",
+        "sophisticated_backpack_menu",
+        "sophisticated_backpack_persistence"
+      ],
+      "client": "backpack"
+    },
+    "waystones": {
+      "flag": "withWaystones",
+      "tests": [
+        "companion_waystones"
+      ]
+    },
+    "farmersdelight": {
+      "flag": "farmersDelight",
+      "tests": [
+        "dog_treat_registration",
+        "dog_treat_feeding",
+        "dog_treat_cooking"
+      ],
+      "client": "kitchen",
+      "excludeClient": [
+        "1.21.1"
+      ]
+    },
+    "curios": {
+      "flag": "withCurios",
+      "tests": [
+        "frenchie_frontpack_curios"
+      ],
+      "accessory": true
+    },
+    "trinkets": {
+      "flag": "withTrinkets",
+      "accessory": true
+    },
+    "trinkets_updated": {
+      "flag": "withTrinkets",
+      "accessory": true
+    },
+    "baubles": {
+      "flag": "withBaubles",
+      "accessory": true
+    }
+  },
+  "versions": {
+    "1.21.1": {
+      "waystones": {
+        "fabric": [
+          "maven.modrinth:LOpKHB2A:Uv6FtJUQ",
+          "maven.modrinth:MBAkmtvl:HY6fKMHC"
+        ],
+        "neoforge": [
+          "maven.modrinth:LOpKHB2A:sE6fMBGR",
+          "maven.modrinth:MBAkmtvl:gMedgtzL"
+        ]
+      },
+      "farmersdelight": {
+        "fabric": [
+          "maven.modrinth:7vxePowz:wbVXT4Ua"
+        ],
+        "neoforge": [
+          "maven.modrinth:farmers-delight:XTVZDOol"
+        ]
+      },
+      "sophisticatedbackpacks": {
+        "neoforge": [
+          "maven.modrinth:TyCTlI4b:8YikAvYD",
+          "maven.modrinth:nmoqTijg:URsV4WGl"
+        ]
+      },
+      "curios": {
+        "neoforge": [
+          "top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1"
+        ]
+      },
+      "create": {
+        "neoforge": [
+          "maven.modrinth:LNytGWDc:UjX6dr61"
+        ]
+      },
+      "trinkets": {
+        "fabric": [
+          "maven.modrinth:trinkets:JagCscwi"
+        ]
+      }
+    },
+    "26.1.2": {
+      "waystones": {
+        "fabric": [
+          "maven.modrinth:LOpKHB2A:tFUGZ9Ij",
+          "maven.modrinth:MBAkmtvl:GsjBKPJs",
+          "maven.modrinth:bi4iCmsw:u9XumgCL"
+        ],
+        "neoforge": [
+          "maven.modrinth:LOpKHB2A:TfAH91Gv",
+          "maven.modrinth:MBAkmtvl:FgDdQRa6",
+          "maven.modrinth:bi4iCmsw:kt43miwb"
+        ],
+        "api": [
+          "net.blay09.mods:waystones-common:26.1.2.18",
+          "net.blay09.mods:balm-common:26.1.2.15",
+          "net.blay09.mods:shogi-api:26.1.2.12"
+        ]
+      },
+      "farmersdelight": {
+        "fabric": [
+          "maven.modrinth:7vxePowz:3s3vr72P"
+        ],
+        "neoforge": [
+          "curse.maven:farmers-delight-neoforged-1782500:9526832"
+        ]
+      },
+      "sophisticatedbackpacks": {
+        "neoforge": [
+          "maven.modrinth:TyCTlI4b:np2yTZmW",
+          "maven.modrinth:nmoqTijg:ldM4rjxX"
+        ]
+      },
+      "curios": {
+        "neoforge": [
+          "top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1"
+        ]
+      },
+      "trinkets_updated": {
+        "both": [
+          "maven.modrinth:XaT8sLP6:CFk62USu"
+        ]
+      },
+      "baubles": {
+        "neoforge": [
+          "maven.modrinth:DHpbnc1G:t4UkCgZP"
+        ]
+      }
+    },
+    "26.3": {
+      "waystones": {
+        "fabric": [
+          "maven.modrinth:LOpKHB2A:prbIOsDC",
+          "maven.modrinth:MBAkmtvl:MYj31XNG",
+          "maven.modrinth:bi4iCmsw:9gkJoFhj"
+        ],
+        "neoforge": [
+          "maven.modrinth:LOpKHB2A:CEfraVFf",
+          "maven.modrinth:MBAkmtvl:QcBcRJZb",
+          "maven.modrinth:bi4iCmsw:wFw6qDQV"
+        ],
+        "api": [
+          "net.blay09.mods:waystones-common:26.3.0.3",
+          "net.blay09.mods:balm-common:26.3.0.3",
+          "net.blay09.mods:shogi-api:26.3.0.3"
+        ]
+      },
+      "farmersdelight": {
+        "fabric": [
+          "maven.modrinth:7vxePowz:dRScyUeE"
+        ],
+        "neoforge": [
+          "curse.maven:farmers-delight-neoforged-1782500:9526885"
+        ]
+      },
+      "sophisticatedbackpacks": {
+        "neoforge": [
+          "maven.modrinth:TyCTlI4b:876hPUgq",
+          "maven.modrinth:nmoqTijg:NXUUJZHN"
+        ]
+      },
+      "curios": {
+        "neoforge": [
+          "top.theillusivec4.curios:curios-neoforge:17.0.1+26.3"
+        ]
+      },
+      "trinkets_updated": {
+        "both": [
+          "maven.modrinth:XaT8sLP6:lVR1OKgV"
+        ]
+      }
+    },
+    "26.4": {
+      "waystones": {
+        "fabric": [
+          "maven.modrinth:LOpKHB2A:FZJWE5Zn",
+          "maven.modrinth:MBAkmtvl:B4Tv0yfy",
+          "maven.modrinth:bi4iCmsw:nstewFHT"
+        ],
+        "neoforge": [
+          "maven.modrinth:LOpKHB2A:EooTmkOx",
+          "maven.modrinth:MBAkmtvl:I8V3DmaI",
+          "maven.modrinth:bi4iCmsw:oV5qqnOa"
+        ],
+        "api": [
+          "net.blay09.mods:waystones-common:26.4.0.1",
+          "net.blay09.mods:balm-common:26.4.0.3",
+          "net.blay09.mods:shogi-api:26.4.0.2"
+        ]
+      },
+      "farmersdelight": {
+        "fabric": [
+          "maven.modrinth:7vxePowz:TdhT3zvl"
+        ]
+      },
+      "sophisticatedbackpacks": {
+        "compileFrom": "26.3"
+      },
+      "curios": {
+        "neoforge": [
+          "top.theillusivec4.curios:curios-neoforge:18.0.0-beta.2+26.4"
+        ]
+      },
+      "trinkets_updated": {
+        "both": [
+          "maven.modrinth:XaT8sLP6:vL6jFN3i"
+        ]
+      }
+    }
+  }
+}

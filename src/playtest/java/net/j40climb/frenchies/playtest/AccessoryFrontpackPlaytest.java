@@ -1,9 +1,8 @@
 package net.j40climb.frenchies.playtest;
 
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
-//? if >=26.1 {
-import eu.pb4.trinkets.api.TrinketsApi;
-//?}
+import net.j40climb.frenchies.test.AccessorySlots;
+import net.j40climb.frenchies.test.AccessorySlots.Slot;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.InteractionHand;
@@ -15,37 +14,14 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
-//? if neoforge && >=26.1 && <26.3 {
-import tld.unknown.baubles.api.BaubleType;
-import tld.unknown.baubles.api.Baubles;
-//?}
-//? if neoforge {
-import top.theillusivec4.curios.api.CuriosApi;
-import top.theillusivec4.curios.api.SlotContext;
-//?}
-
 import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
 
 final class AccessoryFrontpackPlaytest {
-    // Keep each optional API in its own class so the standalone client can load the scenario.
-    private interface Slot {
-        ItemStack get(Player player);
-        void set(Player player, ItemStack stack);
-    }
-
     static void addInstalledProviders(Playtest t) {
-        //? if neoforge {
-        if (PlaytestPlatform.isLoaded("curios")) steps(t, "curios", new CuriosBody());
-        //?}
-        //? if neoforge && >=26.1 && <26.3 {
-        if (PlaytestPlatform.isLoaded("baubles")) steps(t, "baubles", new BaublesBody());
-        //?}
-        //? if >=26.1 {
-        if (PlaytestPlatform.isLoaded("trinkets_updated")) steps(t, "trinkets", new TrinketsCape());
-        //?}
+        AccessorySlots.installed((id, slot) -> steps(t, id, slot));
     }
 
     private static void steps(Playtest t, String provider, Slot body) {
@@ -116,6 +92,13 @@ final class AccessoryFrontpackPlaytest {
             p.getInventory().setItem(3, p.getOffhandItem());
             p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         });
+        t.client("Record tested accessory", mc -> {
+            try {
+                java.nio.file.Files.writeString(mc.gameDirectory.toPath().resolve("tested-" + provider), "PASS");
+            } catch (IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
     }
 
     private static boolean correctDye(Path shots, String provider) {
@@ -139,41 +122,4 @@ final class AccessoryFrontpackPlaytest {
     }
 
     private static int redMinusGreen(int color) { return ((color >> 16) & 255) - ((color >> 8) & 255); }
-
-    //? if neoforge {
-    private static final class CuriosBody implements Slot {
-        public ItemStack get(Player p) {
-            var inventory = CuriosApi.getCuriosInventoryOrNull(p);
-            return inventory == null ? ItemStack.EMPTY : inventory.findCurio("body", 0).map(r -> r.stack()).orElse(ItemStack.EMPTY);
-        }
-        public void set(Player p, ItemStack stack) {
-            var inventory = CuriosApi.getCuriosInventoryOrNull(p);
-            Playtest.require(inventory != null && (stack.isEmpty() || CuriosApi.isStackValid(new SlotContext("body", p, 0, false, true), stack)), "Curios Body rejected the front pack");
-            inventory.setEquippedCurio("body", 0, stack);
-        }
-    }
-
-    //?}
-
-    //? if neoforge && >=26.1 && <26.3 {
-    private static final class BaublesBody implements Slot {
-        public ItemStack get(Player p) { return Baubles.API.getBaublesInventory(p).getBaubleInSlot(BaubleType.BODY); }
-        public void set(Player p, ItemStack stack) {
-            Playtest.require((stack.isEmpty() || BaubleType.BODY.isItemValid(stack))
-                    && Baubles.API.getBaublesInventory(p).setBaubleInSlot(BaubleType.BODY, stack), "Baubles Body rejected the slot change");
-        }
-    }
-
-    //?}
-
-    //? if >=26.1 {
-    private static final class TrinketsCape implements Slot {
-        public ItemStack get(Player p) { return TrinketsApi.getAttachment(p).getSlotAccess("chest/cape", 0).get(); }
-        public void set(Player p, ItemStack stack) {
-            var slot = TrinketsApi.getAttachment(p).getSlotAccess("chest/cape", 0);
-            Playtest.require(slot.isValid() && (stack.isEmpty() || slot.slotType().validatorCheck(stack, slot, p))
-                    && slot.set(stack), "Trinkets cape rejected the slot change");
-        }
-    }
-    //?}
 }
