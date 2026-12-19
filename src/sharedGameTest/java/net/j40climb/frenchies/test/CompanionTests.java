@@ -67,6 +67,14 @@ public record CompanionTests(
         /*var defaultEnv = Weather.CLEAR;
         *///?}
         var yard = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "companion_yard");
+        //? if neoforge && <26.1 {
+        /*if (net.neoforged.fml.ModList.get().isLoaded("create")) {
+            registerPlayTest(yard, "create_exercise_wheel", 150, OfficialCreateTests::wheel);
+            registerPlayTest(yard, "create_wrench_logistics", 400, OfficialCreateTests::logistics);
+        } else {
+            registerPlayTest(yard, "create_absent", 20, MissingCreateTests::recoverCargo);
+        }
+        *///?}
         registerPlayTest(yard, "village_doghouse_generation", 200, VillageDoghouseGenerationTests::generation);
         registerPlayTest(yard, "companion_reaction_snow", 1400, TestEnvironmentDefinition.Weather.Type.RAIN,
                 CompanionWeatherTests::snow);

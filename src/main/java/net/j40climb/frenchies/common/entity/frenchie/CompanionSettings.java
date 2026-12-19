@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie;
 
 import com.mojang.logging.LogUtils;
+import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,7 +36,8 @@ public final class CompanionSettings {
                         villageDoghouses=true
                         toyBasketInteractions=true
                         agilityEquipment=true
-                        """, StandardOpenOption.CREATE_NEW);
+                        """ + (LogisticsPlatform.available()
+                        ? "exerciseWheelRpm=8\nexerciseWheelCapacity=64\n" : ""), StandardOpenOption.CREATE_NEW);
             }
             var loaded = new Properties();
             try (var reader = Files.newBufferedReader(file)) {
@@ -47,6 +49,17 @@ public final class CompanionSettings {
             LogUtils.getLogger().warn("Could not load Frenchie settings from {}. Using defaults.", file, ex);
         }
     }
+
+    private static int positiveInt(String key, int fallback, int maximum) {
+        try {
+            return Math.clamp(Integer.parseInt(options.getProperty(key, Integer.toString(fallback)).trim()), 1, maximum);
+        } catch (NumberFormatException ignored) {
+            return fallback;
+        }
+    }
+
+    public static int exerciseWheelRpm() { return positiveInt("exerciseWheelRpm", 8, 256); }
+    public static int exerciseWheelCapacity() { return positiveInt("exerciseWheelCapacity", 64, 65536); }
 
     private static boolean enabled(String key) {
         return !"false".equalsIgnoreCase(options.getProperty(key, "true").trim());

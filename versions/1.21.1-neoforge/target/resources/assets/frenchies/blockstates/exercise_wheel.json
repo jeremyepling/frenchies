@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "frenchies:block/exercise_wheel",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "frenchies:block/exercise_wheel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "frenchies:block/exercise_wheel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "frenchies:block/exercise_wheel",
+      "y": 270
+    }
+  }
+}

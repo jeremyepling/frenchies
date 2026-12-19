@@ -32,7 +32,8 @@ public final class NeoForgeFrenchies {
         FrenchieRegistry.bootstrap();
         FrenchieRegistry.bind(bus);
         //? if <26.1 {
-        /*bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(FrenchieRegistry::registerCauldronWashing));
+        /*if (ModList.get().isLoaded("create")) net.j40climb.frenchies.compat.create.ExerciseWheel.register(bus);
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(FrenchieRegistry::registerCauldronWashing));
         *///?}
         //? if >=26.1 {
         if (ModList.get().isLoaded("waystones")) {

@@ -43,6 +43,12 @@ public final class FrenchieClient {
     //? if <26.4 {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        //? if <26.1 {
+        /*if (net.neoforged.fml.ModList.get().isLoaded("create")) {
+            event.registerBlockEntityRenderer(net.j40climb.frenchies.compat.create.ExerciseWheel.TYPE.get(),
+                    net.j40climb.frenchies.compat.create.ExerciseWheelRenderer::new);
+        }
+        *///?}
         event.registerEntityRenderer(FrenchieRegistry.FRENCHIE.get(), FrenchieRenderer::new);
         event.registerEntityRenderer(FrenchieRegistry.PLAY_BUBBLE.get(), PlayBubbleRenderer::new);
         event.registerEntityRenderer(FrenchieRegistry.THROWN_SQUEAKY_TOY.get(), ThrownItemRenderer::new);
