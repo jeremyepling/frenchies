@@ -1,8 +1,10 @@
 package net.j40climb.frenchies.common.entity.frenchie;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -37,10 +39,23 @@ public final class SavedStack {
 
     public void load(ValueInput input, HolderLookup.Provider registries) {
         unresolved = input.read(key, CompoundTag.CODEC).orElse(null);
-        stack = unresolved == null ? ItemStack.EMPTY : ItemStack.CODEC
-                .parse(registries.createSerializationContext(NbtOps.INSTANCE), unresolved)
-                .result().orElse(ItemStack.EMPTY);
+        stack = unresolved == null ? ItemStack.EMPTY : decode(unresolved, registries);
         if (!stack.isEmpty()) unresolved = null;
+    }
+
+    static ItemStack decode(CompoundTag raw, HolderLookup.Provider registries) {
+        return ItemStack.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), raw)
+                .result().orElse(ItemStack.EMPTY);
+    }
+
+    public void preserveOnDeath(ServerLevel level, FrenchieEntity dog) {
+        if (unresolved == null) return;
+        if (dog.getOwnerReference() == null) {
+            LogUtils.getLogger().warn("Cannot assign recovery for ownerless Frenchie {}", dog.getUUID());
+            return;
+        }
+        StackRecovery.get(level.getServer()).keep(dog.getOwnerReference().getUUID(), unresolved);
+        unresolved = null;
     }
 
     public void save(ValueOutput output) {

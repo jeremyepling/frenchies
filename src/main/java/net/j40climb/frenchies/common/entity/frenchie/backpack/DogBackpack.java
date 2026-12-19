@@ -115,6 +115,7 @@ public final class DogBackpack {
     }
 
     public void dropOnDeath(ServerLevel level) {
+        worn.preserveOnDeath(level, dog);
         if (worn.get().isEmpty()) return;
         if (dog.getOwner() instanceof ServerPlayer owner) DogBackpackIntegration.close(owner, dog);
         ItemStack dropped = worn.get();

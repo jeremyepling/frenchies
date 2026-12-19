@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.recall;
 
 import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
+import net.j40climb.frenchies.common.entity.frenchie.StackRecovery;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
@@ -32,6 +33,7 @@ public final class FrenchieCommands {
         }
         dispatcher.register(Commands.literal("frenchie")
                 .then(Commands.literal("owner").then(dogArgument))
+                .then(Commands.literal("recover").executes(ctx -> StackRecovery.recover(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("packed").executes(ctx -> OwnerMenu.openPacked(ctx.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("whistle").executes(ctx -> CompanionRoster.replaceWhistle(ctx.getSource().getPlayerOrException())))
                 .then(Commands.literal("select").executes(ctx -> CompanionRoster.list(ctx.getSource().getPlayerOrException()))

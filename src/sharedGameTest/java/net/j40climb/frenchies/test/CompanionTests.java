@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.Frenchies;
+import net.j40climb.frenchies.common.entity.frenchie.StackRecoveryTests;
 import net.j40climb.frenchies.common.entity.frenchie.assistance.DiggingAssistantGameTests;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayInterruptionGameTests;
 import net.j40climb.frenchies.common.entity.frenchie.weather.AmbientSnowGameTests;
@@ -236,6 +237,7 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_delivery_signed_cancel", yard, 500, FrenchieDeliveryGameTests::cancelSignedDelivery);
         registerStructureTest(defaultEnv, "frenchie_unavailable_cargo", yard, 100, h -> FrenchieDeliveryGameTests.unavailableStack(h, false));
         registerStructureTest(defaultEnv, "frenchie_unavailable_parcel", yard, 100, h -> FrenchieDeliveryGameTests.unavailableStack(h, true));
+        registerStructureTest(defaultEnv, "frenchie_unavailable_death", yard, 100, StackRecoveryTests::death);
         registerTest(defaultEnv, "frenchie_compass_orders", FrenchieDeliveryGameTests::compassOrders);
         registerStructureTest(defaultEnv, "frenchie_home_recall",
                 FrenchiePen.STRUCTURE, 3000, FrenchieRecallGameTests::recallParkedDog);
