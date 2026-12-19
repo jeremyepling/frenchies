@@ -53,7 +53,7 @@ if (playtestId != null && (!(playtestId ==~ /[0-9a-f]{32}/) || !(playtestScenari
 }
 
 sourceSets.create('playtest') {
-    java.srcDir minecraft_version == '26.4' ? rootProject.file('versions/26.3-neoforge/target/playtest') : new File(sharedTarget, 'playtest')
+    java.srcDir usesMinecraft26_4Apis ? rootProject.file('versions/26.3-neoforge/target/playtest') : new File(sharedTarget, 'playtest')
     compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
     runtimeClasspath += sourceSets.main.runtimeClasspath
 }
