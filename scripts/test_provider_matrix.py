@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -11,6 +12,9 @@ class ProviderTests(unittest.TestCase):
         for key, target in matrix.TARGETS.items():
             expected = matrix.expectations(target)
             self.assertIn("frenchies:companion_waystones", expected)
+            self.assertTrue(matrix.LIFECYCLE_CASES <= expected)
+            self.assertEqual("frenchies:lifecycle_matrix_create_dig_wheel_pack" in expected,
+                             key == "1.21.1-neoforge")
             self.assertEqual("frenchies:create_exercise_wheel" in expected, key == "1.21.1-neoforge")
             self.assertEqual("frenchies:sophisticated_backpack_menu" in expected,
                              key in ("1.21.1-neoforge", "26.1.2-neoforge", "26.3-neoforge"))
@@ -34,6 +38,33 @@ class ProviderTests(unittest.TestCase):
             matrix.client("1.21.1", "neoforge", "kitchen", [], set())
         with self.assertRaises(ValueError):
             matrix.client("26.3", "fabric", "frontpack", ["curios"], set())
+
+    def test_lifecycle_replay_requires_fresh_matching_report(self):
+        key = "1.21.1-neoforge"
+        with tempfile.TemporaryDirectory() as tmp, patch.object(matrix, "ROOT", Path(tmp)), \
+                patch.object(matrix.subprocess, "run") as gradle:
+            report = Path(tmp) / matrix.TARGETS[key]["server_report"].replace("*", "local")
+            report.parent.mkdir(parents=True)
+            cases = "".join(f'<testcase name="{name}"/>' for name in matrix.LIFECYCLE_CASES)
+            shared = f"<testsuite>{cases}</testsuite>"
+            report.write_text(shared)
+            with self.assertRaisesRegex(ValueError, "fresh report"):
+                matrix.run([key], lifecycle=True, providers=False)
+
+            def write_report(command, **kwargs):
+                report.write_text(shared)
+
+            gradle.side_effect = write_report
+            report.unlink()
+            matrix.run([key], lifecycle=True, providers=False, seed=-41, steps=2000)
+            args, kwargs = gradle.call_args
+            self.assertIn("-PgameTestFilter=frenchies:lifecycle_*", args[0])
+            self.assertNotIn("-PproviderSuite=true", args[0])
+            self.assertEqual(kwargs["env"]["FRENCHIES_LIFECYCLE_SEED"], "-41")
+            self.assertEqual(kwargs["env"]["FRENCHIES_LIFECYCLE_STEPS"], "2000")
+            report.unlink()
+            with self.assertRaisesRegex(ValueError, "lifecycle_matrix_create_dig_wheel_pack"):
+                matrix.run([key], lifecycle=True, providers=True)
 
     def test_wrong_or_skipped_test_cannot_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
