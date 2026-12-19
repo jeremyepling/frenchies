@@ -109,7 +109,8 @@ final class LifecycleMatrixTests {
         var dog = CompanionTravelTests.dog(h, owner);
         var toy = new ItemStack(FrenchieRegistry.BUBBLE_TOY.get());
         FurnitureGameTests.settleAtPetBed(h, owner, dog, false)
-                .thenExecute(() -> {
+                // Let spawn protection expire before starting the short spectator window.
+                .thenExecuteAfter(65, () -> {
                     owner.snapTo(dog.position().add(0, 0, -2), 0, 16);
                     owner.setItemInHand(HAND, toy.copy());
                     owner.getMainHandItem().use(owner.level(), owner, HAND);
@@ -310,6 +311,8 @@ final class LifecycleMatrixTests {
                     h.assertTrue(!dog.agility().isActive() && dog.getHealth() == health,
                             "The reaction cooldown swallowed the second activity interruption");
                 })
+                // Vanilla removes the canceled goal wrapper on its next selector update.
+                .thenExecuteAfter(3, () -> h.assertTrue(!runningAgility(dog), "Agility kept the movement goal"))
                 .thenExecuteFor(12, () -> h.assertTrue(!runningAgility(dog) && !dog.agility().isActive()
                                 && !dog.isOrderedToSit(), "The interrupted course resumed or installed an unwanted order"))
                 .thenExecute(() -> {

@@ -158,11 +158,8 @@ final class ExerciseWheelGameTests {
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog never landed at the dirt patch"))
                 .thenExecute(() -> {
                     owner.setItemInHand(HAND, new ItemStack(Items.IRON_SHOVEL));
-                    // The normal shovel hook offers cosmetic digging on only some breaks.
-                    for (int attempt = 0; attempt < 40; attempt++) {
-                        h.getLevel().setBlockAndUpdate(breakAt, Blocks.DIRT.defaultBlockState());
-                        h.assertTrue(owner.gameMode.destroyBlock(breakAt), "The owner's shovel break failed");
-                    }
+                    // Exercise the goal directly so the shovel's random invitation cannot skip the interruption.
+                    h.assertTrue(dog.requestDigging(breakAt), "The dog rejected the digging patch");
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.digStage() == PlayStages.Digging.DIG,
                         "The cosmetic digging goal never reached the patch"))
