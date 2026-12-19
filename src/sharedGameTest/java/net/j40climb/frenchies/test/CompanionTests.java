@@ -68,6 +68,7 @@ public record CompanionTests(
         /*var defaultEnv = Weather.CLEAR;
         *///?}
         var yard = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "companion_yard");
+        registerPlayTest(yard, "lifecycle_seeded", SeededLifecycleGameTest.maxTicks(), SeededLifecycleGameTest::run);
         //? if neoforge && <26.1 {
         /*if (net.neoforged.fml.ModList.get().isLoaded("create")) {
             registerStructureTest(defaultEnv, "create_conductor_wolf", yard, 1400, h -> CreateConductorGameTests.run(h, false));
