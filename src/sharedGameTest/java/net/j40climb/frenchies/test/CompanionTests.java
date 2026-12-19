@@ -243,6 +243,11 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_delivery_respawn_preview", yard, 100, FrenchieBedPreviewGameTest::respawnPreview);
         registerStructureTest(defaultEnv, "frenchie_delivery_unloaded_bed",
                 FrenchiePen.STRUCTURE, 4000, FrenchieDeliveryGameTests::unloadedHomeBed);
+        //? if neoforge {
+        if (net.neoforged.fml.ModList.get().isLoaded("curios")) {
+            registerStructureTest(defaultEnv, "frenchie_frontpack_curios", yard, 100, CuriosFrontpackGameTest::carry);
+        }
+        //?}
         registerStructureTest(defaultEnv, "frenchie_frontpack_respawn_release", yard, 100, FrenchieGameTests::frontpackRespawnRelease);
         registerStructureTest(defaultEnv, "frenchie_frontpack_safe_release", yard, 100, FrenchieGameTests::frontpackSafeRelease);
         registerStructureTest(defaultEnv, "frenchie_frontpack_blocked_release", yard, 100,
