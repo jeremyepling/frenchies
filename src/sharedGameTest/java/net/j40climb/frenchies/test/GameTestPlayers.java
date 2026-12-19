@@ -50,7 +50,15 @@ public final class GameTestPlayers {
     static void configureConnection(net.minecraft.network.Connection connection) {
         //? if neoforge {
         NetworkRegistry.configureMockConnection(connection);
-        //?}
+        //?} else if <26.1 {
+        /*// Embedded clients skip login negotiation. Cardinal Components disconnects them
+        // before the first player tick unless they declare their entity sync channel.
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("cardinal-components-entity")) {
+            ((net.fabricmc.fabric.impl.networking.ChannelInfoHolder) connection)
+                    .fabric_getPendingChannelsNames(net.minecraft.network.ConnectionProtocol.PLAY)
+                    .add(net.minecraft.resources.ResourceLocation.parse("cardinal-components:entity_sync"));
+        }
+        *///?}
     }
 
     static void join(GameTestHelper helper, ServerPlayer player, CommonListenerCookie cookie) {

@@ -5,9 +5,17 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from provider_matrix import require
 
 
 def configure(recipe, profile):
+    if recipe["create"] not in ("none", "native"):
+        raise ValueError("Field Day only supports official Create")
+    requested = set(recipe["providers"])
+    if recipe["create"] == "native":
+        requested.add("create")
+    require(recipe["minecraft"], recipe["loader"], requested)
     if profile:
         recipe.update({key: profile[key] for key in ("id", "name", "jars", "loaderVersion")})
     else:

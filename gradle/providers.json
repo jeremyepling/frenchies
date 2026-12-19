@@ -61,15 +61,24 @@
     },
     "trinkets": {
       "flag": "withTrinkets",
-      "accessory": true
+      "accessory": true,
+      "tests": [
+        "frenchie_frontpack_trinkets"
+      ]
     },
     "trinkets_updated": {
       "flag": "withTrinkets",
-      "accessory": true
+      "accessory": true,
+      "tests": [
+        "frenchie_frontpack_trinkets_updated"
+      ]
     },
     "baubles": {
       "flag": "withBaubles",
-      "accessory": true
+      "accessory": true,
+      "tests": [
+        "frenchie_frontpack_baubles"
+      ]
     }
   },
   "versions": {
@@ -110,7 +119,9 @@
       },
       "trinkets": {
         "fabric": [
-          "maven.modrinth:trinkets:JagCscwi"
+          "maven.modrinth:trinkets:JagCscwi",
+          "org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.0",
+          "org.ladysnake.cardinal-components-api:cardinal-components-entity:6.1.0"
         ]
       }
     },
@@ -153,7 +164,7 @@
       },
       "trinkets_updated": {
         "both": [
-          "maven.modrinth:XaT8sLP6:CFk62USu"
+          "maven.modrinth:XaT8sLP6:XkGsalta"
         ]
       },
       "baubles": {

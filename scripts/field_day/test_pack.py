@@ -80,9 +80,16 @@ class FieldDayPackTest(unittest.TestCase):
                     for treat in ("homemade_dog_biscuit", "chicken_training_treat", "hearty_dog_stew"):
                         self.assertEqual("frenchies:" + treat in self.commands, "farmersdelight" in installed)
 
+    def test_world_rejects_unsupported_stations(self):
+        for version, loader, create, providers in (
+                ("1.21.1", "fabric", "native", []), ("26.3", "neoforge", "adapted", []),
+                ("26.4.1", "neoforge", "none", ["sophisticatedbackpacks"])):
+            with self.assertRaises(ValueError):
+                configure(dict(minecraft=version, loader=loader, create=create, providers=providers), None)
+
     def test_world_checks_follow_provider_presence(self):
         for mode, providers in (("none", []), ("native", ["waystones", "sophisticatedbackpacks", "farmersdelight"])):
-            recipe = dict(minecraft="1.21.1", create=mode, providers=providers)
+            recipe = dict(minecraft="1.21.1", loader="neoforge", create=mode, providers=providers)
             configure(recipe, None)
             checks = recipe["checks"]
             self.assertEqual("rail-yard" in checks, mode == "native")

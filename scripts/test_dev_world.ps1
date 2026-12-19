@@ -13,6 +13,7 @@ param(
     [switch]$All,
     [string]$SourceWorld,
     [Alias('CuriosJar')][string[]]$AccessoryJar,
+    [string[]]$AccessoryProvider,
     [switch]$Offline
 )
 
@@ -25,19 +26,21 @@ if ($All) {
 }
 $checkout = Split-Path $PSScriptRoot -Parent
 # Keep the existing Create yard, accessory profiles and Sophisticated Backpacks on NeoForge.
-if (!$PSBoundParameters.ContainsKey('Loader') -and ($AccessoryJar -or 'backpack' -in $Scenario -or $Target -eq '1.21.1')) {
+if (!$PSBoundParameters.ContainsKey('Loader') -and ($AccessoryJar -or 'curios' -in $AccessoryProvider -or 'baubles' -in $AccessoryProvider -or 'backpack' -in $Scenario -or ($Target -eq '1.21.1' -and 'trinkets' -notin $AccessoryProvider))) {
     $Loader = 'neoforge'
 }
 $Loader = $Loader.ToLowerInvariant()
-if ('backpack' -in $Scenario -and $Loader -ne 'neoforge') {
-    throw 'The Sophisticated Backpacks scenario requires -Loader neoforge.'
+if ($AccessoryProvider -and 'frontpack' -notin $Scenario) { throw 'Select frontpack to test accessory providers.' }
+function Get-ScenarioProviders([string]$Name, [string[]]$Jars) {
+    $arguments = @()
+    foreach ($id in $AccessoryProvider) { $arguments += '--provider', $id }
+    foreach ($jar in $Jars) { $arguments += '--jar', $jar }
+    $json = python -B "$PSScriptRoot/provider_matrix.py" client "$Target-$Loader" $Name @arguments
+    if ($LASTEXITCODE) { throw "Cannot run $Name on $Target $Loader with the selected providers." }
+    $json | ConvertFrom-Json
 }
-if ('backpack' -in $Scenario -and $Target -notin '1.21.1', '26.1.2', '26.3') {
-    throw 'The pinned backpack providers are available for Minecraft 1.21.1, 26.1.2 and 26.3.'
-}
-if ('kitchen' -in $Scenario -and ($Target -eq '1.21.1' -or ($Loader -eq 'neoforge' -and $Target -like '26.4*'))) {
-    throw 'The scripted kitchen needs Minecraft 26.1.2 or 26.3 on either loader, or 26.4 or 26.4.1 on Fabric.'
-}
+$plans = @{}
+foreach ($name in $Scenario) { $plans[$name] = Get-ScenarioProviders $name }
 if ($Target -eq '1.21.1') {
     if ($All) { $Scenario = @($Scenario | Where-Object { $_ -ne 'adventureflight' }) }
     elseif ('adventureflight' -in $Scenario) { throw 'The Happy Ghast flight scenario requires Minecraft 26.1.2 or later.' }
@@ -95,6 +98,9 @@ if (!$SourceWorld) {
 }
 $world = (Resolve-Path -LiteralPath $SourceWorld).Path
 $accessories = @($AccessoryJar | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
+if ($accessories.Count) {
+    foreach ($name in $Scenario) { $plans[$name] = Get-ScenarioProviders $name $accessories }
+}
 $level = Join-Path $world 'level.dat'
 if (!(Test-Path -LiteralPath $level -PathType Leaf)) { throw "Missing level.dat in $world" }
 if (@($Scenario | Sort-Object -Unique).Count -ne $Scenario.Count) { throw 'Select each scenario only once.' }
@@ -153,11 +159,7 @@ try {
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
         $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
-        $scenarioOptions = @($options)
-        if ($name -eq 'backpack' -and !($accessories -like '*sophisticatedbackpacks-*.jar')) {
-            $scenarioOptions += '-PwithSophisticatedBackpacks'
-        }
-        if ($name -eq 'kitchen') { $scenarioOptions += '-PfarmersDelight=true' }
+        $scenarioOptions = @($options) + $plans[$name].flags
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."
             $log = Join-Path $gameDir "phase-$phase.log"
@@ -169,6 +171,12 @@ try {
             if ($exitCode -ne 0 -or $result -ne 'PASS') {
                 $failed += "$name phase $phase"
                 break
+            }
+        }
+        foreach ($provider in $plans[$name].markers) {
+            $marker = Join-Path $gameDir "tested-$provider"
+            if (!(Test-Path -LiteralPath $marker) -or (Get-Content -Raw -LiteralPath $marker).Trim() -ne 'PASS') {
+                $failed += "$name did not exercise $provider"
             }
         }
     }

@@ -1,0 +1,168 @@
+//? if <26.1 && neoforge {
+/*package net.j40climb.frenchies.playtest;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
+import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform;
+import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
+import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
+import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.DoubleSummaryStatistics;
+import java.util.Set;
+
+final class LegacyBackpackVisualPlaytest {
+    private static final BlockPos WHEEL = new BlockPos(-45, 64, 26);
+    private static final float STATIONARY_SPEED = 0.01F;
+    private static final Vec3 REAR = new Vec3(1.42, 0.63, 1.15);
+    private static final Identifier ATLAS = Identifier.fromNamespaceAndPath("frenchies",
+            "textures/entity/frenchie/adventure_outfits.png");
+
+    static void steps(Playtest t, int[] id) {
+        if (LogisticsPlatform.available()) wheel(t, id);
+        t.server("Return Pip to the pen and prepare a village explorer map", owner -> {
+            var dog = (FrenchieEntity) owner.level().getEntity(id[0]);
+            dog.setNoAi(true);
+            dog.snapTo(0.5, 201, 0.5, 180, 0);
+            dog.setDeltaMovement(Vec3.ZERO);
+            owner.teleportTo(owner.serverLevel(), 2.25, 201, 1.75, Set.of(), 125, 20, true);
+            var map = MapItem.create(owner.serverLevel(), 0, 0, (byte) 2, true, true);
+            MapItemSavedData.addTargetDecoration(map, new BlockPos(47, 64, 81), "+", MapDecorationTypes.PLAINS_VILLAGE);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, map);
+        });
+        t.client("Restore the owner's interaction camera", mc -> mc.setCameraEntity(mc.player));
+        t.awaitClient("Wait for the explorer map in the owner's hand", mc -> mc.player.getMainHandItem().is(Items.FILLED_MAP));
+        BackpackPlaytest.clickDog(t, id, false);
+        int[] packedVertices = new int[1];
+        t.awaitClient("Render the explorer outfit with Pip's backpack", mc -> {
+            if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
+                    || dog.explorerOutfit() != ExplorerOutfit.EXPLORER || dog.adventureOutfit() != AdventureOutfit.NONE
+                    || dog.backpackAppearance().isEmpty()) return false;
+            packedVertices[0] = render(mc, dog).outfitVertices;
+            Playtest.require(packedVertices[0] > 0, "The Explorer hat disappeared with the backpack");
+            BackpackPlaytest.frame(mc, id[0], REAR);
+            return true;
+        });
+        t.settleFrames(2);
+        t.screenshot("legacy-explorer-with-backpack", mc -> BackpackPlaytest.frame(mc, id[0], REAR));
+        t.server("Remove Pip's backpack while keeping the active village map",
+                owner -> ((FrenchieEntity) owner.level().getEntity(id[0])).backpack().remove(owner));
+        t.awaitClient("Verify the map satchel returns only with the backpack removed", mc -> {
+            if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
+                    || !dog.backpackAppearance().isEmpty() || dog.explorerOutfit() != ExplorerOutfit.EXPLORER
+                    || dog.adventureOutfit() != AdventureOutfit.NONE) return false;
+            int unpackedVertices = render(mc, dog).outfitVertices;
+            Playtest.require(unpackedVertices > packedVertices[0],
+                    "The Explorer satchel was submitted with the backpack: outfit vertex counts "
+                            + packedVertices[0] + " packed and " + unpackedVertices + " unpacked");
+            return true;
+        });
+        t.settleFrames(2);
+        t.screenshot("legacy-explorer-with-satchel", mc -> BackpackPlaytest.frame(mc, id[0], REAR));
+    }
+
+    private static void wheel(Playtest t, int[] id) {
+        t.server("Bring Pip to the Field Day wheel and select him on the whistle", owner -> {
+            var dog = (FrenchieEntity) owner.level().getEntity(id[0]);
+            dog.setNoAi(true);
+            dog.snapTo(-46.5, 64, 26.5, 0, 0);
+            dog.setDeltaMovement(Vec3.ZERO);
+            owner.teleportTo(owner.serverLevel(), -47.5, 64, 26.5, Set.of(), -90, 20, true);
+            CompanionRoster.tamed(owner, dog);
+            Playtest.require(CompanionRoster.select(owner, dog.getUUID()), "Could not select Pip on the whistle");
+            owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(FrenchieRegistry.FRENCHIE_WHISTLE.get()));
+        });
+        t.awaitClient("Track Pip and the owner beside the Field Day wheel", mc ->
+                mc.level.getEntity(id[0]) instanceof FrenchieEntity dog
+                        && WHEEL.closerToCenterThan(dog.position(), 3)
+                        && WHEEL.closerToCenterThan(mc.player.position(), 4)
+                        && dog.walkAnimation.speed(0.5F) < STATIONARY_SPEED);
+        t.server("Use the whistle on the Field Day wheel", owner -> {
+            useWhistle(owner);
+            var dog = (FrenchieEntity) owner.level().getEntity(id[0]);
+            Playtest.require(dog.runningOnWheel() && dog.exerciseRpm() > 0, "The Field Day wheel did not take Pip as its runner");
+        });
+        sampleWheel(t, id, true);
+        t.screenshot("legacy-wheel-running", mc -> BackpackPlaytest.frame(mc, id[0], REAR));
+        t.server("Use the whistle again to release Pip and stop the wheel", LegacyBackpackVisualPlaytest::useWhistle);
+        sampleWheel(t, id, false);
+        t.screenshot("legacy-wheel-stopped", mc -> BackpackPlaytest.frame(mc, id[0], REAR));
+    }
+
+    private static void useWhistle(ServerPlayer owner) {
+        owner.gameMode.useItemOn(owner, owner.serverLevel(), owner.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(WHEEL).add(-0.5, 0, 0), Direction.WEST, WHEEL, false));
+    }
+
+    private static void sampleWheel(Playtest t, int[] id, boolean running) {
+        t.awaitClient(running ? "Track Pip running on the wheel" : "Track Pip after the wheel stops",
+                mc -> mc.level.getEntity(id[0]) instanceof FrenchieEntity dog
+                        && dog.runningOnWheel() == running && (dog.exerciseRpm() > 0) == running);
+        t.settleFrames(8);
+        int[] readinessChecks = {0};
+        t.awaitClient("Wait for movement-derived gait to settle at the wheel", mc -> {
+            if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)) return false;
+            float speed = dog.walkAnimation.speed(0.5F);
+            Playtest.require(++readinessChecks[0] < 80,
+                    "Vanilla gait speed did not settle: " + speed + " at " + dog.position());
+            return speed < STATIONARY_SPEED;
+        });
+        var samples = new DoubleSummaryStatistics();
+        t.awaitClient(running ? "Verify stationary wheel running swings the front leg" : "Verify the stopped wheel has no running gait", mc -> {
+            if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)) return false;
+            Playtest.require(dog.runningOnWheel() == running
+                            && dog.walkAnimation.speed(0.5F) < STATIONARY_SPEED
+                            && dog.position().subtract(Vec3.atCenterOf(WHEEL)).horizontalDistanceSqr() < 0.0025,
+                    "Pip moved or the wheel changed state during the pose samples");
+            BackpackPlaytest.frame(mc, id[0], REAR);
+            samples.accept(render(mc, dog).frontLegPitch);
+            if (samples.getCount() < 20) return false;
+            double swing = samples.getMax() - samples.getMin();
+            Playtest.require(running ? swing > 0.15 : swing < 0.02,
+                    "Front leg pitch range was " + swing + " radians with wheel running=" + running);
+            return true;
+        });
+    }
+
+    private static Frame render(Minecraft mc, FrenchieEntity dog) {
+        var renderer = (FrenchieRenderer) mc.getEntityRenderDispatcher().getRenderer(dog);
+        var outfitType = RenderType.entityCutout(ATLAS);
+        var outfit = new VertexCount();
+        var other = new VertexCount();
+        renderer.render(dog, dog.getYRot(), 0.5F, new PoseStack(),
+                type -> type == outfitType ? outfit : other, 0xF000F0);
+        var leg = renderer.getModel().root().getChild("root").getChild("body").getChild("leg_front_left");
+        return new Frame(leg.xRot, outfit.count);
+    }
+
+    private record Frame(float frontLegPitch, int outfitVertices) {}
+
+    private static final class VertexCount implements VertexConsumer {
+        private int count;
+
+        @Override public VertexConsumer addVertex(float x, float y, float z) { count++; return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
+        @Override public VertexConsumer setUv(float u, float v) { return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+    }
+}
+*///?}

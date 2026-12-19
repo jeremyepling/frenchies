@@ -1,6 +1,9 @@
 package net.j40climb.frenchies.common.entity.frenchie;
 
 import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierRecoveryFixture;
+import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
+import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.test.GameTestPlayers;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -9,6 +12,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -90,7 +94,46 @@ public final class StackRecoveryTests {
         }
         level.getServer().getPlayerList().remove(owner);
         level.getServer().getPlayerList().remove(stranger);
+        deadCourier(h, false);
+        deadCourier(h, true);
         h.succeed();
+    }
+
+    private static void deadCourier(GameTestHelper h, boolean restoreProvider) {
+        var level = h.getLevel();
+        var owner = GameTestPlayers.connect(h);
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
+        dog.tame(owner);
+        var parcel = new ItemStack(Items.BUNDLE);
+        parcel.set(DataComponents.CUSTOM_NAME, Component.literal("Courier recovery"));
+        owner.setItemInHand(InteractionHand.MAIN_HAND, parcel);
+        h.assertTrue(CourierRecoveryFixture.start(dog, owner) && dog.isDelivering(), "Courier did not start a tracked trip");
+        var saved = CompanionNbt.save(dog);
+        var raw = (CompoundTag) saved.get("FrenchieParcel");
+        h.assertTrue(raw != null, "Started courier has no parcel");
+        raw.putString("id", "absent_provider:missing");
+        CompanionNbt.load(dog, saved);
+        h.assertTrue(dog.delivery().hasUnresolvedParcel(), "Courier parcel did not become unreadable");
+        if (restoreProvider) {
+            var retained = CompanionNbt.save(dog);
+            ((CompoundTag) retained.get("FrenchieParcel")).putString("id", "minecraft:bundle");
+            CompanionNbt.load(dog, retained);
+            h.assertTrue(!dog.isDelivering() && dog.delivery().hasParcel() && !dog.delivery().hasUnresolvedParcel(),
+                    "Restored parcel must remain collectible without restarting the trip");
+        }
+        //? if >=26.1 {
+        dog.kill(level);
+        //?} else {
+        /*dog.kill();
+        *///?}
+        var id = dog.getUUID();
+        h.assertTrue(!dog.isAlive(), "Courier survived death");
+        dog.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        // Discovery indexes stored trips and stops before selecting. A stale stop must not recreate this dog.
+        h.assertTrue(!CompanionRoster.select(owner, id), "Dead courier was indexed again");
+        h.assertTrue(CourierTrips.recall(owner) == 0, "Dead courier was recalled");
+        h.assertTrue(!CompanionRoster.select(owner, id), "Recall recreated the dead courier");
+        level.getServer().getPlayerList().remove(owner);
     }
 
     private static void claim(ServerPlayer player) {

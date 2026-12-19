@@ -209,7 +209,8 @@ public final class DeliveryGoal extends Goal {
     }
 
     public void dropOnDeath(ServerLevel level) {
-        if (canUse()) CourierTrips.forget(dog);
+        // A retained parcel can still have a stop from before its provider disappeared.
+        CourierTrips.forget(dog);
         if (parcel.unresolved()) {
             parcel.preserveOnDeath(level, dog);
             phase = DeliveryPhase.IDLE;

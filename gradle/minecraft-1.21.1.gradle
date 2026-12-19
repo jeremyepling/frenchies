@@ -1,9 +1,6 @@
-sourceSets.sharedGameTest.java.srcDir rootProject.file('versions/1.21.1/sharedGameTest')
-
 // Integrations using 26.x provider APIs and their dedicated test fixtures.
 tasks.withType(JavaCompile).configureEach {
-    exclude 'net/j40climb/frenchies/test/WaystonesGameTest.java',
-            'net/j40climb/frenchies/playtest/DogTreatKitchenPlaytest.java'
+    exclude 'net/j40climb/frenchies/playtest/DogTreatKitchenPlaytest.java'
 }
 
 // Mojang-mapped 1.21.1 names and call signatures for shared gameplay and its scenarios.

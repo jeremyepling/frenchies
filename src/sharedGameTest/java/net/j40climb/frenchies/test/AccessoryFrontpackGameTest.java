@@ -24,7 +24,11 @@ final class AccessoryFrontpackGameTest {
         p.setItemSlot(EquipmentSlot.CHEST, armor);
         h.startSequence().thenExecuteAfter(3, () -> {
             h.assertTrue(FrontpackAttachments.pack(p).hasCarriedFrenchie(), "Removing just the chest pack released the dog");
+            // The embedded connection lacks the network loop that drives the NeoForge player tick.
+            p.doTick();
             slot.set(p, ItemStack.EMPTY);
+            h.assertTrue(slot.get(p).isEmpty() && FrontpackEquipment.wornBy(p).isEmpty(), "Accessory stayed equipped");
+            p.doTick();
         }).thenWaitUntil(() -> {
             var restored = h.getLevel().getEntity(dog.getUUID());
             h.assertTrue(restored instanceof net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity pet

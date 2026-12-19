@@ -1,5 +1,11 @@
 # Optional integrations
 
+The [provider matrix](../gradle/providers.json) defines the supported test runtimes, Gradle flags, required cases and scripted scenarios. A compile-only fallback supplies API types without enabling a runtime. Field Day checks the selected providers against the same data before building stations. Keep manually supplied profiles aligned with these pins.
+
+Only **official Create on 1.21.1 NeoForge** enables the exercise wheel, wrench logistics and train conductor tests. Other targets retain normal companion behavior and item recovery. Sophisticated Backpacks has a pinned NeoForge runtime for 1.21.1, 26.1.2 and 26.3. The wearable Front Pack is independent and works in the chest slot without another mod. Its optional accessory slots share a carry, priority and release test. Use Trinkets Updated 4.0.1 on 26.1.2 when testing with Balm and Waystones. The previous alpha lacks the equipped-item API Balm calls.
+
+## Earlier compatibility evidence
+
 Verified provider versions, player controls and evidence for the optional integrations. The original 26.1.2 and 26.3 checks date from 2026-12-01.
 
 ## Provider matrix

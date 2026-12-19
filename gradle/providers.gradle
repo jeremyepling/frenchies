@@ -4,16 +4,17 @@ def target = matrix.versions[matrix.aliases[minecraft_version] ?: minecraft_vers
 if (!target) throw new GradleException("Missing provider matrix for Minecraft ${minecraft_version}")
 def legacyFabric = loader == 'fabric' && minecraft_version == '1.21.1'
 def runtime = legacyFabric ? 'modRuntimeOnly' : loader == 'fabric' ? 'runtimeOnly' : 'localRuntime'
+def suite = providers.gradleProperty('providerSuite').orNull == 'true'
 def pins = [:]
 matrix.providers.each { id, spec ->
     def row = target[id]
     def jars = row?.get(loader) ?: row?.both
     if (jars) pins[id] = jars
     def flag = providers.gradleProperty(spec.flag).orNull
-    if (flag != null && flag != 'false') {
+    if ((suite && jars) || (flag != null && flag != 'false')) {
         if (jars) {
             jars.each { dependencies.add(runtime, it) }
-        } else if (id != 'trinkets' && id != 'trinkets_updated') {
+        } else if (!matrix.providers.any { other, meta -> meta.flag == spec.flag && (target[other]?.get(loader) || target[other]?.both) }) {
             // Gradle configures every target. Reject only resolution of the requested runtime.
             def message = "No pinned ${id} runtime on ${minecraft_version} ${loader}. Remove -P${spec.flag}."
             configurations.runtimeClasspath.incoming.beforeResolve { throw new GradleException(message) }
@@ -30,7 +31,7 @@ dependencies {
     if (pins.trinkets_updated) compileOnly pins.trinkets_updated.first()
     if (legacyFabric) {
         modCompileOnly pins.trinkets.first()
-        modCompileOnly 'org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.0'
+        modCompileOnly pins.trinkets[1]
     }
     if (loader == 'neoforge') {
         def api = target.sophisticatedbackpacks.compileFrom

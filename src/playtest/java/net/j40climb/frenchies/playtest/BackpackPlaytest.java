@@ -142,6 +142,9 @@ final class BackpackPlaytest {
             t.screenshot("backpack-worn-" + tier.name + "-rear-three-quarter", mc -> aim(mc, id[0]));
         }
         fitPoses(t, id);
+        //? if <26.1 {
+        /*LegacyBackpackVisualPlaytest.steps(t, id);
+        *///?}
     }
 
     private static void fitPoses(Playtest t, int[] id) {
@@ -205,7 +208,7 @@ final class BackpackPlaytest {
         t.screenshot(file, mc -> frame(mc, id[0], offset));
     }
 
-    private static void frame(Minecraft mc, int id, Vec3 offset) {
+    static void frame(Minecraft mc, int id, Vec3 offset) {
         if (mc.level.getEntity(id) instanceof FrenchieEntity dog) {
             var center = dog.position().add(0, 0.28, 0);
             var side = offset.yRot((float) -Math.toRadians(dog.yBodyRot));
@@ -218,7 +221,7 @@ final class BackpackPlaytest {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set " + time);
     }
 
-    private static void clickDog(Playtest t, int[] id, boolean crouch) {
+    static void clickDog(Playtest t, int[] id, boolean crouch) {
         t.client("Set the owner's crouch key", mc -> mc.options.keyShift.setDown(crouch));
         t.awaitClient("Aim at Pip within interaction reach", mc -> aim(mc, id[0])
                 && mc.player.isShiftKeyDown() == crouch && mc.hitResult instanceof EntityHitResult hit
