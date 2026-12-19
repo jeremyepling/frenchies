@@ -29,6 +29,43 @@ if ($Target -eq '1.21.1') {
 }
 $targetDir = Join-Path $checkout "versions/${Target}-neoforge"
 $project = ":${Target}-neoforge"
+$runId = [guid]::NewGuid().ToString('N')
+$runRoot = Join-Path $targetDir ".tmp/world-playtests/$runId"
+$base = $null
+if (!$SourceWorld -or $SourceWorld.EndsWith('.zip')) {
+    $parent = Get-Item -LiteralPath $checkout
+    while ($parent -and !(Test-Path -LiteralPath (Join-Path $parent.FullName 'workspace/tools/playtest/world_recipe.py'))) {
+        $parent = $parent.Parent
+    }
+    if ($parent) {
+        $workspace = Join-Path $parent.FullName 'workspace'
+        $yard = Join-Path $workspace 'manual-playtests/frenchies-field-day'
+        if (!$SourceWorld -and !$AccessoryJar -and !$CreateAssetsJar) {
+            $base = Join-Path $yard "Base-$Target-neoforge.zip"
+            if ($Target -eq '1.21.1' -and !(Test-Path -LiteralPath $base)) {
+                $base = Join-Path $yard 'Base-1.21.1.zip'
+            }
+            if (Test-Path -LiteralPath $base) { $SourceWorld = $base }
+        }
+    }
+    if ($SourceWorld) {
+        if (!$parent) { throw 'Install minecraft-workspace to use Field Day archives.' }
+        $source = Join-Path $runRoot 'baseline'
+        python -B "$workspace/tools/playtest/world_recipe.py" $SourceWorld $source --minecraft $Target --loader neoforge
+        if ($LASTEXITCODE) { throw "Cannot load Field Day archive $SourceWorld" }
+        $receipt = Get-Content -Raw -LiteralPath "$source/world-recipe.json" | ConvertFrom-Json
+        if (!$AccessoryJar -and $SourceWorld -eq $base -and $Target -eq '1.21.1') {
+            $AccessoryJar = @(Get-ChildItem -LiteralPath "$yard/server/mods" -Filter '*.jar' -File |
+                Where-Object { $_.Name -in $receipt.installedJars -and $_.Name -notlike 'frenchies-*' } |
+                Select-Object -ExpandProperty FullName)
+        }
+        $provided = @($AccessoryJar | ForEach-Object { if ($_) { Split-Path $_ -Leaf } })
+        foreach ($jar in $receipt.installedJars) {
+            if ($jar -notlike 'frenchies-*' -and $jar -notin $provided) { throw "Supply $jar with -AccessoryJar for this baseline." }
+        }
+        $SourceWorld = $source
+    }
+}
 if (!$SourceWorld) {
     $SourceWorld = Join-Path $targetDir "run/client-$(Split-Path $checkout -Leaf)/saves/dev"
 }
@@ -41,8 +78,6 @@ if ($Scenario -contains 'workshop' -or $Scenario -contains 'exercisewheel') {
 $level = Join-Path $world 'level.dat'
 if (!(Test-Path -LiteralPath $level -PathType Leaf)) { throw "Missing level.dat in $world" }
 if (@($Scenario | Sort-Object -Unique).Count -ne $Scenario.Count) { throw 'Select each scenario only once.' }
-$runId = [guid]::NewGuid().ToString('N')
-$runRoot = Join-Path $targetDir ".tmp/world-playtests/$runId"
 if ($runRoot.StartsWith($world + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
     throw 'The test output cannot be inside the source save.'
 }

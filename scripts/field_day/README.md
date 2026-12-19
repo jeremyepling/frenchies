@@ -1,10 +1,18 @@
-# Frenchie Field Day — Open Yard
+# Frenchie Field Day
 
-Build a fresh Creative playtest world for Minecraft 26.1.2 NeoForge. The player starts beside bones at the trailhead. Biscuit’s practice kennel is to the west, the agility course is to the north, the fetch pond is to the east, and the workshop is to the southwest. The original Field Day save has its own name.
+Build a fresh Creative playtest world for the installed mods. The trailhead has toys and travel buttons. Use the mine stop for a dark ore lane and the snow garden for weather controls. The player starts beside bones at the trailhead. Biscuit’s practice kennel is to the west, the agility course is to the north, the fetch pond is to the east, and the workshop is to the southwest. The original Field Day save has its own name.
 
 ## Rebuild
 
-Use Java 25 and a configured NeoForge 26.1.2.129 dedicated-server directory with Frenchies, Create Adapted and its original asset jar, Farmer’s Delight, Waystones, Sophisticated Backpacks, and their dependencies. The runtime supplies its accepted `eula.txt`, `libraries`, `mods` and `create_original`.
+Install [minecraft-workspace](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/docs/test-worlds.md) or pass --tools pointing to its workspace/tools/playtest directory. Use Python 3.11+. For the 1.21.1 Create Yard use Java 21 and the NeoForge server and mod versions listed in [world.json](world.json).
+
+```powershell
+python -B scripts/field_day/build_world.py C:/path/to/server C:/exports/yard.zip --recipe scripts/field_day/world.json
+```
+
+For other combinations use the shared field_day.py with --minecraft, --loader and --frenchies pointing to this checkout. The workshop requires Create. On 1.21.1 use the crank and manual copper depot. Dog-powered wheels and hauling require Create Adapted. The station table below describes the full adapted yard. The NeoForge scripted client accepts a closed folder or a matching archive through -SourceWorld. With no custom providers it looks for Base-<target>-neoforge.zip in workspace/manual-playtests/frenchies-field-day, then Base-1.21.1.zip on that target, then the checkout's dev save.
+
+For the original Open Yard use Java 25 and a configured NeoForge 26.1.2.129 dedicated-server directory with Frenchies, Create Adapted and its original asset jar, Farmer’s Delight, Waystones, Sophisticated Backpacks, and their dependencies. The runtime supplies its accepted `eula.txt`, `libraries`, `mods` and `create_original`.
 
 ```powershell
 python scripts/field_day/build_world.py C:/path/to/server "C:/path/to/exports/Frenchie Field Day - Open Yard.zip"

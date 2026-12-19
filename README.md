@@ -185,6 +185,8 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 
 ## Manual playtest
 
+On 1.21.1 NeoForge start in **Frenchie Field Day - Create Yard**. The signed hub links the toy kits, pond, snow garden, cave and train yard. Use the hand crank and manual depot on this version.
+
 Open **Frenchie Field Day - Open Yard** in the Minecraft 26.1.2 NeoForge profile. Adopt Biscuit at the northwest kennel, run the five-obstacle course, or throw a ball down the marked fetch lane and into the pond. The southwest Create Yard has a train to drive between Kennel Depot and Pond Halt, a copper delivery station, and an exercise wheel. HOME buttons in the Nether and End bring you back to spawn. The original **Frenchie Field Day** is a separate save.
 
 [Create Yard quick start and manual checklist](docs/manual-playtest.md#create-yard-quick-start) · [Rebuild the fixture](scripts/field_day/README.md)

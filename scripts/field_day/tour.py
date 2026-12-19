@@ -1,10 +1,10 @@
-"""Generate the Open Yard tour for the 1.21.1 datapack."""
+"""Generate the Open Yard tour for each supported datapack."""
 
 import json
 from pathlib import Path
 
 
-def install(pack: Path):
+def install(pack: Path, *, legacy, create):
     functions = pack / "data/fieldday/function"
     functions.mkdir(parents=True, exist_ok=True)
     commands = []
@@ -17,7 +17,7 @@ def install(pack: Path):
         add(f"setblock {x} {y} {z} minecraft:{state}")
 
     def label(x, y, z, facing, lines):
-        messages = ",".join(json.dumps(json.dumps(line)) for line in lines)
+        messages = ",".join(json.dumps(json.dumps(line) if legacy else line) for line in lines)
         block(x, y, z, f"dark_oak_wall_sign[facing={facing}]"
               f'{{front_text:{{messages:[{messages}],has_glowing_text:1b,color:"white"}},is_waxed:1b}}')
 
@@ -42,6 +42,18 @@ def install(pack: Path):
             block(x, 63, z, "sea_lantern")
 
     write("sunshine", ["time set day", "weather clear"])
+    block(-4, 64, 3, "stripped_spruce_log")
+    label(-4, 64, 4, "south", ["TOUR HUB", "Walk north", "Press buttons", "HOME returns"])
+    if create != "none":
+        yard = "Crank + copper" if create == "native" else "Wheel + cargo"
+        post(-7, 64, 4, "south", "orange", ["CREATE YARD", yard, "Train east", "v  PRESS  v"],
+             "tp @p[distance=..6] -39.5 64 34.5 180 10")
+        post(-10, 64, 4, "south", "orange", ["TRAIN", "Kennel Depot", "Conductor kit", "v  PRESS  v"],
+             "tp @p[distance=..6] -19.5 64 39.5 180 10")
+    post(5, 64, 4, "south", "light_blue", ["RAIN", "Rain / clear", "Toggle", "v  PRESS  v"],
+         "function fieldday:toggle_rain")
+    post(8, 64, 4, "south", "light_blue", ["THUNDER", "Two minutes", "Rain to clear", "v  PRESS  v"],
+         "weather thunder 120s")
     # Arrive on the ground with the activity ahead. Select the visitor at the button.
     stops = [
         (-8, 2, "KENNEL", "Tame Biscuit", "Bone + bed", "-17.5 64 -3.5 180 10"),
@@ -52,7 +64,7 @@ def install(pack: Path):
         (8, 2, "FETCH", "Ball + bubbles", "Throw east", "13.5 64 -8.5 180 12"),
         (8, -1, "POND", "Boat + swim", "Dive for ball", "43.5 64 -3.5 180 12"),
         (8, -4, "PACKS", "Wear + dye", "Wash here", "18.5 64 16.5 180 10"),
-        (8, -7, "BEDS + POST", "Night + day", "Mailbox", "26.5 64 18.5 180 10"),
+        (8, -7, "BEDS + POST", "Night + day", "Mailbox", "27.5 64 17.5 180 10"),
         (8, -10, "FLIGHT + END", "Deck or End", "Two buttons", "37.5 64 8.5 180 10"),
         (-5, -12, "VILLAGE", "Find a second", "Frenchie", "village"),
         (-2, -12, "DARK MINE", "Call your dog", "Mine east", "-44.5 56 -20.5 -90 8"),
@@ -91,11 +103,14 @@ def install(pack: Path):
           ["MINE EAST", "Call dog here", "Wait 2 sec", "No torches"])
 
     # Existing garden, village, outpost and dimension exits already lead home.
-    for x, y, z in [
+    returns = [
         (-12, 64, -6), (3, 64, -32), (36, 64, -32), (-36, 64, 2),
         (-17, 64, 7), (11, 64, -11), (46, 64, -6), (16, 64, 12),
         (33, 64, 11), (42, 64, 5), (35, 86, 5), (-40, 56, -23), (-19, 56, -23),
-    ]:
+    ]
+    if create != "none":
+        returns.extend([(-37, 64, 31), (-12, 64, 40), (-12, 64, 56)])
+    for x, y, z in returns:
         post(x, y, z, "south", "yellow", ["HOME", "Trailhead", "Call your dog", "v  PRESS  v"],
              "execute as @p[distance=..6] run function fieldday:home")
 

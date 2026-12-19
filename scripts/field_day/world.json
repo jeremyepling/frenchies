@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "frenchies-field-day",
+  "name": "Frenchie Field Day - Create Yard",
+  "minecraft": "1.21.1",
+  "loader": "neoforge",
+  "loaderVersion": "21.1.243",
+  "java": 21,
+  "builder": "build_world.py",
+  "jars": [
+    "frenchies-1.21.1-neoforge-*.jar",
+    "balm-neoforge-1.21.1-21.0.67.jar",
+    "create-1.21.1-6.0.10.jar",
+    "FarmersDelight-1.21.1-1.3.4.jar",
+    "sophisticatedbackpacks-1.21.1-3.26.23.2263.jar",
+    "sophisticatedcore-1.21.1-1.5.42.2496.jar",
+    "waystones-neoforge-1.21.1-21.1.47.jar"
+  ]
+}
