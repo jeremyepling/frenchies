@@ -49,6 +49,14 @@ public final class PlaySafety {
     }
 
     public static boolean clearGroundSegment(Mob mob, Vec3 from, Vec3 to, boolean retreating) {
+        return clearGroundSegment(mob, from, to, retreating, false);
+    }
+
+    public static boolean clearBubbleStep(Mob mob, Vec3 from, Vec3 to) {
+        return clearGroundSegment(mob, from, to, false, true);
+    }
+
+    private static boolean clearGroundSegment(Mob mob, Vec3 from, Vec3 to, boolean retreating, boolean bubbleStep) {
         if (Math.abs(from.y - to.y) > 0.125) return false;
         var level = mob.level();
         double radius = mob.getBbWidth() * 0.5 + 0.025;
@@ -65,7 +73,11 @@ public final class PlaySafety {
             AABB sweep = new AABB(start, end).inflate(radius, 0, radius).expandTowards(0, mob.getBbHeight() + 0.65, 0);
             if (!level.noCollision(mob, sweep) || level.containsAnyLiquid(sweep)) return false;
             for (Entity other : others) {
-                if (other.getBoundingBox().intersects(sweep)) return false;
+                if (!other.getBoundingBox().intersects(sweep)) continue;
+                // Two hunters can already be touching after a landing. A sweep includes
+                // its starting point, so allow a step that separates them without crossing.
+                if (bubbleStep && other instanceof FrenchieEntity && separating(other, from, to, radius)) continue;
+                return false;
             }
             for (BlockPos feet : BlockPos.betweenClosed(BlockPos.containing(sweep.minX, sweep.minY, sweep.minZ),
                     BlockPos.containing(sweep.maxX, sweep.minY, sweep.maxZ))) {
@@ -84,5 +96,13 @@ public final class PlaySafety {
             start = end;
         }
         return true;
+    }
+
+    private static boolean separating(Entity other, Vec3 from, Vec3 to, double radius) {
+        var bounds = other.getBoundingBox().inflate(radius, 0, radius);
+        double dx = from.x - other.getX(), dz = from.z - other.getZ();
+        return from.x > bounds.minX && from.x < bounds.maxX && from.z > bounds.minZ && from.z < bounds.maxZ
+                && (to.x <= bounds.minX || to.x >= bounds.maxX || to.z <= bounds.minZ || to.z >= bounds.maxZ)
+                && dx * (to.x - from.x) + dz * (to.z - from.z) > 0;
     }
 }

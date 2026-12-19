@@ -216,7 +216,8 @@ public final class BubblePlayGoal extends Goal {
         // A second hunter can be standing just beyond the last bubble. Only require
         // clearance to the takeoff point, and let a passing dog finish its landing.
         double stride = Math.min(0.73, offset.length() - 0.22);
-        if (step(direction, stride) || step(direction.yRot(side), stride) || step(direction.yRot(-side), stride)) {
+        if (step(direction, stride) || step(direction.yRot(side), stride) || step(direction.yRot(-side), stride)
+                || step(direction.yRot(1.57F), stride) || step(direction.yRot(-1.57F), stride)) {
             blockedTicks = 0;
         } else {
             halt();
@@ -226,7 +227,7 @@ public final class BubblePlayGoal extends Goal {
 
     private boolean step(Vec3 direction, double stride) {
         Vec3 goal = dog.position().add(direction.scale(stride));
-        if (!PlaySafety.clearGroundSegment(dog, dog.position(), goal)) return false;
+        if (!PlaySafety.clearBubbleStep(dog, dog.position(), goal)) return false;
         dog.getMoveControl().setWantedPosition(goal.x, goal.y, goal.z, 1.35);
         return true;
     }
