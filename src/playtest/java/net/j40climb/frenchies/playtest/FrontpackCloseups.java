@@ -1,12 +1,7 @@
 package net.j40climb.frenchies.playtest;
 
 import net.minecraft.client.CameraType;
-//? if <26.3 {
-import net.minecraft.world.entity.EntityType;
-//?} else {
-/*import net.minecraft.world.entity.EntityTypes;
-*///?}
-import net.minecraft.world.entity.Marker;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
 
 import javax.imageio.ImageIO;
@@ -14,7 +9,24 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
 
-final class FrontpackCloseups {
+public final class FrontpackCloseups {
+    //? if fabric {
+    /*private static PortraitOffsets portrait;
+
+    private record PortraitOffsets(Vec3 eye, Vec3 target) {}
+
+    public record PortraitView(Vec3 position, float yaw, float pitch) {}
+
+    public static PortraitView portraitView(float partialTick) {
+        var mc = Minecraft.getInstance();
+        if (portrait == null || mc.player == null || mc.getCameraEntity() != mc.player) return null;
+        var aim = portrait.target.subtract(portrait.eye);
+        float yaw = (float) Math.toDegrees(Math.atan2(-aim.x, aim.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
+        return new PortraitView(mc.player.getPosition(partialTick).add(portrait.eye), yaw, pitch);
+    }
+    *///?}
+
     static void capture(Playtest t, String dye) {
         // The player faces north throughout. An independent camera keeps the head and shoulders still.
         front(t, dye);
@@ -50,10 +62,15 @@ final class FrontpackCloseups {
     }
 
     private static void restoreCamera(Playtest t) {
-        t.client("Return the camera to the player", mc -> {
-            mc.setCameraEntity(mc.player);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        });
+        t.client("Return the camera to the player", FrontpackCloseups::restoreCamera);
+    }
+
+    static void restoreCamera(Minecraft mc) {
+        //? if fabric {
+        /*portrait = null;
+        *///?}
+        mc.setCameraEntity(mc.player);
+        mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
     }
 
     static void checkEarsAfterRelease(Playtest t) {
@@ -158,22 +175,26 @@ final class FrontpackCloseups {
     }
 
     private static void photograph(Playtest t, String dye, String angle, Vec3 offset, double targetHeight) {
-        t.client("Position the " + angle + " close-up camera", mc -> {
-            var position = mc.player.position().add(offset);
-            var aim = mc.player.position().add(0, targetHeight, 0).subtract(position);
-            var marker = new Marker(EntityType.MARKER, mc.level);
-            float yaw = (float) Math.toDegrees(Math.atan2(-aim.x, aim.z));
-            float pitch = (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance()));
-            marker.snapTo(position.add(0, -marker.getEyeHeight(), 0), yaw, pitch);
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
-            mc.setCameraEntity(marker);
-        });
+        t.client("Position the " + angle + " close-up camera",
+                mc -> positionCamera(mc, offset, new Vec3(0, targetHeight, 0)));
         t.awaitClient("Wait for the " + angle + " camera to reach its mark", mc -> {
             FrontpackExpressionPlaytest.faceCamera(mc);
             return mc.gameRenderer.getMainCamera().position().distanceToSqr(mc.player.position().add(offset)) < 0.00001;
         });
         if ((dye.equals("red") || dye.equals("landed")) && angle.equals("front")) FrontpackExpressionPlaytest.waitForRest(t);
         t.screenshot("frontpack-" + dye + "-" + angle, FrontpackExpressionPlaytest::faceCamera);
+    }
+
+    static void positionCamera(Minecraft mc, Vec3 eyeOffset, Vec3 targetOffset) {
+        //? if fabric {
+        /*// Keep the carrier as the camera entity so the level renderer includes the local player.
+        portrait = new PortraitOffsets(eyeOffset, targetOffset);
+        mc.setCameraEntity(mc.player);
+        mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        *///?} else {
+        var origin = mc.player.position();
+        AdventureOutfitPlaytest.camera(mc, origin.add(eyeOffset), origin.add(targetOffset));
+        //?}
     }
 
     static boolean checkBackStraps(Path screenshots) {

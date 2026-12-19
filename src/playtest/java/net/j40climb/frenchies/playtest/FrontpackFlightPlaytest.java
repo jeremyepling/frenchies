@@ -5,13 +5,7 @@ import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.UUIDUtil;
-//? if <26.3 {
-import net.minecraft.world.entity.EntityType;
-//?} else {
-/*import net.minecraft.world.entity.EntityTypes;
-*///?}
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.Marker;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.DyeColor;
@@ -71,9 +65,6 @@ final class FrontpackFlightPlaytest {
         t.screenshot("frontpack-winged-glide-front");
         int[] cameraStarted = new int[1];
         t.client("Look up at the wings and the carried Frenchie from the front quarter", mc -> {
-            var camera = new Marker(EntityType.MARKER, mc.level);
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
-            mc.setCameraEntity(camera);
             followGlider(mc);
             cameraStarted[0] = mc.player.tickCount;
         });
@@ -83,7 +74,7 @@ final class FrontpackFlightPlaytest {
         });
         t.screenshot("frontpack-winged-glide-oblique", FrontpackFlightPlaytest::followGlider);
         FrontpackFlightPosePlaytest.capture(t);
-        t.client("Return the flight camera to the player", mc -> mc.setCameraEntity(mc.player));
+        t.client("Return the flight camera to the player", FrontpackCloseups::restoreCamera);
         t.awaitClient("See the red pouch and open wings together in flight", mc ->
                 flightVisible(mc.gameDirectory.toPath().resolve("screenshots/frontpack-winged-glide-oblique.png")));
         t.awaitServer("Glide in survival while carrying the original Frenchie in the chest pack", p ->
@@ -99,12 +90,8 @@ final class FrontpackFlightPlaytest {
     }
 
     private static void followGlider(Minecraft mc) {
-        var target = mc.player.position().add(0, 0.35, -0.25);
-        var position = target.add(1.65, -1.8, -2.1);
-        var aim = target.subtract(position);
-        var camera = mc.getCameraEntity();
-        camera.snapTo(position.add(0, -camera.getEyeHeight(), 0),
-                (float) Math.toDegrees(Math.atan2(-aim.x, aim.z)), (float) -Math.toDegrees(Math.atan2(aim.y, aim.horizontalDistance())));
+        var targetOffset = new Vec3(0, 0.35, -0.25);
+        FrontpackCloseups.positionCamera(mc, targetOffset.add(1.65, -1.8, -2.1), targetOffset);
     }
 
     private static boolean flightVisible(Path frame) {

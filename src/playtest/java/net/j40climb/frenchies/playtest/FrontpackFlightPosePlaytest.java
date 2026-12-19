@@ -5,7 +5,10 @@ import net.j40climb.frenchies.common.entity.frenchie.frontpack.client.FrontpackM
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+//? if neoforge {
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+//?}
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
 import javax.imageio.ImageIO;
@@ -64,16 +67,15 @@ final class FrontpackFlightPosePlaytest {
 
     private static void followFace(Minecraft mc) {
         FrontpackExpressionPlaytest.faceCamera(mc);
+        //? if neoforge {
         // LocalPlayer stops sending position updates while the test's marker is the camera.
         // Keep the integrated server tracking the real glide and loading chunks along its path.
         var pilot = mc.player;
         pilot.connection.send(new ServerboundMovePlayerPacket.PosRot(pilot.position(), pilot.getYRot(),
                 pilot.getXRot(), pilot.onGround(), pilot.horizontalCollision));
-        var target = mc.player.position().add(0, 0.23, -0.4);
-        var position = target.add(0, -0.64, -2.2);
-        var camera = mc.getCameraEntity();
-        camera.snapTo(position.add(0, -camera.getEyeHeight(), 0), 0,
-                (float) -Math.toDegrees(Math.atan2(target.y - position.y, target.z - position.z)));
+        //?}
+        var targetOffset = new Vec3(0, 0.23, -0.4);
+        FrontpackCloseups.positionCamera(mc, targetOffset.add(0, -0.64, -2.2), targetOffset);
     }
 
     private record Pose(Vector3f muzzle, float tonguePitch) {}

@@ -1,6 +1,6 @@
 {
   "required": true,
   "package": "net.j40climb.frenchies.playtest.mixin",
-  "client": ["PlaytestFrameMixin", "ContainerScreenAccess"],
+  "client": ["PlaytestFrameMixin", "PortraitCameraMixin", "ContainerScreenAccess"],
   "injectors": { "defaultRequire": 1 }
 }
