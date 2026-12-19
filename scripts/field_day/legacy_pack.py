@@ -51,25 +51,6 @@ def convert_text(command):
                   command)
 
 
-def native_create(command):
-    # The dog-powered wheel and wrench routes require Create Adapted on 26.x.
-    command = command.replace("frenchies:exercise_wheel[facing=west]", "create:hand_crank[facing=west]")
-    for title, lines in {
-        "EXERCISE WHEEL": ["HAND CRANK", "Hold use", "Watch shaft", "Dog wheel 26.x"],
-        "1  STOCKPILE": ["STOCKPILE", "Press button", "Take copper", "to depot"],
-        "2  PICKUP": ["GOLD PAD", "Collect drops", "Dog routes", "need 26.x"],
-        "3  RECEIVER": ["RECEIVER", "Store copper", "in barrel", "by hand"],
-        "4  TEST": ["DROPPER", "One copper", "per press", "Look east"],
-        "ALT. RECEIVER": ["CREATE DEPOT", "Use copper", "on top", "Take it back"],
-    }.items():
-        if f'messages:["{title}"' in command:
-            command = re.sub(r'messages:\[[^\]]*\]', "messages:" + json.dumps(lines), command)
-    # Create 6.0.x uses a BlockPos int array and two relative Vec3 lists.
-    command = command.replace("TargetTrack:{X:-2,Y:0,Z:0}", "TargetTrack:[I;-2,0,0]")
-    return command.replace("MinX:-0.5d,MinY:0d,MinZ:-1.5d,MaxX:0.5d,MaxY:2d,MaxZ:1.5d",
-                           "From:[-0.5d,0d,-1.5d],To:[0.5d,2d,1.5d]")
-
-
 def convert(command, missing, legacy):
     if legacy and command.startswith("gamerule minecraft:"):
         rule, value = command.removeprefix("gamerule minecraft:").split()
@@ -148,8 +129,7 @@ def prepare(destination: Path, providers=(), *, minecraft="1.21.1", create="nati
     if minecraft not in FORMATS:
         raise ValueError(f"Unsupported Minecraft version {minecraft}")
     legacy = minecraft == "1.21.1"
-    if create != "none" and not (create == "native" and legacy
-                                 or create == "adapted" and minecraft in ("26.1.2", "26.3")):
+    if create != "none" and not (create == "native" and legacy):
         raise ValueError(f"Unsupported Create mode {create} on Minecraft {minecraft}")
     missing = OPTIONAL_SIGNS.keys() - set(providers)
     shutil.copytree(HERE / "pack", destination, dirs_exist_ok=True)
@@ -170,8 +150,6 @@ def prepare(destination: Path, providers=(), *, minecraft="1.21.1", create="nati
         del commands[start:end]
         commands.remove("fill -44 63 23 -2 63 24 minecraft:dirt_path")
         commands = [line.replace("SW  Workshop", "W  Pasture") for line in commands]
-    elif create == "native":
-        commands[start:end] = map(native_create, commands[start:end])
     built = commands.index("data modify storage fieldday:site built set value 1b")
     commands[built:built] = place_stations()
     commands = [convert(line, missing, legacy) for line in commands]

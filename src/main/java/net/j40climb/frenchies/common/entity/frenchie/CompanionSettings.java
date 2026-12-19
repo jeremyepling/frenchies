@@ -35,8 +35,6 @@ public final class CompanionSettings {
                         villageDoghouses=true
                         toyBasketInteractions=true
                         agilityEquipment=true
-                        exerciseWheelRpm=8
-                        exerciseWheelCapacity=64
                         """, StandardOpenOption.CREATE_NEW);
             }
             var loaded = new Properties();
@@ -49,17 +47,6 @@ public final class CompanionSettings {
             LogUtils.getLogger().warn("Could not load Frenchie settings from {}. Using defaults.", file, ex);
         }
     }
-
-    private static int positiveInt(String key, int fallback, int maximum) {
-        try {
-            return Math.clamp(Integer.parseInt(options.getProperty(key, Integer.toString(fallback)).trim()), 1, maximum);
-        } catch (NumberFormatException ignored) {
-            return fallback;
-        }
-    }
-
-    public static int exerciseWheelRpm() { return positiveInt("exerciseWheelRpm", 8, 256); }
-    public static int exerciseWheelCapacity() { return positiveInt("exerciseWheelCapacity", 64, 65536); }
 
     private static boolean enabled(String key) {
         return !"false".equalsIgnoreCase(options.getProperty(key, "true").trim());

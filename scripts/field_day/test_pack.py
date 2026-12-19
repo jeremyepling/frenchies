@@ -67,16 +67,6 @@ class FieldDayPackTest(unittest.TestCase):
             self.assertIn(token, self.commands)
         self.assertNotRegex(self.commands, "exercise_wheel|Crouch \\+ wrench")
 
-    def test_adapted_create(self):
-        for version in ("26.1.2", "26.3"):
-            with self.subTest(minecraft=version):
-                self.generate(minecraft=version, create="adapted")
-                for token in ("frenchies:exercise_wheel", "Crouch + wrench", "Wheel + cargo",
-                              "TargetTrack:{X:-2,Y:0,Z:0}", 'minecraft:custom_name="Depot Loop"',
-                              "setblock -7 64 5 minecraft:stone_button", "setblock -10 64 5 minecraft:stone_button"):
-                    self.assertIn(token, self.commands)
-                self.assertNotIn("create:hand_crank", self.commands)
-
     def test_optional_supplies(self):
         mods = ("farmersdelight", "sophisticatedbackpacks", "waystones")
         for count in range(len(mods) + 1):
@@ -89,7 +79,7 @@ class FieldDayPackTest(unittest.TestCase):
                         self.assertEqual("frenchies:" + treat in self.commands, "farmersdelight" in installed)
 
     def test_unsupported_targets(self):
-        for version, mode in (("1.21.1", "adapted"), ("26.3", "native"), ("26.4", "adapted"),
+        for version, mode in (("1.21.1", "adapted"), ("26.3", "native"), ("26.3", "adapted"), ("26.1.2", "adapted"), ("26.4", "adapted"),
                               ("26.4.1", "adapted"), ("26.1.2", "unknown"), ("1.21", "none")):
             with self.subTest(minecraft=version, create=mode), self.assertRaises(ValueError):
                 self.generate(minecraft=version, create=mode)

@@ -1,7 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie;
 
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
-import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages;
 import net.j40climb.frenchies.common.entity.frenchie.travel.DeathTrackingGoal;
@@ -30,7 +29,7 @@ final class CompanionInteraction {
                 return InteractionResult.SUCCESS;
             }
             var offhand = player.getOffhandItem();
-            if (offhand.getItem() instanceof DogTreatItem || LogisticsInteraction.wrench(offhand)
+            if (offhand.getItem() instanceof DogTreatItem
                     || offhand.is(FrenchieRegistry.FRENCHIE_WHISTLE.get())
                     || offhand.is(FrenchieRegistry.AGILITY_BATON.get())
                     || dog.backpack().claimsInteraction(player, InteractionHand.OFF_HAND)) return InteractionResult.PASS;
@@ -62,8 +61,6 @@ final class CompanionInteraction {
         ItemStack stack = player.getItemInHand(hand);
         if (hand == InteractionHand.OFF_HAND && stack.isEmpty() && !player.getMainHandItem().isEmpty()) return null;
         if (stack.getItem() instanceof DogTreatItem treat) return treat.feed(dog, player, hand);
-        var logistics = LogisticsInteraction.dog(player, hand, dog);
-        if (logistics != InteractionResult.PASS) return logistics;
         boolean owned = dog.isTame() && dog.isOwnedBy(player);
         if (owned && !player.isShiftKeyDown() && stack.isEmpty() && dog.holdsFetchedItem()) {
             if (!dog.level().isClientSide()) dog.returnFetchedItem(player, hand);
@@ -129,11 +126,6 @@ final class CompanionInteraction {
 
     private static void order(FrenchieEntity dog, ServerPlayer owner, InteractionHand hand, Input input, DeathTrackingGoal trail) {
         boolean empty = input == Input.EMPTY;
-        if (dog.exerciseWheel() != null) {
-            if (empty) dog.leaveExerciseWheel();
-            tell(dog, owner, empty ? "follow" : "busy");
-            return;
-        }
         var delivery = dog.delivery();
         if (delivery.hasParcel() && !delivery.canUse()) {
             if (empty) delivery.collect(owner, hand);
@@ -151,7 +143,6 @@ final class CompanionInteraction {
             if (!empty) tell(dog, owner, "busy");
             else if (delivery.canUse()) delivery.collect(owner, hand);
             else {
-                if (dog.isLogisticsWorking()) dog.logistics().pause();
                 dog.stopOwnerJob(owner);
                 tell(dog, owner, "cancel");
             }

@@ -1,6 +1,6 @@
-# Frenchie Field Day - Open Yard
+# Frenchie Field Day
 
-Open **26.1.2 NeoForge → Singleplayer → Frenchie Field Day - Open Yard** with Frenchies 0.0.16. The original **Frenchie Field Day** is a separate save. The coordinates below are for Open Yard.
+Use the matching Creative save. The 1.21.1 NeoForge Create Yard uses official Create 6.0.10. Open Yard on 26.x omits the rail yard.
 
 You start at **(0, 64, 6)**. Take bones from the welcome barrel at (−2, 64, 3) and walk northwest to the kennel. Biscuit’s dog bed is at **(−18, 64, −9)**. Right-click Biscuit with bones until hearts appear, then keep the whistle you receive. The world starts in Creative. Use `/gamemode survival` for tests involving item use, damage, or sleeping.
 
@@ -8,26 +8,7 @@ The marked **HOME** buttons in the Nether and the End return you to the Overworl
 
 ## Create Yard quick start
 
-Head southwest from spawn with your dog. The Create Yard has three jobs you can try separately. Use the whistle between jobs to bring Biscuit back.
-
-### Drive the train
-
-1. Take a lead and the **filled schedule** from the **train kit** at (−20, 64, 35). The track runs north–south at x = −17, from Kennel Depot at z = 40 to **Pond Halt** at z = 56.
-2. Right-click Biscuit with the lead. While holding the attached lead, right-click the **red Create seat** at (−17, 66, 42). Check that Biscuit is sitting in the cab beside the controls.
-3. Right-click the **Kennel Depot Track Station** at (−15, 64, 40). Enter assembly mode if needed, then click **Assemble Train**.
-4. Right-click the **seated dog** with the filled schedule. Look for the conductor cap and watch the train stop at Pond Halt and return to Kennel Depot.
-5. When the train stops, right-click the seated dog with an **empty hand** to reclaim the schedule. Check that the cap comes off and you have one schedule.
-
-### Deliver eight copper ingots
-
-1. Take a **Create wrench** from the workshop supply barrel at (−40, 64, 31). Bring your idle dog to the gold pickup block at **(−42, 63, 36)**. Check how much copper is already in the receiving barrel at **(−30, 64, 36)**.
-2. With the wrench, **crouch-right-click the dog**. Stand up. Right-click the **gold block**, then the **west face of the receiving barrel**, then the **dog** to confirm. To reach the west face, stand one block west of the barrel and face east.
-3. Supply eight ingots in one of two ways. Drop a stack of eight on the gold block, or press the dropper button at (−45, 65, 36) eight times for one named **Yard copper** ingot per press. Step back. The dog should put on goggles, pick up the stack, and carry it to the barrel. Open the barrel and verify its copper count increased by eight.
-4. Crouch-right-click the dog with the wrench to pause or resume. To test a full barrel, fill it, drop another marked stack, then free a slot. The dog should keep the cargo until it can deposit it once. To try a Create depot, reconfigure the dog using the depot at (−30, 64, 44) as the destination.
-
-### Power the exercise wheel
-
-Bring the selected dog within five blocks of the wheel at **(−45, 64, 26)**. Right-click the wheel with the whistle and watch the shaft and cog turn. Use the wheel again or blow the whistle to release the dog. The drive should stop while the dog rests or the wheel is empty.
+On 1.21.1 follow the southwest signs. Turn the crank at (-45, 64, 26) and watch the shaft. Press the dropper at (-45, 65, 36), collect copper and put it on the depot at (-30, 64, 44). The train kit at (-20, 64, 35) contains the two-stop schedule. Assemble the cab at Kennel Depot and try the controls.
 
 ## Start here
 

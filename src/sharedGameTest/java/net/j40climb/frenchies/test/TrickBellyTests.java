@@ -92,6 +92,8 @@ final class TrickBellyTests {
         dog.tame(owner);
         dog.standUp();
         var id = dog.getUUID();
+        // A random walk during the facing-away control can leave the dog moving when the invitation starts.
+        dog.goalSelector.removeAllGoals(goal -> goal instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
         h.assertTrue(!owner.getUUID().equals(visitor.getUUID()), "Owner and visitor need distinct identities");
         owner.snapTo(dog.position().add(1.5, 0, 0), -90, 0);
         visitor.snapTo(dog.position().add(0, 0, -2), 0, 0);
@@ -102,12 +104,7 @@ final class TrickBellyTests {
                 .thenExecuteFor(35, () -> h.assertTrue(dog.bellyStage() == BellyRub.NONE,
                         "Standing nearby while facing away invited a pet"))
                 .thenExecute(() -> owner.snapTo(dog.position().add(1.5, 0, 0), 90, 0))
-                .thenWaitUntil(() -> {
-                    owner.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
-                    dog.getNavigation().stop();
-                    h.assertTrue(dog.bellyStage() == BellyRub.LEAN_IN,
-                            "Standing still and looking at the Frenchie did not invite a pet");
-                })
+                .thenWaitUntil(() -> awaitOffer(h, owner, dog, BellyRub.LEAN_IN))
                 .thenExecute(() -> {
                     visitor.snapTo(dog.position().add(0, 0, -2), 0, 0);
                     try (var sounds = GameTestEffects.sounds(visitor, WOOL_HIT, dog.position(), 4)) {
@@ -120,8 +117,10 @@ final class TrickBellyTests {
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.bellyStage() == BellyRub.NONE,
                         "Petting did not end on its own"))
-                .thenExecute(() -> assertFollowingDog(h, dog, owner, id))
-                .thenSucceed();
+                .thenExecute(() -> {
+                    assertFollowingDog(h, dog, owner, id);
+                    CompanionTravelTests.disconnect(owner, visitor);
+                }).thenSucceed();
     }
 
     static void orders(GameTestHelper h) {

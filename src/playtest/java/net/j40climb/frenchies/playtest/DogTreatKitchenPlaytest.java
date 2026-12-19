@@ -1,6 +1,15 @@
 package net.j40climb.frenchies.playtest;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
@@ -29,12 +38,12 @@ final class DogTreatKitchenPlaytest {
         var pot = new AbstractContainerMenu[1];
         var stew = treat("hearty_dog_stew");
         t.server("Build a kitchen and stock the real Farmer's Delight pot", owner -> {
-            var level = WorkshopPlaytest.prepareStudio(owner, Blocks.BIRCH_PLANKS);
+            var level = prepareStudio(owner, Blocks.BIRCH_PLANKS);
             for (var pos : BlockPos.betweenClosed(-1, 201, -1, 4, 201, -1)) {
                 level.setBlockAndUpdate(pos, Blocks.SMOOTH_STONE.defaultBlockState());
             }
             level.setBlockAndUpdate(POT.below(), Blocks.CAMPFIRE.defaultBlockState());
-            level.setBlockAndUpdate(POT, WorkshopPlaytest.block("farmersdelight", "cooking_pot").defaultBlockState());
+            level.setBlockAndUpdate(POT, block("farmersdelight", "cooking_pot").defaultBlockState());
             level.setBlockAndUpdate(new BlockPos(-1, 202, -1), Blocks.CAKE.defaultBlockState());
             level.setBlockAndUpdate(new BlockPos(4, 202, -1), Blocks.FLOWER_POT.defaultBlockState());
             level.setBlockAndUpdate(new BlockPos(0, 202, -3), Blocks.BARREL.defaultBlockState());
@@ -43,9 +52,9 @@ final class DogTreatKitchenPlaytest {
         });
         t.awaitClient("Wait for the owner and the native Cooking Pot to load in the kitchen", mc ->
                 mc.player.position().distanceToSqr(2.3, 201, 2.5) < 4
-                        && mc.level.getBlockState(POT).is(WorkshopPlaytest.block("farmersdelight", "cooking_pot")));
+                        && mc.level.getBlockState(POT).is(block("farmersdelight", "cooking_pot")));
         t.server("Seat the Frenchie in the loaded kitchen", owner -> {
-            var dog = WorkshopPlaytest.spawn(owner, new BlockPos(2, 201, 0));
+            var dog = spawn(owner, new BlockPos(2, 201, 0));
             dog.sitDown();
             dog.setNoAi(true);
             dogId[0] = dog.getId();
@@ -54,7 +63,7 @@ final class DogTreatKitchenPlaytest {
         t.client("Allow the workshop section meshes to upload", mc -> settle[0] = mc.player.tickCount + 35);
         t.awaitClient("Wait for the kitchen to settle", mc -> mc.player.tickCount >= settle[0]);
         t.server("Open the native pot and place ingredients into its real slots", owner -> {
-            WorkshopPlaytest.select(owner, POT);
+            select(owner, POT);
             pot[0] = owner.containerMenu;
             Playtest.require(pot[0] != owner.inventoryMenu, "The native cooking pot did not open");
             var ingredients = List.of(Items.COOKED_BEEF, Items.CARROT, Items.POTATO);
@@ -99,5 +108,40 @@ final class DogTreatKitchenPlaytest {
 
     private static Item treat(String path) {
         return BuiltInRegistries.ITEM.getOptional(Identifier.fromNamespaceAndPath("frenchies", path)).orElseThrow();
+    }
+
+    static ServerLevel prepareStudio(ServerPlayer owner, Block floor) {
+        var level = owner.level().getServer().overworld();
+        var server = level.getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "time set noon");
+        server.setWeatherParameters(6000, 0, false, false);
+        owner.teleportTo(level, 3.5, 201, 2.5, Set.of(), 180, 20, true);
+        owner.setGameMode(GameType.SURVIVAL);
+        owner.getInventory().clearContent();
+        for (var pos : BlockPos.betweenClosed(-3, 200, -4, 13, 200, 5)) {
+            boolean border = pos.getX() == -3 || pos.getX() == 13 || pos.getZ() == -4 || pos.getZ() == 5;
+            level.setBlockAndUpdate(pos, (border ? Blocks.STONE_BRICKS : floor).defaultBlockState());
+        }
+        for (var pos : BlockPos.betweenClosed(-3, 201, -4, 13, 203, -4)) {
+            level.setBlockAndUpdate(pos, (pos.getY() == 201 ? Blocks.STONE_BRICKS : Blocks.STRIPPED_SPRUCE_LOG).defaultBlockState());
+        }
+        return level;
+    }
+
+    static FrenchieEntity spawn(ServerPlayer owner, BlockPos pos) {
+        var dog = FrenchieRegistry.FRENCHIE.get().spawn(owner.level(), pos, EntitySpawnReason.COMMAND);
+        Playtest.require(dog != null, "Could not spawn the kitchen Frenchie");
+        dog.tame(owner);
+        dog.setAge(0);
+        return dog;
+    }
+
+    static void select(ServerPlayer owner, BlockPos pos) {
+        owner.gameMode.useItemOn(owner, owner.level(), owner.getMainHandItem(), InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+    }
+
+    static Block block(String namespace, String path) {
+        return BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath(namespace, path)).orElseThrow();
     }
 }

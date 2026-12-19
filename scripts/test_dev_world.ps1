@@ -5,13 +5,12 @@ param(
     [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4', '26.4.1')]
     [string]$Target = '26.1.2',
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'workshop', 'kitchen', 'exercisewheel')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
     [string]$SourceWorld,
     [Alias('CuriosJar')][string[]]$AccessoryJar,
-    [string]$CreateAssetsJar,
     [switch]$Offline
 )
 
@@ -40,7 +39,7 @@ if (!$SourceWorld -or $SourceWorld.EndsWith('.zip')) {
     if ($parent) {
         $workspace = Join-Path $parent.FullName 'workspace'
         $yard = Join-Path $workspace 'manual-playtests/frenchies-field-day'
-        if (!$SourceWorld -and !$AccessoryJar -and !$CreateAssetsJar) {
+        if (!$SourceWorld -and !$AccessoryJar) {
             $base = Join-Path $yard "Base-$Target-neoforge.zip"
             if ($Target -eq '1.21.1' -and !(Test-Path -LiteralPath $base)) {
                 $base = Join-Path $yard 'Base-1.21.1.zip'
@@ -71,10 +70,6 @@ if (!$SourceWorld) {
 }
 $world = (Resolve-Path -LiteralPath $SourceWorld).Path
 $accessories = @($AccessoryJar | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).Path })
-if ($Scenario -contains 'workshop' -or $Scenario -contains 'exercisewheel') {
-    if (!$CreateAssetsJar) { throw 'The workshop scenario needs -CreateAssetsJar pointing to the official Create 1.21.1 asset jar.' }
-    $CreateAssetsJar = (Resolve-Path -LiteralPath $CreateAssetsJar).Path
-}
 $level = Join-Path $world 'level.dat'
 if (!(Test-Path -LiteralPath $level -PathType Leaf)) { throw "Missing level.dat in $world" }
 if (@($Scenario | Sort-Object -Unique).Count -ne $Scenario.Count) { throw 'Select each scenario only once.' }
@@ -109,11 +104,7 @@ try {
                 $mods = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'mods'))
                 Copy-Item -LiteralPath $accessories -Destination $mods.FullName
             }
-            if ($name -in 'workshop', 'exercisewheel') {
-                $assets = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'create_original'))
-                Copy-Item -LiteralPath $CreateAssetsJar -Destination $assets.FullName
-            }
-            if (($accessories.Count -and $Target -eq '26.3') -or $name -in 'workshop', 'exercisewheel') {
+            if ($accessories.Count -and $Target -eq '26.3') {
                 # Preserve provider warnings in the log while keeping Quick Play unattended.
                 $config = [IO.Directory]::CreateDirectory((Join-Path $gameDir 'config'))
                 Set-Content -LiteralPath (Join-Path $config.FullName 'neoforge-client.toml') -Value 'showLoadWarnings = false'
@@ -134,10 +125,9 @@ try {
         $gameDir = Join-Path $runRoot $name
         $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
         $scenarioOptions = @($options)
-        if ($name -in 'backpack', 'workshop') {
+        if ($name -eq 'backpack') {
             $scenarioOptions += '-PwithSophisticatedBackpacks'
         }
-        if ($name -in 'workshop', 'exercisewheel') { $scenarioOptions += '-PwithCreate=true' }
         if ($name -eq 'kitchen') { $scenarioOptions += '-PfarmersDelight=true' }
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."

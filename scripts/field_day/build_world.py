@@ -17,8 +17,7 @@ def configure(recipe, profile):
     stations = json.loads((HERE / "stations.json").read_text(encoding="utf8"))
     recipe["checks"] = stations["checks"]
     if recipe["create"] != "none":
-        machine = "create:hand_crank" if recipe["create"] == "native" else "frenchies:exercise_wheel"
-        recipe["checks"]["rail-yard"] = f"if block -45 64 26 {machine} " + stations["createCheck"]
+        recipe["checks"]["rail-yard"] = "if block -45 64 26 create:hand_crank " + stations["createCheck"]
     if recipe["minecraft"] == "1.21.1":
         recipe["copperName"] = """[minecraft:custom_name='"Yard copper"']"""
 
@@ -100,8 +99,8 @@ def main():
         parser.error("Pass --tools pointing to minecraft-workspace/workspace/tools/playtest")
     sys.path.insert(0, str(tools))
     import field_day
-    recipe = json.loads((args.recipe or HERE / "open-yard.json").read_text(encoding="utf8"))
-    if recipe["minecraft"] not in ("1.21.1", "26.1.2"):
+    recipe = json.loads((args.recipe or HERE / "world.json").read_text(encoding="utf8"))
+    if recipe["minecraft"] != "1.21.1":
         parser.error("Use a supported Field Day target")
     replacement = ("frenchies-*.jar", args.frenchies_jar) if args.frenchies_jar else None
     field_day.build(args.runtime, args.output, recipe["minecraft"], recipe["loader"],

@@ -400,6 +400,8 @@ final class CompanionWhistleTests {
         .thenExecute(() -> dog.snapTo(kennel, 0, 0))
         .thenExecuteAfter(30, () -> {
             h.assertTrue(dog.isOrderedToSit() && dog.chunkPosition().equals(remote), "Stay failed before the owner whistled");
+            // Finish writing the actual dog and its last known location before releasing the kennel.
+            level.save(null, true, false);
             tickets.removeTicketWithRadius(TicketType.FORCED, remote, 2);
         }).thenWaitUntil(() -> h.assertTrue(!level.hasChunkAt(kennel) && level.getEntity(id) == null,
                 "The remote dog's chunk never unloaded"))
@@ -415,8 +417,8 @@ final class CompanionWhistleTests {
             h.assertTrue(!reopened.get(), "The owner must leave before the remote entity is loaded");
             disconnect(owner);
         })
-        .thenWaitUntil(() -> h.assertTrue(reopened.get() && level.getEntity(id) == null,
-                "Remote dismissal never read and put away the unloaded dog"))
+        .thenWaitUntil(() -> h.assertTrue(reopened.get(), "Whistle did not reload the original dog at the remote kennel"))
+        .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) == null, "Dismissed dog remained active after the owner left"))
         .thenExecute(() -> tickets.addTicketWithRadius(TicketType.FORCED, remote, 2))
         .thenWaitUntil(() -> h.assertTrue(level.areEntitiesActuallyLoadedAndTicking(remote), "Test visit did not reopen kennel"))
         .thenExecuteAfter(30, () -> {

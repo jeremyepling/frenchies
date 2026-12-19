@@ -94,7 +94,6 @@ public final class DeathTrackingGoal extends Goal {
     // Only commit after checking the scent or marker. A refusal must leave the old route running.
     private void beginTrail() {
         cancel();
-        if (dog.isLogisticsWorking()) dog.logistics().pause();
         dog.beginOwnerOrder();
     }
 

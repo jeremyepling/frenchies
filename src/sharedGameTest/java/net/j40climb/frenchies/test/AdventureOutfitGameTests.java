@@ -4,6 +4,9 @@ import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import java.util.ArrayList;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestInfo;
@@ -98,11 +101,29 @@ final class AdventureOutfitGameTests {
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 9, 1, 5);
         dog.tame(owner);
         dog.standUp();
+        dog.goalSelector.removeAllGoals(goal -> goal instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
         var cave = h.absolutePos(new BlockPos(4, 1, 5));
 
+        // A roof crossing a chunk boundary can still have light updates queued in the neighboring chunk.
+        var engine = h.getLevel().getChunkSource().getLightEngine();
+        var updates = new ArrayList<CompletableFuture<?>>();
+        var from = h.absolutePos(new BlockPos(1, 1, 1));
+        var to = h.absolutePos(new BlockPos(10, 5, 8));
+        for (int x = SectionPos.blockToSectionCoord(from.getX()); x <= SectionPos.blockToSectionCoord(to.getX()); x++) {
+            for (int z = SectionPos.blockToSectionCoord(from.getZ()); z <= SectionPos.blockToSectionCoord(to.getZ()); z++) {
+                updates.add(engine.waitForPendingTasks(x, z));
+            }
+        }
+        var lighting = CompletableFuture.allOf(updates.toArray(CompletableFuture<?>[]::new));
+        long[] start = new long[1];
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(h.getLevel().getBrightness(LightLayer.SKY, cave) == 0,
-                        "Roof and walls never blocked skylight in the cave fixture"))
+                .thenWaitUntil(() -> h.assertTrue(lighting.isDone(), "Cave lighting did not settle"))
+                .thenExecute(() -> {
+                    lighting.join();
+                    h.assertTrue(h.getLevel().getBrightness(LightLayer.SKY, cave) == 0,
+                            "Roof and walls never blocked skylight in the cave fixture");
+                    start[0] = h.getLevel().getGameTime();
+                })
                 .thenExecuteFor(50, () -> h.assertTrue(dog.adventureOutfit() != AdventureOutfit.MINING
                         && dog.miningLightLevel() == 0, "The lamp turned on under a canopy"))
                 .thenExecute(() -> {
@@ -123,7 +144,10 @@ final class AdventureOutfitGameTests {
                         && dog.miningLightLevel() == 11, "The lamp changed immediately upon leaving the cave"))
                 .thenWaitUntil(() -> h.assertTrue(dog.adventureOutfit() == AdventureOutfit.NONE
                         && dog.miningLightLevel() == 0, "The mining lamp stayed active in daylight"))
-                .thenExecute(() -> disconnect(owner)).thenSucceed();
+                .thenExecute(() -> {
+                    h.assertTrue(h.getLevel().getGameTime() - start[0] <= 260, "Mining outfit transitions exceeded their tick budget");
+                    disconnect(owner);
+                }).thenSucceed();
     }
 
     static void scuba(GameTestHelper h) {

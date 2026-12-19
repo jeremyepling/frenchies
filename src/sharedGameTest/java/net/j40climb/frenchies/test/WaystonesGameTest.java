@@ -225,13 +225,6 @@ final class WaystonesGameTest {
             h.assertTrue(passenger.startRiding(cart) && passenger.getVehicle() == cart,
                     "The Frenchie did not board the nearby minecart");
             addPet("Frenchie riding a minecart", passenger, false);
-            //? if neoforge {
-            if (net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
-                var courier = CreateLogisticsGameTests.assignedNearWaystone(h, owner);
-                addPet("Frenchie on a workshop route", courier, false);
-                addBackpack(courier);
-            }
-            //?}
         }
 
         private void addPet(String label, TamableAnimal mob, boolean travels) {
@@ -293,10 +286,6 @@ final class WaystonesGameTest {
                 h.assertTrue(carrying instanceof FrenchieEntity && owner.getInventory().countItem(travelBag.stack().getItem()) == 0,
                         warp + ": the original dog lost or duplicated its equipped backpack");
                 travelBag.assertExact(h, ((FrenchieEntity) carrying).backpack().wornStack());
-                if (warp == Warp.WORKING_AND_PASSENGER) {
-                    h.assertTrue(((FrenchieEntity) carrying).isLogisticsWorking(),
-                            "The owner's Waystone warp interrupted the excluded workshop route");
-                }
             }
             //?}
             LOGGER.info("Waystones GameTest passed {}", warp);

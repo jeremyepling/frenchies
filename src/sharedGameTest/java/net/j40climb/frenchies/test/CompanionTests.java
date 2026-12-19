@@ -136,7 +136,7 @@ public record CompanionTests(
         registerPlayTest(yard, "play_weather_snowball", 250, WeatherPlayTests::snowball);
         registerPlayTest(yard, "play_weather_snow_ambient", 250, AmbientSnowGameTests::diveWithoutSnowball);
         registerPlayTest(yard, "play_weather_swim", 200, WeatherPlayTests::swim);
-        registerPlayTest(yard, "adventure_mining", 260, TestEnvironmentDefinition.Weather.Type.CLEAR, true, AdventureOutfitGameTests::mining);
+        registerPlayTest(yard, "adventure_mining", 1200, TestEnvironmentDefinition.Weather.Type.CLEAR, true, AdventureOutfitGameTests::mining);
         registerPlayTest(yard, "adventure_scuba", 600, TestEnvironmentDefinition.Weather.Type.CLEAR, true, AdventureOutfitGameTests::scuba);
         registerPlayTest(yard, "adventure_scuba_from_shore", 240, TestEnvironmentDefinition.Weather.Type.CLEAR, true,
                 AdventureOutfitGameTests::scubaFromShore);
@@ -167,29 +167,7 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "companion_fetch_charge_entity", yard, 120, h -> ToyThrowTests.impact(h, true));
         registerStructureTest(defaultEnv, "companion_fetch_charge_cancel", yard, 100, ToyThrowTests::cancel);
         registerStructureTest(defaultEnv, "companion_captain", yard, 550, CompanionTravelTests::captain);
-        //? if neoforge && >=26.1 {
-        if (net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
-            registerStructureTest(defaultEnv, "create_logistics_chest", yard, 500, CreateLogisticsGameTests::chest);
-            registerStructureTest(defaultEnv, "create_logistics_unreachable_pile", yard, 500, CreateLogisticsGameTests::unreachablePile);
-            registerStructureTest(defaultEnv, "create_logistics_boundary_resume", toyThrowLane, 250, CreateLogisticsGameTests::boundaryResume);
-            registerStructureTest(defaultEnv, "create_logistics_chute_to_depot", yard, 650, CreateLogisticsGameTests::chuteToDepot);
-            registerStructureTest(defaultEnv, "create_logistics_recovery", yard, 650, CreateLogisticsGameTests::recovery);
-            registerStructureTest(defaultEnv, "create_logistics_reserved_and_obstructed", yard, 650,
-                    CreateLogisticsGameTests::reservedAndObstructed);
-            registerStructureTest(defaultEnv, "create_logistics_belt", yard, 500, CreateLogisticsGameTests::belt);
-            registerStructureTest(defaultEnv, "create_logistics_unloaded_destination", yard, 900, CreateLogisticsGameTests::unloadedDestination);
-            if (net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) {
-                registerStructureTest(defaultEnv, "create_logistics_activity_exclusivity", yard, 500, CreateLogisticsGameTests::activityExclusivity);
-            }
-        }
-        //?}
         registerTest(defaultEnv, "dog_treat_registration", DogTreatGameTests::registration);
-        //? if neoforge && >=26.1 {
-        if (DogTreatGameTests.hasFarmersDelight()
-                && net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform.available()) {
-            registerTest(defaultEnv, "create_delight_recipes", CreateDelightRecipeGameTests::verify);
-        }
-        //?}
         if (DogTreatGameTests.hasFarmersDelight()) {
             registerStructureTest(defaultEnv, "dog_treat_feeding", yard, 60, DogTreatGameTests::feeding);
             registerStructureTest(defaultEnv, "dog_treat_cooking", yard, 650, DogTreatGameTests::cooking);

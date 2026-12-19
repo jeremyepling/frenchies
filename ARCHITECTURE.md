@@ -4,7 +4,7 @@
 
 The Frenchie entity owns an individual companion’s live behavior. CompanionNbt is a persistence boundary. CompanionRoster and the recall code locate owned companions across world transitions. Preserve the animal’s identity and owner through equipment changes, travel and reconnects. Verify a saved dog is still the same companion rather than merely counting spawned entities.
 
-CompanionInteraction, CompanionOrders and CompanionSettings translate player intent into behavior. Goals such as DeliveryGoal and LogisticsGoal act over multiple ticks. Revalidate a changing destination before delivery. Keep optional provider types behind integration code so ordinary behavior works when providers are absent.
+CompanionInteraction, CompanionOrders and CompanionSettings translate player intent into behavior. DeliveryGoal acts over multiple ticks. LegacyCargo retains older stacks for recovery without restarting work. Revalidate a changing destination before delivery. Keep optional provider types behind integration code so ordinary behavior works when providers are absent.
 
 ### Activity priority
 

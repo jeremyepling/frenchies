@@ -1,9 +1,6 @@
 package net.j40climb.frenchies;
 
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenuPayload;
-//? if >=26.1 {
-import net.j40climb.frenchies.compat.create.CreateFarmersDelightCompat;
-//?}
 import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration;
@@ -41,10 +38,6 @@ public final class NeoForgeFrenchies {
         if (ModList.get().isLoaded("waystones")) {
             WaystonesCompat.register();
         }
-        if (net.neoforged.fml.ModList.get().isLoaded("create")) {
-            net.j40climb.frenchies.compat.create.ExerciseWheel.register(bus);
-        }
-        bus.addListener(CreateFarmersDelightCompat::addRecipePack);
         //?}
         bus.addListener(NeoForgeFrenchies::networking);
         bus.addListener(NeoForgeFrenchies::attributes);

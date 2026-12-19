@@ -235,16 +235,16 @@ item replace block -40 64 31 container.4 with create:speedometer 1
 item replace block -40 64 31 container.5 with create:cogwheel 1
 item replace block -40 64 31 container.6 with minecraft:lead 1
 item replace block -40 64 31 container.7 with minecraft:lead 8
-setblock -44 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["1  STOCKPILE","Crouch + wrench","your standing dog","near pickup"],has_glowing_text:1b,color:"white"},back_text:{messages:["1  STOCKPILE","Crouch + wrench","your standing dog","near pickup"],has_glowing_text:1b,color:"white"}}
-setblock -40 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["2  PICKUP","Use wrench on","the GOLD block","then walk east"],has_glowing_text:1b,color:"white"},back_text:{messages:["2  PICKUP","Use wrench on","the GOLD block","then walk east"],has_glowing_text:1b,color:"white"}}
-setblock -31 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["3  RECEIVER","Wrench barrel","on its WEST face","Wrench dog again"],has_glowing_text:1b,color:"white"},back_text:{messages:["3  RECEIVER","Wrench barrel","on its WEST face","Wrench dog again"],has_glowing_text:1b,color:"white"}}
-setblock -45 64 39 minecraft:spruce_sign[rotation=0]{front_text:{messages:["4  TEST","Press dropper","Count copper in","receiving barrel"],has_glowing_text:1b,color:"white"},back_text:{messages:["4  TEST","Press dropper","Count copper in","receiving barrel"],has_glowing_text:1b,color:"white"}}
-setblock -30 64 46 minecraft:spruce_sign[rotation=0]{front_text:{messages:["ALT. RECEIVER","Create depot","Select top face","to try insertion"],has_glowing_text:1b,color:"white"},back_text:{messages:["ALT. RECEIVER","Create depot","Select top face","to try insertion"],has_glowing_text:1b,color:"white"}}
+setblock -44 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["STOCKPILE", "Press button", "Take copper", "to depot"],has_glowing_text:1b,color:"white"},back_text:{messages:["STOCKPILE", "Press button", "Take copper", "to depot"],has_glowing_text:1b,color:"white"}}
+setblock -40 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["GOLD PAD", "Collect drops", "Move copper", "by hand"],has_glowing_text:1b,color:"white"},back_text:{messages:["GOLD PAD", "Collect drops", "Move copper", "by hand"],has_glowing_text:1b,color:"white"}}
+setblock -31 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["RECEIVER", "Store copper", "in barrel", "by hand"],has_glowing_text:1b,color:"white"},back_text:{messages:["RECEIVER", "Store copper", "in barrel", "by hand"],has_glowing_text:1b,color:"white"}}
+setblock -45 64 39 minecraft:spruce_sign[rotation=0]{front_text:{messages:["DROPPER", "One copper", "per press", "Look east"],has_glowing_text:1b,color:"white"},back_text:{messages:["DROPPER", "One copper", "per press", "Look east"],has_glowing_text:1b,color:"white"}}
+setblock -30 64 46 minecraft:spruce_sign[rotation=0]{front_text:{messages:["CREATE DEPOT", "Use copper", "on top", "Take it back"],has_glowing_text:1b,color:"white"},back_text:{messages:["CREATE DEPOT", "Use copper", "on top", "Take it back"],has_glowing_text:1b,color:"white"}}
 summon minecraft:text_display -40 67 30 {Tags:["fieldday_label"],billboard:"center",view_range:0.6f,alignment:"center",background:0,shadow:1b,brightness:{block:15,sky:15},text:"STOCKPILE  \u2192  RECEIVING",transformation:{scale:[1.15f,1.15f,1.15f],translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}
-setblock -45 64 26 frenchies:exercise_wheel[facing=west]
+setblock -45 64 26 create:hand_crank[facing=west]
 setblock -44 64 26 create:shaft[axis=x]
 setblock -43 64 26 create:cogwheel[axis=x]
-setblock -45 64 28 minecraft:spruce_sign[rotation=0]{front_text:{messages:["EXERCISE WHEEL","Use whistle here","Watch the shaft","Use again to stop"],has_glowing_text:1b,color:"white"},back_text:{messages:["EXERCISE WHEEL","Use whistle here","Watch the shaft","Use again to stop"],has_glowing_text:1b,color:"white"}}
+setblock -45 64 28 minecraft:spruce_sign[rotation=0]{front_text:{messages:["HAND CRANK", "Hold use", "Watch shaft", "Check spin"],has_glowing_text:1b,color:"white"},back_text:{messages:["HAND CRANK", "Hold use", "Watch shaft", "Check spin"],has_glowing_text:1b,color:"white"}}
 
 # Workshop rail. Bound stations and prebuilt, glued, two-way conductor cab
 fill -19 63 31 -16 63 61 minecraft:smooth_stone
@@ -258,14 +258,14 @@ item replace block -20 64 35 container.4 with create:super_glue 1
 item replace block -20 64 35 container.5 with create:track_station 2
 item replace block -20 64 35 container.6 with minecraft:lead 1
 item replace block -20 64 35 container.7 with minecraft:oak_planks 8
-setblock -15 64 40 create:track_station{TargetTrack:{X:-2,Y:0,Z:0},TargetDirection:1b,Ortho:1b,Migrate:{Name:"Kennel Depot"}}
-setblock -15 64 56 create:track_station{TargetTrack:{X:-2,Y:0,Z:0},TargetDirection:0b,Ortho:1b,Migrate:{Name:"Pond Halt"}}
+setblock -15 64 40 create:track_station{TargetTrack:[I;-2,0,0],TargetDirection:1b,Ortho:1b,Migrate:{Name:"Kennel Depot"}}
+setblock -15 64 56 create:track_station{TargetTrack:[I;-2,0,0],TargetDirection:0b,Ortho:1b,Migrate:{Name:"Pond Halt"}}
 setblock -17 65 41 create:small_bogey[axis=z]
 setblock -17 65 42 minecraft:oak_planks
 setblock -17 66 42 create:red_seat
 setblock -17 66 41 create:controls[facing=south]
 setblock -17 66 43 create:controls[facing=north]
-summon create:super_glue -16.5 65 42.5 {MinX:-0.5d,MinY:0d,MinZ:-1.5d,MaxX:0.5d,MaxY:2d,MaxZ:1.5d}
+summon create:super_glue -16.5 65 42.5 {From:[-0.5d,0d,-1.5d],To:[0.5d,2d,1.5d]}
 item replace block -20 64 35 container.8 with create:schedule[minecraft:custom_name="Depot Loop",create:train_schedule={Cyclic:1b,Entries:[{"Instruction":{"Id":"create:destination","Data":{"Text":"Pond Halt"}},"Conditions":[[{"Id":"create:delay","Data":{"Value":100,"TimeUnit":0}}]]},{"Instruction":{"Id":"create:destination","Data":{"Text":"Kennel Depot"}},"Conditions":[[{"Id":"create:delay","Data":{"Value":100,"TimeUnit":0}}]]}]}]
 setblock -19 64 42 minecraft:spruce_stairs[facing=east]
 setblock -18 64 42 minecraft:spruce_planks

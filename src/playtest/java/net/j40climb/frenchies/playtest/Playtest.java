@@ -71,7 +71,6 @@ public final class Playtest {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
             //? if >=26.1 {
             case "backpack" -> BackpackPlaytest.steps(this, phase);
-            case "workshop" -> WorkshopPlaytest.steps(this, phase);
             case "kitchen" -> DogTreatKitchenPlaytest.steps(this, phase);
             case "adventureflight" -> AdventureOutfitPlaytest.flight(this, phase);
             //?}
@@ -84,9 +83,6 @@ public final class Playtest {
             case "rest" -> RestPosePlaytest.steps(this);
             case "weather" -> WeatherCoatPlaytest.steps(this);
             case "toycharge" -> ToyChargePlaytest.steps(this);
-            //? if >=26.3 {
-            /*case "exercisewheel" -> ExerciseWheelPlaytest.steps(this, phase);
-            *///?}
             case "frenchie" -> FrenchiePlaytest.steps(this, phase);
             default -> throw new IllegalArgumentException("Unknown playtest " + scenario);
         }

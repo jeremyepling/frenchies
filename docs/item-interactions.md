@@ -49,9 +49,6 @@ Use means right-click by default. When crouching, put the item you want to use i
 | Elytra and phantom membrane | Craft elytra with the pack to glide together. Repair the wings at an anvil with a membrane. |
 | Sophisticated Backpacks | Use a backpack on your tamed dog. Open or remove it through the dog's menu. Contents and upgrades stay with it. |
 | Farmer's Delight | Offer a Homemade Dog Biscuit, Chicken Training Treat or Hearty Dog Stew for a happy reaction. Stew returns the bowl. |
-| Create seat, lead and schedule | Leash the dog, use a seat beside the train controls and assemble the train. Give the seated dog a filled schedule. Take it back empty-handed. |
-| Create wrench | Crouch-use on your dog, then use on the pickup block, destination face and dog. Crouch-use again to pause or resume local deliveries. The dog retries blocked pickups after checking other nearby items. |
-| Create exercise wheel and whistle | Use the selected dog's whistle on the wheel to start. Use the wheel again or recall the dog to stop. |
 | Waystone | Following dogs can travel with you when pet transport is enabled. Dogs riding separately stay in their vehicles until called. Leashed transport has its own setting. |
 
 See [the main guide](../README.md) for crafting instructions and [optional integrations](optional-integrations.md) for supported versions and loaders.

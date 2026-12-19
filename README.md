@@ -83,8 +83,6 @@ A snowy biome brings out boots and a scarf wrapped around the shoulders. Exposed
 
 In the Nether, Frenchies pant silently, even in a front pack. The tongue moves while the muzzle stays still. The backpack fan speeds up near lava, and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit while gliding with elytra or riding a Happy Ghast on 26.x and keeps its goggles on for a moment after landing.
 
-With Create Adapted 1.31 on NeoForge, attach a lead to your Frenchie and right-click a Create seat beside the train controls while the dog is leashed. Open the Track Station, enter assembly mode if needed and click **Assemble Train**. Right-click the seated Frenchie with a filled Create Schedule to send the train on its route. The dog wears a conductor cap. Right-click it with an empty hand to retrieve the schedule.
-
 ![A Frenchie in a white spacesuit stands on the End island with obsidian towers and Endermen behind it.](docs/images/frenchie-astronaut.png)
 
 ## Send a special delivery
@@ -123,23 +121,13 @@ The integration was built against Sophisticated Backpacks 3.26.23 and Sophistica
 
 ![A Frenchie wearing a dyed gold backpack](docs/images/frenchie-sophisticated-backpack.png)
 
-## Give your workshop a helper
-
-With Create: Adapted installed, select your Frenchie with its whistle and use the whistle on a crafted exercise wheel. The dog runs a small native Create power source and takes regular breaks. Use the wheel again or recall your dog to stop.
-
-For local deliveries, crouch-right-click your dog with Create’s wrench. Stand up, then use the wrench on the pickup block, the receiving face of the destination inventory, and finally the dog to confirm. Drop a stack on the pickup block. Your Frenchie wears brass goggles and carries the stack to storage. Crouch-use the wrench on the dog to pause or resume. The whistle pauses work and recalls the dog.
-
-![A Frenchie running its wooden exercise wheel](docs/images/frenchie-exercise-wheel.png)
-
-[Wheel gameplay loop](docs/media/frenchie-exercise-wheel.gif) · [Logistics gameplay loop](docs/media/frenchie-create-logistics.gif)
-
 ## Cook a reward
 
 With Farmer's Delight installed, bake bone-shaped Homemade Dog Biscuits from wheat, egg and carrot, prepare Chicken Training Treats from cooked chicken cuts and carrot, or cook Hearty Dog Stew from cooked beef, carrot and potato in a heated Cooking Pot. Serve the stew into a bowl.
 
 Use a treat on your own tamed Frenchie for a happy reaction, even at full health. Stew returns its bowl. These are rewards, with no new hunger or training system.
 
-See the [optional integration matrix, controls and verification record](docs/optional-integrations.md) for exact providers and tested behavior, and [workshop logistics](docs/create-logistics.md) for the experimental Create wrench workflow.
+See the [optional integration matrix](docs/optional-integrations.md).
 
 ## A place for your Frenchie
 
@@ -187,7 +175,7 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 
 On 1.21.1 NeoForge start in **Frenchie Field Day - Create Yard**. The signed hub links the toy kits, pond, snow garden, cave and train yard. Use the hand crank and manual depot on this version.
 
-Open **Frenchie Field Day - Open Yard** in the Minecraft 26.1.2 NeoForge profile. Adopt Biscuit at the northwest kennel, run the five-obstacle course, or throw a ball down the marked fetch lane and into the pond. The southwest Create Yard has a train to drive between Kennel Depot and Pond Halt, a copper delivery station, and an exercise wheel. HOME buttons in the Nether and End bring you back to spawn. The original **Frenchie Field Day** is a separate save.
+On 26.x use **Frenchie Field Day - Open Yard**. Adopt Biscuit at the northwest kennel, run the five-obstacle course or throw a ball into the pond. HOME buttons in the Nether and End return you to spawn.
 
 [Create Yard quick start and manual checklist](docs/manual-playtest.md#create-yard-quick-start) · [Rebuild the fixture](scripts/field_day/README.md)
 

@@ -520,6 +520,8 @@ final class FurnitureGameTests {
         var sequence = h.startSequence();
         var courseTicked = new boolean[1];
         if (!food.isEmpty()) {
+            // Keep the finish within temptation range during vanilla's post-interruption cooldown.
+            dog.goalSelector.removeAllGoals(goal -> goal instanceof net.minecraft.world.entity.ai.goal.RandomStrollGoal);
             sequence.thenWaitUntil(() -> h.assertTrue(isTempting(dog), "Frenchie never responded to the offhand beef"));
             h.onEachTick(() -> {
                 if (courseTicked[0] && dog.agility().isActive()) {
@@ -546,7 +548,10 @@ final class FurnitureGameTests {
                     h.assertTrue(dog.canRespondToOwner(), "Agility run left the dog unavailable for ordinary orders");
                 });
         if (!food.isEmpty()) {
-            sequence.thenWaitUntil(() -> h.assertTrue(isTempting(dog), "The same offhand beef did not tempt the dog after the course"))
+            sequence.thenWaitUntil(() -> {
+                        h.assertTrue(dog.distanceToSqr(owner) < 100, "The course exit left the owner out of temptation range");
+                        h.assertTrue(isTempting(dog), "The same offhand beef did not tempt the dog after the course");
+                    })
                     .thenExecute(() -> h.assertTrue(ItemStack.matches(owner.getOffhandItem(), food), "The offhand beef changed"));
         }
         sequence.thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();

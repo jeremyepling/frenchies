@@ -43,11 +43,6 @@ public final class FrenchieClient {
     //? if <26.4 {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        //? if >=26.1 {
-        if (net.neoforged.fml.ModList.get().isLoaded("create")) {
-            net.j40climb.frenchies.compat.create.ExerciseWheelClient.register(event);
-        }
-        //?}
         event.registerEntityRenderer(FrenchieRegistry.FRENCHIE.get(), FrenchieRenderer::new);
         event.registerEntityRenderer(FrenchieRegistry.PLAY_BUBBLE.get(), PlayBubbleRenderer::new);
         event.registerEntityRenderer(FrenchieRegistry.THROWN_SQUEAKY_TOY.get(), ThrownItemRenderer::new);
@@ -56,9 +51,6 @@ public final class FrenchieClient {
     //?} else {
     /*@SubscribeEvent
     public static void renderers(RegisterEvent event) {
-        if (net.neoforged.fml.ModList.get().isLoaded("create")) {
-            net.j40climb.frenchies.compat.create.ExerciseWheelClient.register(event);
-        }
         event.register(ClientRegistries.ENTITY_RENDERER, helper -> {
             EntityRendererProvider<FrenchieEntity> frenchie = FrenchieRenderer::new;
             EntityRendererProvider<PlayBubbleEntity> bubble = PlayBubbleRenderer::new;

@@ -38,9 +38,7 @@ public class FrontpackEvents {
 
         // Server: serialize Frenchie to NBT and store in attachment
         frenchie.leavePetBedStay();
-        frenchie.leaveExerciseWheel();
         CompanionRoster.packing(frenchie);
-        frenchie.logistics().pause();
         CompoundTag frenchieNBT = CompanionNbt.save(frenchie);
 
         FrontpackData newData = new FrontpackData(

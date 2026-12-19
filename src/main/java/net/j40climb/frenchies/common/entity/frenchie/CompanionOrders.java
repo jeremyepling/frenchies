@@ -5,7 +5,7 @@ import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 /** Explicit orders take precedence over play. A voluntary nap is still Follow. */
 public record CompanionOrders(Mode mode, Job job, boolean leashed) {
     public enum Mode { FOLLOW, SIT, STAY, PASSENGER }
-    public enum Job { IDLE, DELIVERY, HOME, TRACKING, EXPLORING, WHEEL, AGILITY, FETCH, PARCEL, LOGISTICS }
+    public enum Job { IDLE, DELIVERY, HOME, TRACKING, EXPLORING, AGILITY, FETCH, PARCEL, LOGISTICS }
 
     public static CompanionOrders of(FrenchieEntity dog) {
         Mode mode = dog.isPassenger() ? Mode.PASSENGER : dog.isStayingAtPetBed() ? Mode.STAY
@@ -26,7 +26,6 @@ public record CompanionOrders(Mode mode, Job job, boolean leashed) {
         if (dog.isDelivering()) return Job.DELIVERY;
         if (dog.isDeathTracking()) return Job.TRACKING;
         if (dog.explorerOutfit() != ExplorerOutfit.NONE) return Job.EXPLORING;
-        if (dog.assignedToWheel()) return Job.WHEEL;
         return dog.isLogisticsWorking() ? Job.LOGISTICS : Job.IDLE;
     }
 

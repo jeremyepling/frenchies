@@ -81,8 +81,7 @@ public final class OwnerMenu {
             case STAY -> dog.canDismissToBed(owner);
             case CARRY -> FrontpackEvents.canCarry(owner, dog);
             case OPEN_BACKPACK, REMOVE_BACKPACK -> dog.backpack().available();
-            case PAUSE_JOB -> dog.logistics().active();
-            case RESUME_JOB -> dog.logistics().canResume(owner);
+            case PAUSE_JOB, RESUME_JOB -> false;
             case CLEAR_ROUTE -> orders.canClearRoute() && dog.logistics().assigned() && !dog.logistics().hasUnresolvedCargo();
             case CANCEL_JOB -> !orders.canClearRoute() && !dog.delivery().hasUnresolvedParcel();
         };
@@ -111,8 +110,7 @@ public final class OwnerMenu {
             }
             case OPEN_BACKPACK -> dog.backpack().open(owner);
             case REMOVE_BACKPACK -> dog.backpack().remove(owner);
-            case PAUSE_JOB -> dog.logistics().pause();
-            case RESUME_JOB -> { return dog.logistics().resume(owner); }
+            case PAUSE_JOB, RESUME_JOB -> { return false; }
             case CLEAR_ROUTE -> { return dog.logistics().clear(owner); }
             case CANCEL_JOB -> {
                 if (dog.delivery().hasParcel() || dog.delivery().canUse()) {

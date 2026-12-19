@@ -10,13 +10,7 @@ Install [minecraft-workspace](https://github.com/jeremyepling/minecraft-workspac
 python -B scripts/field_day/build_world.py C:/path/to/server C:/exports/yard.zip --recipe scripts/field_day/world.json
 ```
 
-For other combinations use the shared field_day.py with --minecraft, --loader and --frenchies pointing to this checkout. The workshop requires Create. On 1.21.1 use the crank and manual copper depot. Dog-powered wheels and hauling require Create Adapted. The station table below describes the full adapted yard. The NeoForge scripted client accepts a closed folder or a matching archive through -SourceWorld. With no custom providers it looks for Base-<target>-neoforge.zip in workspace/manual-playtests/frenchies-field-day, then Base-1.21.1.zip on that target, then the checkout's dev save.
-
-For the original Open Yard use Java 25 and a configured NeoForge 26.1.2.129 dedicated-server directory with Frenchies, Create Adapted and its original asset jar, Farmer’s Delight, Waystones, Sophisticated Backpacks, and their dependencies. The runtime supplies its accepted `eula.txt`, `libraries`, `mods` and `create_original`.
-
-```powershell
-python scripts/field_day/build_world.py C:/path/to/server "C:/path/to/exports/Frenchie Field Day - Open Yard.zip"
-```
+For other targets use the shared field_day.py with --minecraft, --loader and --frenchies pointing to this checkout. The train yard, crank and depot are exclusive to official Create 6.0.10 on 1.21.1 NeoForge. Use -SourceWorld with a matching archive or closed folder for scripted tests.
 
 Pass `--frenchies-jar <path>` to use another compatible NeoForge build in the private server. Pass `--work-dir <directory>` to choose where the temporary server copy and its logs are kept. Select a new output filename for each export.
 
@@ -31,8 +25,8 @@ The runner starts a loopback server, generates the terrain, builds the stations 
 | Agility | `-2 64 -32` | Barrel with a linked baton and a blank one. Five east-facing stops extend from x4 to x32 at z−36. |
 | Fetch lawn | `15 64 -14` | Start stripe with 10- and 20-block markers to its east. The west bank of the pond is at x41. |
 | Stockpile | `-42 63 36` | The gold block marks pickup. The receiving barrel at `-30 64 36` has an open west face. The dropper button at `-45 65 36` releases one **Yard copper** ingot. A second route can use the Create depot at `-30 64 44`. |
-| Exercise wheel | `-45 64 26` | Wheel, output shaft and cog in the same open yard. |
-| Conductor | `-20 64 35` | The Conductor kit contains leads and **Depot Loop**. Lead the dog, use the red seat at `-17 66 42`, assemble the glued cab at Kennel Depot, then use the schedule on the seated dog. The line runs to Pond Halt and back. |
+| Hand crank | `-45 64 26` | Turn the crank and watch the output shaft. |
+| Train kit | `-20 64 35` | Two stops at Kennel Depot and Pond Halt. |
 | Natural village | `47 64 81` | Seed `7723119` generates a plains doghouse and a second resident. The village button or `/function fieldday:village` takes the player there. |
 | Nether | `-2 65 4` and `-2 65 -2` | HOME buttons on both sides of the receiving portal. |
 | End | `97 56 1` | HOME button ahead of the arrival point. |
