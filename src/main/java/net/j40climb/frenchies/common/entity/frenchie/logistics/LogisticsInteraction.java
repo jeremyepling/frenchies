@@ -48,13 +48,21 @@ public final class LogisticsInteraction {
                 message(owner, "pickup");
             }
         } else if (job.assigned()) {
-            message(owner, job.paused() ? "inspect_paused" : "inspect_active");
-            if (job.pickup() == null || job.destination() == null) return InteractionResult.SUCCESS;
-            owner.sendSystemMessage(Component.translatable("frenchie.frenchies.logistics.route",
-                    job.pickup().pos().toShortString(), job.destination().pos().toShortString())
-                    .append(" ").append(Component.translatable("frenchie.frenchies.logistics.clear")
-                            .withStyle(style -> style.withClickEvent(new ClickEvent.RunCommand(
-                                    "/frenchie logistics clear " + dog.getUUID())))));
+            if (job.hasUnresolvedCargo()) {
+                message(owner, "missing_provider");
+                return InteractionResult.SUCCESS;
+            }
+            var clear = Component.translatable("frenchie.frenchies.logistics.clear")
+                    .withStyle(style -> style.withClickEvent(new ClickEvent.RunCommand(
+                            "/frenchie logistics clear " + dog.getUUID())));
+            if (job.pickup() == null || job.destination() == null) {
+                owner.sendSystemMessage(clear);
+            } else {
+                message(owner, job.paused() ? "inspect_paused" : "inspect_active");
+                owner.sendSystemMessage(Component.translatable("frenchie.frenchies.logistics.route",
+                        job.pickup().pos().toShortString(), job.destination().pos().toShortString())
+                        .append(" ").append(clear));
+            }
         } else message(owner, "configure");
         return InteractionResult.SUCCESS;
     }
@@ -69,10 +77,12 @@ public final class LogisticsInteraction {
         if (setup.pickup == null) {
             SETUPS.put(owner.getUUID(), new Setup(setup.dog, setup.dimension, pos.immutable(), null, side, setup.until));
             message(owner, "delivery");
-        } else if (!setup.pickup.closerThan(pos, LogisticsGoal.MAX_DISTANCE + .01)) {
-            message(owner, "too_far");
-        } else if (!LogisticsPlatform.destination(owner.level(), pos, side)) {
-            message(owner, "invalid_destination");
+        } else if (!setup.pickup.closerThan(pos, LogisticsGoal.MAX_DISTANCE + .01)
+                || !LogisticsPlatform.destination(owner.level(), pos, side)) {
+            // An attempted replacement cancels the previous destination, even when rejected.
+            SETUPS.put(owner.getUUID(), new Setup(setup.dog, setup.dimension, setup.pickup, null, side, setup.until));
+            message(owner, setup.pickup.closerThan(pos, LogisticsGoal.MAX_DISTANCE + .01)
+                    ? "invalid_destination" : "too_far");
         } else {
             SETUPS.put(owner.getUUID(), new Setup(setup.dog, setup.dimension, setup.pickup, pos.immutable(), side, setup.until));
             message(owner, "confirm");
