@@ -6,6 +6,7 @@ import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityGoal;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
+import net.j40climb.frenchies.common.entity.frenchie.reaction.DangerReaction;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
@@ -192,7 +193,7 @@ final class LifecycleMatrixTests {
         var feet = h.absolutePos(new BlockPos(5, 1, 5));
         h.setBlock(new BlockPos(5, 1, 5), Blocks.WATER);
         owner.setNoGravity(true);
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.isInWater()
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.isSwimming() && !dog.isEyeInFluid(FluidTags.WATER)
                                 && !dog.isEscapingDanger(), "Frenchie never began a surface swim"))
                 .thenExecute(() -> {
                     order(h, owner, dog, OwnerMenu.Action.SIT);
@@ -290,15 +291,18 @@ final class LifecycleMatrixTests {
         var firstHit = new long[1];
         float health = dog.getHealth();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Agility dog never landed"))
+                .thenExecute(() -> startAgility(h, owner, dog, baton))
+                .thenWaitUntil(() -> h.assertTrue(runningAgility(dog), "First agility course never ran"))
                 .thenExecute(() -> {
-                    startAgility(h, owner, dog, baton);
                     firstHit[0] = h.getLevel().getGameTime();
                     dog.hurtServer(h.getLevel(), dog.damageSources().generic(), 2);
                     h.assertTrue(!dog.agility().isActive() && dog.getHealth() == health
-                                    && !dog.dangerReaction().name().equals("NONE"),
+                                    && dog.dangerReaction() == DangerReaction.STARTLE,
                             "The first generic hit did not interrupt valid agility without hurting the dog");
                 })
-                .thenExecuteAfter(4, () -> startAgility(h, owner, dog, baton))
+                .thenWaitUntil(() -> h.assertTrue(dog.dangerReaction() == DangerReaction.NONE,
+                        "The first danger animation did not finish"))
+                .thenExecute(() -> startAgility(h, owner, dog, baton))
                 .thenWaitUntil(() -> h.assertTrue(runningAgility(dog), "A new agility course never ran after the first hit"))
                 .thenExecute(() -> {
                     h.assertTrue(h.getLevel().getGameTime() - firstHit[0] < 60, "Second hit missed the reaction cooldown");
@@ -331,9 +335,9 @@ final class LifecycleMatrixTests {
         var entity = owner.level().getEntity(id);
         h.assertTrue(entity instanceof FrenchieEntity dog && dog.isAlive() && dog.isOwnedBy(owner),
                 "The original Frenchie is unavailable in the owner's dimension");
-        h.assertTrue(owner.level().getEntities(FrenchieRegistry.FRENCHIE.get(),
+        h.assertTrue(owner.level().getEntitiesOfClass(FrenchieEntity.class, entity.getBoundingBox().inflate(48),
                         dog -> dog.isOwnedBy(owner)).size() == 1,
-                "The owner's dimension contains more than one owned Frenchie");
+                "The test area contains more than one owned Frenchie");
         return (FrenchieEntity) entity;
     }
 

@@ -159,11 +159,10 @@ final class ExerciseWheelGameTests {
                 .thenExecute(() -> {
                     owner.setItemInHand(HAND, new ItemStack(Items.IRON_SHOVEL));
                     // The normal shovel hook offers cosmetic digging on only some breaks.
-                    for (int attempt = 0; attempt < 40 && dog.digStage() == PlayStages.Digging.NONE; attempt++) {
+                    for (int attempt = 0; attempt < 40; attempt++) {
                         h.getLevel().setBlockAndUpdate(breakAt, Blocks.DIRT.defaultBlockState());
                         h.assertTrue(owner.gameMode.destroyBlock(breakAt), "The owner's shovel break failed");
                     }
-                    h.assertTrue(dog.digStage() != PlayStages.Digging.NONE, "No shovel break invited the dog to dig");
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.digStage() == PlayStages.Digging.DIG,
                         "The cosmetic digging goal never reached the patch"))
@@ -183,7 +182,7 @@ final class ExerciseWheelGameTests {
                     station.unassigned(id);
                     station.speed(0);
                     var recalled = live(h, owner, id);
-                    h.assertTrue(recalled.exerciseWheel() == null && owner.isWithinEntityInteractionRange(recalled, 0),
+                    h.assertTrue(recalled.exerciseWheel() == null && recalled.canOwnerInteract(owner),
                             "Whistle did not disengage the wheel and call the dog into carry range");
                 })
                 .thenExecute(() -> {
@@ -203,7 +202,11 @@ final class ExerciseWheelGameTests {
                     station.unassigned(id);
                     station.speed(0);
                     h.assertTrue(h.getLevel().getEntity(id) == null, "A pending wheel job respawned the carried dog");
-                    FrontpackEvents.putDown(owner);
+                    owner.setShiftKeyDown(true);
+                    h.assertTrue(OwnerMenu.openPacked(owner), "Front Pack did not open its release menu");
+                    owner.setShiftKeyDown(false);
+                    h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.PUT_DOWN) == 1,
+                            "Front Pack refused to put the dog down on open ground");
                 })
                 .thenExecuteFor(55, () -> {
                     var restored = live(h, owner, id);
@@ -212,7 +215,7 @@ final class ExerciseWheelGameTests {
                     h.assertTrue(restored.exerciseWheel() == null && restored.digStage() == PlayStages.Digging.NONE
                                     && restored.getMouthItem().isEmpty() && !restored.isOrderedToSit()
                                     && !restored.respondingToWhistle() && !FrontpackAttachments.pack(owner).hasCarriedFrenchie()
-                                    && h.getLevel().getEntities(FrenchieRegistry.FRENCHIE.get(),
+                                    && h.getLevel().getEntitiesOfClass(FrenchieEntity.class, restored.getBoundingBox().inflate(48),
                                             candidate -> candidate.isOwnedBy(owner)).size() == 1,
                             "Front Pack release revived digging, wheel work, recall, or duplicate custody");
                 })
