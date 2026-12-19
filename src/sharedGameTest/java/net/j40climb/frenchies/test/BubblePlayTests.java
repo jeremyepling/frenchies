@@ -45,6 +45,12 @@ final class BubblePlayTests {
                 packet -> packet.getSource() == net.minecraft.sounds.SoundSource.NEUTRAL);
     }
 
+    private static void seedDirectPops(List<PlayBubbleEntity> puff) {
+        long seed = 0;
+        while (RandomSource.create(seed).nextInt(4) == 0) seed++;
+        for (var bubble : puff) bubble.getRandom().setSeed(seed);
+    }
+
     static void toy(GameTestHelper h) {
         var player = blower(h, 5.5, 3.5);
         var toy = player.getMainHandItem().copy();
@@ -178,6 +184,8 @@ final class BubblePlayTests {
                     puff.addAll(bubbles(owner));
                     h.assertTrue(puff.size() == 3 && sitter.bubblePlay().engaged()
                             && left.bubblePlay().engaged() && right.bubblePlay().engaged(), "All three dogs should get an invitation");
+                    // Exercise the direct-pop route for the shared puff. The nose pause has its own case.
+                    seedDirectPops(puff);
                 })
                 .thenWaitUntil(() -> h.assertTrue(sitter.playPose() == BUBBLE_WATCH && sitter.isOrderedToSit(),
                         "Ordered sitter failed to watch its bubble"))
@@ -188,9 +196,13 @@ final class BubblePlayTests {
                             "A seated watcher chased a bubble");
                 }).thenExecute(() -> {
                     pops.close();
-                    h.assertTrue(pops.count() == puff.size() && observed.values().stream().allMatch(poses -> poses.contains(BUBBLE_POUNCE)),
-                            "Both hunters must pounce and finish the puff while the sitter watches, got " + pops.count()
-                                    + " contact sounds; dog poses " + observed + "; bubble ages " + puff.stream().map(b -> b.tickCount).toList());
+                    h.assertTrue(pops.count() == puff.size() && puff.stream().allMatch(PlayBubbleEntity::isRemoved),
+                            "Expected a contact pop for every bubble, got " + pops.count()
+                                    + "; dog poses " + observed + "; bubble ages " + puff.stream().map(b -> b.tickCount).toList());
+                    h.assertTrue(observed.values().stream().allMatch(poses -> poses.contains(BUBBLE_POUNCE)),
+                            "Both hunters must pounce; dog poses " + observed);
+                    h.assertTrue(!left.bubblePlay().engaged() && !right.bubblePlay().engaged(),
+                            "Both hunters must finish after popping the shared puff");
                     CompanionTravelTests.disconnect(owner);
                 }).thenSucceed();
     }
@@ -219,9 +231,7 @@ final class BubblePlayTests {
                                 "Expected two distinct puffs in flight together");
                         puff.addAll(added);
                         // Keep the six jumps inside the pursuit window. The nose-balancing pause has its own case.
-                        long seed = 0;
-                        while (RandomSource.create(seed).nextInt(4) == 0) seed++;
-                        for (var bubble : puff) bubble.getRandom().setSeed(seed);
+                        seedDirectPops(puff);
                     })
                     .thenExecute(() -> CompanionTravelTests.disconnect(second));
         }
