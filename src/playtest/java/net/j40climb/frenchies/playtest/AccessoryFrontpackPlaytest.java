@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.playtest;
 
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 //? if >=26.1 {
 import eu.pb4.trinkets.api.TrinketsApi;
 //?}
@@ -14,11 +15,11 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
-//? if >=26.1 && <26.3 {
+//? if neoforge && >=26.1 && <26.3 {
 import tld.unknown.baubles.api.BaubleType;
 import tld.unknown.baubles.api.Baubles;
 //?}
+//? if neoforge {
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 
@@ -35,12 +36,14 @@ final class AccessoryFrontpackPlaytest {
     }
 
     static void addInstalledProviders(Playtest t) {
-        if (ModList.get().isLoaded("curios")) steps(t, "curios", new CuriosBody());
-        //? if >=26.1 && <26.3 {
-        if (ModList.get().isLoaded("baubles")) steps(t, "baubles", new BaublesBody());
+        //? if neoforge {
+        if (PlaytestPlatform.isLoaded("curios")) steps(t, "curios", new CuriosBody());
+        //?}
+        //? if neoforge && >=26.1 && <26.3 {
+        if (PlaytestPlatform.isLoaded("baubles")) steps(t, "baubles", new BaublesBody());
         //?}
         //? if >=26.1 {
-        if (ModList.get().isLoaded("trinkets_updated")) steps(t, "trinkets", new TrinketsCape());
+        if (PlaytestPlatform.isLoaded("trinkets_updated")) steps(t, "trinkets", new TrinketsCape());
         //?}
     }
 
@@ -59,7 +62,7 @@ final class AccessoryFrontpackPlaytest {
                 FrontpackPlaytest.hasDye(body.get(mc.player), DyeColor.RED) && mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE));
         FrontpackPlaytest.pickUpDog(t);
         t.awaitClient("Pick up the dog with the " + provider + " slot", mc ->
-                mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie());
+                FrontpackAttachments.pack(mc.player).hasCarriedFrenchie());
         FrontpackPlaytest.framePlayer(t);
         t.screenshot("frontpack-" + provider + "-armored");
         t.server("Wear the lime spare in the chest slot", p -> {
@@ -78,7 +81,7 @@ final class AccessoryFrontpackPlaytest {
         });
         t.awaitClient("Keep carrying after removing the vanilla chest pack", mc ->
                 mc.player.getItemBySlot(EquipmentSlot.CHEST).is(Items.IRON_CHESTPLATE)
-                        && mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie());
+                        && FrontpackAttachments.pack(mc.player).hasCarriedFrenchie());
         FrontpackPlaytest.framePlayer(t);
         t.screenshot("frontpack-" + provider + "-fallback");
         t.awaitClient("Render the worn accessory's dye and prefer the worn chest pack with both equipped", mc ->
@@ -94,7 +97,7 @@ final class AccessoryFrontpackPlaytest {
             p.setItemInHand(InteractionHand.OFF_HAND, red);
         });
         t.awaitServer("Retain the dog until the " + provider + " carrier finds safe ground", p -> {
-            var pack = p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA);
+            var pack = FrontpackAttachments.pack(p);
             return pack.hasCarriedFrenchie() && pack.releasePending() && body.get(p).isEmpty()
                     && FrontpackPlaytest.hasDye(p.getOffhandItem(), DyeColor.RED);
         });
@@ -136,6 +139,7 @@ final class AccessoryFrontpackPlaytest {
 
     private static int redMinusGreen(int color) { return ((color >> 16) & 255) - ((color >> 8) & 255); }
 
+    //? if neoforge {
     private static final class CuriosBody implements Slot {
         public ItemStack get(Player p) {
             var inventory = CuriosApi.getCuriosInventoryOrNull(p);
@@ -149,7 +153,7 @@ final class AccessoryFrontpackPlaytest {
     }
 
 
-    //? if >=26.1 && <26.3 {
+    //? if neoforge && >=26.1 && <26.3 {
     private static final class BaublesBody implements Slot {
         public ItemStack get(Player p) { return Baubles.API.getBaublesInventory(p).getBaubleInSlot(BaubleType.BODY); }
         public void set(Player p, ItemStack stack) {

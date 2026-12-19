@@ -1,5 +1,3 @@
-import java.time.Duration
-
 plugins {
     id 'java-library'
     id 'maven-publish'
@@ -29,9 +27,6 @@ sourceSets.main.java.source(sourceSets.sharedGameTest.java)
 
 def wt = rootProject.projectDir.name
 def devSave = providers.gradleProperty('devSave').orElse('dev').get()
-def playtestId = providers.gradleProperty('playtestId').orNull
-def playtestScenario = providers.gradleProperty('playtestScenario').orNull
-def playtestPhase = providers.gradleProperty('playtestPhase').orNull
 def deliveryTestId = providers.gradleProperty('deliveryTestId').orNull
 def deliveryTestPort = providers.gradleProperty('deliveryTestPort').orNull
 def multiplayerScenario = providers.gradleProperty('multiplayerScenario').orElse('delivery').get()
@@ -40,19 +35,6 @@ if (!(multiplayerScenario in ['delivery', 'play', 'whistle', 'legacy', 'playful'
 }
 if (deliveryTestId != null && (!(deliveryTestId ==~ /[0-9a-f]{32}/) || !(deliveryTestPort ==~ /[0-9]{1,5}/) || !(1..65535).contains(deliveryTestPort.toInteger()))) {
     throw new GradleException('Use scripts/test_delivery_multiplayer.ps1 to prepare the multiplayer run.')
-}
-if (playtestId != null && (!(playtestId ==~ /[0-9a-f]{32}/) || !(playtestScenario ==~ /[a-z]+/) || !(playtestPhase in ['1', '2']))) {
-    throw new GradleException('Use scripts/test_dev_world.ps1 to prepare an isolated world playtest.')
-}
-
-sourceSets.create('playtest') {
-    java.srcDir usesMinecraft26_4Apis ? rootProject.file('versions/26.3-neoforge/target/playtest') : new File(sharedTarget, 'playtest')
-    compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
-    runtimeClasspath += sourceSets.main.runtimeClasspath
-}
-
-tasks.named('check') {
-    dependsOn tasks.named('compilePlaytestJava')
 }
 
 neoForge {
@@ -147,9 +129,6 @@ neoForge {
     }
 }
 
-tasks.matching { it.name == 'runWorldPlaytest' }.configureEach {
-    timeout = Duration.ofMinutes(4)
-}
 
 dependencies {
     def backpackVersions = [

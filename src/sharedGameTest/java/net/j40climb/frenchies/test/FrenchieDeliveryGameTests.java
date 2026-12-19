@@ -421,8 +421,13 @@ final class FrenchieDeliveryGameTests {
         // Simulate the provider returning by restoring just the ID, keeping the re-saved payload.
         ((CompoundTag) resaved.get(key)).putString("id", "minecraft:bundle");
         dog = CompanionTravelTests.reload(h, dog, resaved);
-        h.assertTrue(delivery ? dog.delivery().collect(owner, HAND) : dog.logistics().clear(owner),
-                "The original item could not be recovered once the ID resolved");
+        if (delivery) {
+            h.assertTrue(dog.delivery().collect(owner, HAND), "Could not collect the restored parcel");
+        } else {
+            h.getLevel().getServer().getCommands().performPrefixedCommand(owner.createCommandSourceStack(),
+                    "frenchie logistics clear " + dog.getUUID());
+            h.assertTrue(!dog.logistics().assigned(), "The owner's clear command did not release the restored cargo");
+        }
         h.assertTrue(ItemStack.matches(owner.getMainHandItem(), expected) && owner.getInventory().countItem(Items.BUNDLE) == 1
                         && !CompanionNbt.save(dog).contains(key),
                 "Recovery lost or duplicated the original named bundle or its contents");

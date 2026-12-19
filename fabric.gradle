@@ -44,14 +44,36 @@ tasks.named('processGametestResources') {
     }
 }
 tasks.named('check') { dependsOn tasks.named('gametestClasses') }
+sourceSets.playtest {
+    // Multiplayer uses NeoForge server and input events. Backpacks is a NeoForge provider.
+    java.exclude '**/*Client.java', '**/*Server.java', '**/CaptainCourse.java', '**/BackpackPlaytest.java'
+    // Reuse FrenchiePen without installing the GameTest mod in the client.
+    compileClasspath += gameTests.output.classesDirs
+    runtimeClasspath += gameTests.output.classesDirs
+}
 
 loom {
     accessWidenerPath = minecraft_version == '1.21.1' ? file('target/gametest/frenchies-gametest.accesswidener') : rootProject.file('src/gametest/resources/frenchies-gametest.accesswidener')
     mods {
         frenchies { sourceSet sourceSets.main }
         frenchies_gametest { sourceSet gameTests }
+        if (playtestId) {
+            frenchies_playtest { sourceSet sourceSets.playtest }
+        }
     }
     runs {
+        if (playtestId) {
+            worldPlaytest {
+                client()
+                source sourceSets.playtest
+                def directory = file(".tmp/world-playtests/${playtestId}/${playtestScenario}")
+                runDir project.relativePath(directory)
+                programArgs '--width', '960', '--height', '540', '--quickPlaySingleplayer', 'playtest'
+                vmArg "-Dfrenchies.playtest.directory=${directory}"
+                vmArg "-Dfrenchies.playtest.scenario=${playtestScenario}"
+                vmArg "-Dfrenchies.playtest.phase=${playtestPhase}"
+            }
+        }
         client { runDir 'run/client' }
         server { runDir providers.gradleProperty('fabricServerDir').getOrElse('run/server') }
         gameTestServer {

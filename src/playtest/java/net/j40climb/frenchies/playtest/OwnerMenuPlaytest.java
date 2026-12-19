@@ -12,7 +12,6 @@ import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerScreen;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.test.FrenchiePen;
-import net.minecraft.client.KeyMapping;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -287,7 +286,7 @@ final class OwnerMenuPlaytest {
     }
 
     private static void click(Playtest t) {
-        t.client("Use the targeted object", mc -> KeyMapping.click(mc.options.keyUse.getKey()));
+        t.client("Use the targeted object", mc -> PlaytestPlatform.use(mc));
     }
 
     private static void choose(Playtest t, String action) {

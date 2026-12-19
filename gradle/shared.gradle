@@ -1,3 +1,5 @@
+import java.time.Duration
+
 version = mod_version
 base.archivesName = "${mod_id}-${minecraft_version}-${loader}"
 group = mod_group_id
@@ -165,4 +167,30 @@ stonecutter {
                     /(?<![\w.])EntityTypes\.(?=[A-Z_]+\b)/, 'EntityType.')
         }
     }
+}
+
+ext.playtestId = providers.gradleProperty('playtestId').orNull
+ext.playtestScenario = providers.gradleProperty('playtestScenario').orNull
+ext.playtestPhase = providers.gradleProperty('playtestPhase').orNull
+if (playtestId != null && (!(playtestId ==~ /[0-9a-f]{32}/) || !(playtestScenario ==~ /[a-z]+/) || !(playtestPhase in ['1', '2']))) {
+    throw new GradleException('Use scripts/test_dev_world.ps1 to prepare an isolated world playtest.')
+}
+
+def loaderPlaytest = sourceSets.create("${loader}Playtest")
+sourceSets.create('playtest') {
+    java.source(loaderPlaytest.java)
+    resources.source(loaderPlaytest.resources)
+    // The version adapters in the original NeoForge fixture only depend on Minecraft.
+    def game = usesMinecraft26_4Apis ? '26.3' : minecraft_version
+    java.srcDir rootProject.file("versions/${game}-neoforge/target/playtest")
+    compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+    runtimeClasspath += sourceSets.main.runtimeClasspath
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('compilePlaytestJava')
+}
+
+tasks.matching { it.name == 'runWorldPlaytest' }.configureEach {
+    timeout = Duration.ofMinutes(4)
 }

@@ -1,8 +1,6 @@
 # Frenchies
 
-Keep each Frenchie feature on every supported target. Share gameplay and regression cases. Isolate API differences in loader or version adapters. Omit an integration only where its provider is unavailable for that Minecraft version and loader. For Create use official releases only. Check both provider presence and absence when changing a gate.
-
-Use **26.3 Fabric** for fast local iteration. Run the smallest relevant check on this one target and use `:26.3-fabric:assemble -PskipPlaytestSync` for disposable packaging. If a fixture requires a different version or loader, report the coverage gap and keep the local pass on 26.3 Fabric unless Jeremy asks for broader coverage. The Stonecutter editing target is independent of the test target.
+Start integration on **26.3 Fabric**. Every feature, control, UI change and fix must reach every supported version and both loaders in this checkout. Keep one shared implementation and regression case. Limit version-specific adapters to API, resource format and provider differences. Omit integrations only on targets without a compatible provider. Use official Create releases only. Check both provider presence and absence when changing a gate. After focused checks, run `./Invoke-MinecraftParity.ps1 -Checkout <this-checkout>` from the Minecraft workspace to test, assemble and compile scripted fixtures for every declared target. Verify affected gameplay paths on the applicable targets. Report build, server and client coverage separately.
 
 CI runs in the background. Never wait for CI or the automatic patch workflow to merge, package or finish a task. Follow the workspace publishing rules after focused local checks. Report CI failures with the affected commit and run link, then defer repairs until requested.
 

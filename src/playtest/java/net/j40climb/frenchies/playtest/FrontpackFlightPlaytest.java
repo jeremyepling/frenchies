@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.playtest;
 
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -47,7 +48,7 @@ final class FrontpackFlightPlaytest {
         });
         FrontpackPlaytest.pickUpDog(t);
         t.awaitClient("Pick up the Frenchie using the winged pack", mc ->
-                mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie());
+                FrontpackAttachments.pack(mc.player).hasCarriedFrenchie());
         FrontpackPlaytest.framePlayer(t);
         FrontpackCloseups.wingedPack(t);
         t.awaitClient("See the brindle head, dyed pouch and both elytra wings", mc ->
@@ -87,12 +88,12 @@ final class FrontpackFlightPlaytest {
                 flightVisible(mc.gameDirectory.toPath().resolve("screenshots/frontpack-winged-glide-oblique.png")));
         t.awaitServer("Glide in survival while carrying the original Frenchie in the chest pack", p ->
                 p.isFallFlying() && !p.getAbilities().flying && p.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.WINGED_FRONT_PACK.get())
-                        && p.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).frenchieNBT().read("UUID", UUIDUtil.CODEC).filter(dogId::equals).isPresent()
+                        && FrontpackAttachments.pack(p).frenchieNBT().read("UUID", UUIDUtil.CODEC).filter(dogId::equals).isPresent()
                         && PlaytestLevel.of(p).getEntity(dogId) == null);
         t.server("Bring the gliding carrier down onto the starting pen", p ->
                 p.teleportTo(PlaytestLevel.of(p), penStart.x, penStart.y + 0.05, penStart.z, Set.of(), 180, 0, true));
         t.awaitClient("Land with the same Frenchie still in the winged pack", mc -> mc.player.onGround() && !mc.player.isFallFlying()
-                && mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie());
+                && FrontpackAttachments.pack(mc.player).hasCarriedFrenchie());
         FrontpackPlaytest.framePlayer(t);
         FrontpackCloseups.landed(t);
     }

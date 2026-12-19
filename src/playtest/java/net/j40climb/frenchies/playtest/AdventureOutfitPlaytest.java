@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.playtest;
 
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderState;
@@ -35,7 +36,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
 
 import javax.imageio.ImageIO;
 import java.io.IOException;
@@ -87,18 +87,18 @@ final class AdventureOutfitPlaytest {
             level.getServer().setWeatherParameters(6000, 0, false, false);
             platform(level, FLIGHT_PAD, 4, Blocks.SMOOTH_STONE);
             player.setGameMode(GameType.CREATIVE);
-            player.setData(FrenchieRegistry.FRENCH_FRONTPACK_DATA, FrontpackData.DEFAULT);
+            FrontpackAttachments.setPack(player, FrontpackData.DEFAULT);
             player.getInventory().clearContent();
             player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
             var dog = spawn(player, FLIGHT_PAD);
             player.setShiftKeyDown(true);
             OwnerMenu.perform(player, dog, OwnerMenu.Action.CARRY);
             player.setShiftKeyDown(false);
-            Playtest.require(player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie(),
+            Playtest.require(FrontpackAttachments.pack(player).hasCarriedFrenchie(),
                     "The fixture carrier could not pick up its dog");
         });
         test.awaitClient("Confirm the tracked player wears the pack with its dog", mc ->
-                mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie());
+                FrontpackAttachments.pack(mc.player).hasCarriedFrenchie());
         test.server("Mount the carrier on a harnessed Happy Ghast above the pad", player -> {
             var type =
                     //? if <26.3 {
@@ -130,7 +130,7 @@ final class AdventureOutfitPlaytest {
         });
         test.awaitClient("See the carrier stand on the pad while the dog stays packed", mc ->
                 !mc.player.isPassenger() && mc.player.getY() < FLIGHT_PAD.getY() + 1
-                        && mc.player.getData(FrenchieRegistry.FRENCH_FRONTPACK_DATA).hasCarriedFrenchie());
+                        && FrontpackAttachments.pack(mc.player).hasCarriedFrenchie());
         carrierPortrait(test, "aviator-happy-ghast-landed", 5);
         carrierPortrait(test, "aviator-happy-ghast-rested", 55);
         restoreCamera(test);
@@ -185,7 +185,7 @@ final class AdventureOutfitPlaytest {
         fixedCaveCamera(test, settle);
         test.screenshot("mining-cave-with-dog");
         test.client("Check that the optional provider illuminates the wall behind the dog", mc -> {
-            if (!ModList.get().isLoaded("lambdynlights")) return;
+            if (!PlaytestPlatform.isLoaded("lambdynlights")) return;
             Path frames = mc.gameDirectory.toPath().resolve("screenshots");
             double before = wallBrightness(frames.resolve("mining-cave-before-dog.png"));
             double after = wallBrightness(frames.resolve("mining-cave-with-dog.png"));
@@ -198,7 +198,7 @@ final class AdventureOutfitPlaytest {
         fixedCaveCamera(test, settle);
         test.screenshot("mining-cave-after-turn");
         test.client("Check that a turn does not change the brightness of the wall", mc -> {
-            if (!ModList.get().isLoaded("lambdynlights")) return;
+            if (!PlaytestPlatform.isLoaded("lambdynlights")) return;
             Path frames = mc.gameDirectory.toPath().resolve("screenshots");
             double facing = wallBrightness(frames.resolve("mining-cave-with-dog.png"));
             double turned = wallBrightness(frames.resolve("mining-cave-after-turn.png"));
@@ -216,7 +216,7 @@ final class AdventureOutfitPlaytest {
         fixedCaveCamera(test, settle);
         test.screenshot("mining-cave-after-dog");
         test.client("Check that the rear cave wall returns to its initial brightness", mc -> {
-            if (!ModList.get().isLoaded("lambdynlights")) return;
+            if (!PlaytestPlatform.isLoaded("lambdynlights")) return;
             Path frames = mc.gameDirectory.toPath().resolve("screenshots");
             double before = wallBrightness(frames.resolve("mining-cave-before-dog.png"));
             double after = wallBrightness(frames.resolve("mining-cave-after-dog.png"));
@@ -472,7 +472,7 @@ final class AdventureOutfitPlaytest {
     private static void prepareObserver(ServerPlayer player) {
         PlaytestLevel.of(player).getServer().setDifficulty(Difficulty.PEACEFUL, true);
         player.setGameMode(GameType.CREATIVE);
-        player.setData(FrenchieRegistry.FRENCH_FRONTPACK_DATA, FrontpackData.DEFAULT);
+        FrontpackAttachments.setPack(player, FrontpackData.DEFAULT);
         player.getInventory().clearContent();
         player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 6000, 0, false, false));
     }
