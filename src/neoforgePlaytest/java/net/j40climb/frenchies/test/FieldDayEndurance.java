@@ -163,8 +163,16 @@ final class FieldDayEndurance {
         interrupt = phase == 1 && ticks - started >= duration;
         if (!interrupt && (reunions == 0 || issued % 3 == 0)) {
             // Simulate a departing owner. Leave both companions untouched while the worker is on its route.
-            int x = level.getEntity(second.companion).getX() < -35 ? -20 : -50;
-            second.owner.moveTo(x + 0.5, 64, 46.5, 0, 0);
+            // Follow starts at 18 blocks. Free roaming between batches can put the dog
+            // midway between two stops, or closer to the next stop than to its owner.
+            var buddy = level.getEntity(second.companion);
+            var stop = java.util.stream.Stream.of(
+                    new Vec3(-49.5, 64, 29.5), new Vec3(-20.5, 64, 29.5),
+                    new Vec3(-49.5, 64, 58.5), new Vec3(-20.5, 64, 58.5))
+                    .filter(point -> second.owner.distanceToSqr(point) >= 18 * 18)
+                    .max(java.util.Comparator.comparingDouble(point -> buddy.distanceToSqr(point))).orElseThrow();
+            check(buddy.distanceToSqr(stop) >= 20 * 20, "Departure would not trigger Follow");
+            second.owner.moveTo(stop, 0, 0);
             followDeadline = ticks + 200;
             System.out.println("Field Day departure " + followState((FrenchieEntity) level.getEntity(second.companion)));
         }
