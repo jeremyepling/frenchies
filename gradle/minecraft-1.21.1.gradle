@@ -44,6 +44,8 @@ stonecutter {
             replace('frenchieNBT.getIntOr("Variant", 0)', 'frenchieNBT.getInt("Variant")')
             replace('getListOrEmpty("Entities").compoundStream()', 'getList("Entities", net.minecraft.nbt.Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)')
             replace('getListOrEmpty("Passengers").compoundStream()', 'getList("Passengers", net.minecraft.nbt.Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast)')
+            replace('owner.level().getEntity(setup.dog)', 'owner.serverLevel().getEntity(setup.dog)')
+            replace('LogisticsPlatform.destination(owner.level(),', 'LogisticsPlatform.destination(owner.serverLevel(),')
             replace('owner.level().getEntity(id)', 'owner.serverLevel().getEntity(id)')
             replace('get(owner.level())', 'get(owner.serverLevel())')
             replace(' ? target.level() : null', ' ? target.serverLevel() : null')
