@@ -8,9 +8,7 @@ import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryDialog;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryPopupPayload;
 import net.j40climb.frenchies.common.entity.frenchie.recall.FrenchieCommands;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
-//? if >=26.1 {
 import net.j40climb.frenchies.setup.WaystonesCompat;
-//?}
 import net.j40climb.frenchies.test.CompanionTests;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
@@ -34,11 +32,9 @@ public final class NeoForgeFrenchies {
         //? if <26.1 {
         /*bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(FrenchieRegistry::registerCauldronWashing));
         *///?}
-        //? if >=26.1 {
         if (ModList.get().isLoaded("waystones")) {
             WaystonesCompat.register();
         }
-        //?}
         bus.addListener(NeoForgeFrenchies::networking);
         bus.addListener(NeoForgeFrenchies::attributes);
         bus.addListener(NeoForgeFrenchies::creativeTabs);

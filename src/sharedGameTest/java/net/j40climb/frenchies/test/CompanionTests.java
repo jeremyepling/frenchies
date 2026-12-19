@@ -172,11 +172,13 @@ public record CompanionTests(
             registerStructureTest(defaultEnv, "dog_treat_feeding", yard, 60, DogTreatGameTests::feeding);
             registerStructureTest(defaultEnv, "dog_treat_cooking", yard, 650, DogTreatGameTests::cooking);
         }
-        //? if >=26.1 {
         if (Boolean.getBoolean("frenchies.gameTestWaystones")) {
+            //? if >=26.1 {
             registerStructureTest(defaultEnv, "companion_waystones", yard, 1500, WaystonesGameTest::travel);
+            //?} else {
+            /*registerStructureTest(defaultEnv, "companion_waystones", yard, 60, WaystonesLegacyGameTest::selection);
+            *///?}
         }
-        //?}
         //? if neoforge && >=26.1 {
         if (net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration.enabled()) {
             registerStructureTest(defaultEnv, "sophisticated_backpack_custody", yard, 60, SophisticatedBackpackGameTests::custody);

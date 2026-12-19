@@ -14,9 +14,7 @@ import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryPopupPaylo
 import net.j40climb.frenchies.common.entity.frenchie.recall.FrenchieCommands;
 import net.j40climb.frenchies.setup.FabricGameplayEvents;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
-//? if >=26.1 {
 import net.j40climb.frenchies.setup.WaystonesCompat;
-//?}
 import net.minecraft.world.item.CreativeModeTabs;
 
 public final class FabricFrenchies implements ModInitializer {
@@ -28,11 +26,9 @@ public final class FabricFrenchies implements ModInitializer {
         //? if <26.1 {
         /*FrenchieRegistry.registerCauldronWashing();
         *///?}
-        //? if >=26.1 {
         if (loader.isModLoaded("waystones")) {
             WaystonesCompat.register();
         }
-        //?}
         FabricDefaultAttributeRegistry.register(FrenchieRegistry.FRENCHIE.get(), FrenchieEntity.createAttributes());
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(
                 output -> FrenchieRegistry.creativeItems(CreativeModeTabs.SPAWN_EGGS, output::accept));

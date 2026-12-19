@@ -1,7 +1,8 @@
+sourceSets.sharedGameTest.java.srcDir rootProject.file('versions/1.21.1/sharedGameTest')
+
 // Integrations using 26.x provider APIs and their dedicated test fixtures.
 tasks.withType(JavaCompile).configureEach {
-    exclude 'net/j40climb/frenchies/setup/WaystonesCompat.java',
-            'net/j40climb/frenchies/common/entity/frenchie/backpack/DogBackpackMenuContext.java',
+    exclude 'net/j40climb/frenchies/common/entity/frenchie/backpack/DogBackpackMenuContext.java',
             'net/j40climb/frenchies/common/entity/frenchie/backpack/SophisticatedDogBackpack.java',
             'net/j40climb/frenchies/common/entity/frenchie/client/DogBackpackLayer.java',
             'net/j40climb/frenchies/mixin/DogBackpackContextMixin.java',
