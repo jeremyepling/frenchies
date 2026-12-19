@@ -33,13 +33,7 @@ final class TrickGoal extends Goal {
     }
 
     private boolean available() {
-        return dog.isTame() && dog.isAlive() && dog.onGround() && !dog.isOrderedToSit()
-                && !dog.isFrenchieSleeping() && !dog.isPassenger() && !dog.isLeashed()
-                && !dog.isStayingAtPetBed() && !dog.agility().isActive() && !dog.hasCompanionJob()
-                && !dog.hasToyJob() && !dog.play().interruptedByOtherActivity()
-                && dog.bellyStage() == PlayStages.BellyRub.NONE
-                && !dog.isInWater() && !dog.isOnFire() && !dog.isInLava()
-                && dog.getTarget() == null && dog.hurtTime == 0 && !dog.isInLove();
+        return dog.play().canPerformTrickOrRub() && dog.bellyStage() == PlayStages.BellyRub.NONE;
     }
 
     @Override public boolean canUse() {

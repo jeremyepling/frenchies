@@ -37,6 +37,7 @@ public class FrontpackEvents {
         if (!canCarry(player, frenchie)) return false;
 
         // Server: serialize Frenchie to NBT and store in attachment
+        frenchie.leavePetBedStay();
         frenchie.leaveExerciseWheel();
         CompanionRoster.packing(frenchie);
         frenchie.logistics().pause();

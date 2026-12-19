@@ -50,8 +50,7 @@ public final class AgilityGoal extends Goal {
             tell(player, "blocked", dog.getName());
             return;
         }
-        dog.interruptPlay();
-        dog.setFrenchieSleeping(false);
+        dog.beginOwnerOrder();
         owner = player;
         stops = List.copyOf(route);
         courseDeadline = dog.level().getGameTime() + COURSE_TIMEOUT;

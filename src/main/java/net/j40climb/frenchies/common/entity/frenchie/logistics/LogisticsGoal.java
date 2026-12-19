@@ -57,12 +57,7 @@ public final class LogisticsGoal extends Goal {
         pickup = GlobalPos.of(dog.level().dimension(), from.immutable());
         destination = GlobalPos.of(dog.level().dimension(), to.immutable());
         side = face;
-        dog.interruptPlay();
-        dog.standUp();
-        dog.setFrenchieSleeping(false);
-        paused = false;
-        retryAt = 0;
-        sync();
+        startRoute();
         return true;
     }
 
@@ -86,11 +81,15 @@ public final class LogisticsGoal extends Goal {
 
     public boolean resume(ServerPlayer owner) {
         if (!canResume(owner)) return false;
-        dog.standUp();
+        startRoute();
+        return true;
+    }
+
+    private void startRoute() {
+        dog.beginOwnerOrder();
         paused = false;
         retryAt = 0;
         sync();
-        return true;
     }
 
     /** Clear only after the owner has room for the complete original stack. */

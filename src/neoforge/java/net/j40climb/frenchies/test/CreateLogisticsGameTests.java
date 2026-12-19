@@ -5,6 +5,7 @@ import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.item.BeltConnectorItem;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
@@ -27,6 +28,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EquipmentSlot;
 //? if <26.3 {
 import net.minecraft.world.entity.EntityType;
 //?} else {
@@ -252,13 +254,30 @@ final class CreateLogisticsGameTests {
                     dog[0].dropLeash();
                     startSetup(owner, dog[0]);
                     h.assertTrue(dog[0].isLogisticsWorking(), "The dog did not resume after the lead was removed");
-                    owner.setLastDeathLocation(Optional.of(GlobalPos.of(h.getLevel().dimension(), h.absolutePos(PICKUP).south(32))));
+                    owner.setLastDeathLocation(Optional.empty());
                     owner.setShiftKeyDown(false);
                     owner.setItemInHand(HAND, ItemStack.EMPTY);
                     owner.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.RECOVERY_COMPASS));
                     h.assertTrue(GameTestPlayers.interact(owner, dog[0], HAND) == InteractionResult.PASS
                                     && dog[0].isLogisticsWorking() && !dog[0].isOrderedToSit(),
                             "Empty main hand stopped work before the offhand compass could act");
+                    GameTestPlayers.interact(owner, dog[0], InteractionHand.OFF_HAND);
+                    h.assertTrue(!dog[0].isDeathTracking() && dog[0].isLogisticsWorking()
+                                    && owner.getOffhandItem().is(Items.RECOVERY_COMPASS),
+                            "A compass with no death location interrupted the active logistics route");
+                    assertRoute(h, dog[0], DESTINATION);
+                    retained(h, dog[0], cargo);
+
+                    var invalidMap = new ItemStack(Items.FILLED_MAP);
+                    owner.setItemInHand(InteractionHand.OFF_HAND, invalidMap.copy());
+                    GameTestPlayers.interact(owner, dog[0], InteractionHand.OFF_HAND);
+                    h.assertTrue(ItemStack.matches(owner.getOffhandItem(), invalidMap) && dog[0].isLogisticsWorking(),
+                            "An invalid filled map interrupted logistics or changed the held map");
+                    assertRoute(h, dog[0], DESTINATION);
+                    retained(h, dog[0], cargo);
+
+                    owner.setLastDeathLocation(Optional.of(GlobalPos.of(h.getLevel().dimension(), h.absolutePos(PICKUP).south(32))));
+                    owner.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.RECOVERY_COMPASS));
                     GameTestPlayers.interact(owner, dog[0], InteractionHand.OFF_HAND);
                     h.assertTrue(dog[0].isDeathTracking() && dog[0].logistics().paused()
                                     && owner.getOffhandItem().is(Items.RECOVERY_COMPASS),
@@ -267,6 +286,25 @@ final class CreateLogisticsGameTests {
                     owner.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
                     click(owner, dog[0]);
                     h.assertTrue(!dog[0].isDeathTracking(), "Empty hand did not stop the tracking order");
+                    h.assertTrue(dog[0].canOwnerInteract(owner) && owner.getMainHandItem().isEmpty()
+                                    && OwnerMenu.respond(owner, id, OwnerMenu.Action.CANCEL_JOB) == 0
+                                    && dog[0].hasLogisticsAssignment() && dog[0].logistics().paused(),
+                            "A stale Cancel Job action cleared the paused route after tracking ended");
+                    retained(h, dog[0], cargo);
+                    var toy = CompanionWhistleTests.named(new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get()),
+                            "Workshop squeaker");
+                    dog[0].setItemSlot(EquipmentSlot.OFFHAND, toy.copy());
+                    h.assertTrue(ItemStack.matches(dog[0].getMouthItem(), toy)
+                                    && ItemStack.matches(dog[0].logistics().cargo(), cargo),
+                            "The fetched toy did not appear over the paused route cargo");
+                    click(owner, dog[0]);
+                    h.assertTrue(ItemStack.matches(owner.getMainHandItem(), toy)
+                                    && dog[0].getOffhandItem().isEmpty() && ground(h, toy) == 0,
+                            "An empty-hand click did not return the exact fetched toy once");
+                    h.assertTrue(dog[0].hasLogisticsAssignment() && dog[0].logistics().paused(),
+                            "Returning the fetched toy changed the paused route");
+                    retained(h, dog[0], cargo);
+                    owner.setItemInHand(HAND, ItemStack.EMPTY);
                     startSetup(owner, dog[0]);
                     h.assertTrue(dog[0].isLogisticsWorking(), "The route could not resume after stopping death tracking");
                     CompanionWhistleTests.command(owner, "frenchie select " + id);
@@ -286,11 +324,12 @@ final class CreateLogisticsGameTests {
                     CompanionWhistleTests.command(owner, "frenchie logistics clear " + id);
                     retained(h, dog[0], cargo);
                     h.assertTrue(dog[0].hasLogisticsAssignment(), "Clearing into a full inventory lost the assignment");
-                    owner.getInventory().setItem(12, ItemStack.EMPTY);
-                    CompanionWhistleTests.command(owner, "frenchie logistics clear " + id);
+                    owner.setItemInHand(HAND, ItemStack.EMPTY);
+                    h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.CLEAR_ROUTE) == 1,
+                            "Explicit Clear Route failed with one free slot");
                     CompanionWhistleTests.command(owner, "frenchie logistics clear " + id);
                     h.assertTrue(!dog[0].hasLogisticsAssignment() && dog[0].getMouthItem().isEmpty()
-                                    && ItemStack.matches(owner.getInventory().getItem(12), cargo)
+                                    && ItemStack.matches(owner.getMainHandItem(), cargo)
                                     && owner.getInventory().countItem(cargo.getItem()) == cargo.getCount()
                                     && ground(h, cargo) == 0,
                             "Clearing did not return the original stack exactly once");

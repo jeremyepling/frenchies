@@ -17,6 +17,13 @@ class CompanionOrdersTest {
                 boolean following = mode == Mode.FOLLOW && !leash;
                 assertEquals(mode != Mode.PASSENGER && job == Job.IDLE, orders.free(), orders::toString);
                 assertEquals(following && job == Job.IDLE, orders.canStartPlay(), orders::toString);
+                assertEquals(following && (job == Job.IDLE || job == Job.EXPLORING), orders.canAutoBoard(), orders::toString);
+                assertEquals(mode == Mode.FOLLOW && job == Job.IDLE, orders.canWarp(), orders::toString);
+                boolean route = job == Job.IDLE || job == Job.LOGISTICS;
+                assertEquals(route, orders.canClearRoute(), orders::toString);
+                boolean guide = route || job == Job.EXPLORING;
+                assertEquals(guide && mode != Mode.PASSENGER, orders.canStartTrail(false), orders::toString);
+                assertEquals(guide || job == Job.TRACKING, orders.canStartTrail(true), orders::toString);
                 boolean mobile = job == Job.IDLE || job == Job.EXPLORING || job == Job.FETCH || job == Job.PARCEL;
                 assertEquals(following && mobile, orders.canCatchUp(), orders::toString);
             }

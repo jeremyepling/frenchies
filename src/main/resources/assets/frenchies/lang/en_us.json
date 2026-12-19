@@ -37,6 +37,7 @@
   "frenchie.frenchies.owner.pause_job": "Pause job",
   "frenchie.frenchies.owner.resume_job": "Resume job",
   "frenchie.frenchies.owner.cancel_job": "Cancel job",
+  "frenchie.frenchies.owner.clear_route": "Clear route",
   "block.frenchies.exercise_wheel": "Frenchie Exercise Wheel",
   "frenchies.exercise_wheel.choose": "Bring a leashed Frenchie or use its whistle nearby.",
   "frenchies.exercise_wheel.occupied": "Another Frenchie is using this wheel.",

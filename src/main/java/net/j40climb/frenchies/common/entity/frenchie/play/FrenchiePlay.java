@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.play;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.assistance.DiggingAssistantGoal;
 import net.j40climb.frenchies.common.entity.frenchie.assistance.HerdLivestockGoal;
@@ -95,15 +96,24 @@ public final class FrenchiePlay {
                 || dog.level().getGameTime() - dog.warningStart() < FrenchieAwareness.WARNING_TICKS;
     }
 
+    // Shared by tricks and affection, including continuation while their own pose is active.
+    boolean canPerformTrickOrRub() {
+        return dog.isTame() && dog.isAlive() && dog.onGround() && !dog.isFrenchieSleeping()
+                && CompanionOrders.of(dog).canStartPlay() && !interruptedByOtherActivity()
+                && !dog.delivery().isDialogOpen() && !dog.isInWater() && !dog.isOnFire()
+                && !dog.isInLava() && !dog.isFullyFrozen() && dog.getTarget() == null
+                && dog.hurtTime == 0 && !dog.isInLove();
+    }
+
     public boolean canPlay() {
         return !weather.active() && !dog.isOrderedToSit() && !dog.isSitting() && !dog.isFrenchieSleeping() && canWatch(false);
     }
 
     public boolean canWatch(boolean allowWeatherPlay) {
-        if (!dog.isAlive() || dog.isNoAi() || interruptedByOtherActivity() || dog.hasCompanionJob() || dog.hasToyJob()
+        if (!dog.isAlive() || dog.isNoAi() || interruptedByOtherActivity() || !CompanionOrders.of(dog).free()
                 || !allowWeatherPlay && weather.active()
                 || dog.trickStage() != PlayStages.Trick.NONE || dog.bellyStage() != PlayStages.BellyRub.NONE
-                || dog.isPassenger() || dog.isLeashed() || dog.isInLove()
+                || dog.isLeashed() || dog.isInLove()
                 || dog.isInWater() || dog.isInLava() || dog.isOnFire() || dog.isFullyFrozen() || dog.hurtTime > 0 || dog.getTarget() != null
                 || dog.delivery().isDialogOpen()) return false;
         return !dangerNearby();
@@ -118,9 +128,12 @@ public final class FrenchiePlay {
         return dangerNearby;
     }
 
+    private boolean canHaveRequest(Goal goal) {
+        return goal == bubbles || goal == digging || goal == weather || goal == trick || goal == bellyRub;
+    }
+
     private boolean stopsOnSleep(Goal goal) {
-        return goal == bubbles || goal == digging || goal == weather || goal == trick || goal == bellyRub
-                || goal == slime || goal == dog.reactions().quietCompanionship() || goal instanceof HerdLivestockGoal;
+        return canHaveRequest(goal) || goal == slime || goal == dog.reactions().quietCompanionship() || goal instanceof HerdLivestockGoal;
     }
 
     public void fallAsleep(GoalSelector selector) {
@@ -130,16 +143,17 @@ public final class FrenchiePlay {
     }
 
     public void interrupt(GoalSelector selector) {
-        stopRunning(selector, goal -> goal == toy || goal == toy.playerAttention() || goal == dog.reactions().ownerConcern() || stopsOnSleep(goal));
-
-        // A thrown toy, invitation or sleeping spectator can be pending outside the selector.
-        toy.playerAttention().stop();
-        toy.stop();
-        bubbles.stop();
-        digging.stop();
-        weather.interrupt();
-        trick.stop();
-        bellyRub.stop();
+        weather.clearRequests();
+        for (var entry : selector.getAvailableGoals()) {
+            Goal goal = entry.getGoal();
+            // An invitation, thrown toy or spectator can be pending before the selector starts it.
+            boolean pending = goal == toy || goal == toy.playerAttention() || canHaveRequest(goal);
+            if (entry.isRunning()) {
+                if (pending || goal == dog.reactions().ownerConcern() || stopsOnSleep(goal)) entry.stop();
+            } else if (pending) {
+                goal.stop();
+            }
+        }
     }
 
     private static void stopRunning(GoalSelector selector, Predicate<Goal> shouldStop) {

@@ -121,10 +121,9 @@ public final class WeatherPlayGoal extends Goal {
 
     public boolean active() { return dog.weatherStage() != NONE; }
 
-    public void interrupt() {
+    public void clearRequests() {
         dryingRequested = false;
         snowInterest = null;
-        stop();
     }
 
     private boolean available() {

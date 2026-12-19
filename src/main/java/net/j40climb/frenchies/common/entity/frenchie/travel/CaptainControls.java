@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.travel;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 
 import net.minecraft.core.BlockPos;
@@ -18,8 +19,8 @@ public final class CaptainControls {
 
     public static boolean canJoin(FrenchieEntity dog, AbstractBoat boat) {
         LivingEntity owner = dog.getOwner();
-        return !dog.isStayingAtPetBed() && !dog.respondingToWhistle() && owner != null && owner.getVehicle() == boat && !dog.isOrderedToSit() && !dog.isLeashed()
-                && (!dog.hasCompanionJob() || dog.explorerOutfit() != ExplorerOutfit.NONE) && !dog.hasToyJob() && !boat.isUnderWater()
+        return owner != null && owner.getVehicle() == boat && !boat.isUnderWater()
+                && !dog.respondingToWhistle() && CompanionOrders.of(dog).canAutoBoard()
                 && boat.getPassengers().stream().noneMatch(p -> p instanceof FrenchieEntity other && other.isTame());
     }
 

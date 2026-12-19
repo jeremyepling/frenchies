@@ -22,6 +22,7 @@ import net.minecraft.world.InteractionHand;
 //? if >=26.1 {
 import net.minecraft.world.attribute.EnvironmentAttributes;
 //?}
+import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -481,22 +482,23 @@ final class FurnitureGameTests {
     }
 
     static void jumpCourse(GameTestHelper h) {
-        agilityCourse(h, false, FrenchieRegistry.AGILITY_HURDLE.get(), FrenchieRegistry.AGILITY_HOOP.get());
+        agilityCourse(h, false, new ItemStack(Items.BEEF, 3),
+                FrenchieRegistry.AGILITY_HURDLE.get(), FrenchieRegistry.AGILITY_HOOP.get());
     }
 
     static void weaveAndRampCourse(GameTestHelper h) {
-        agilityCourse(h, false, FrenchieRegistry.AGILITY_WEAVE.get(), FrenchieRegistry.AGILITY_RAMP.get());
+        agilityCourse(h, false, ItemStack.EMPTY, FrenchieRegistry.AGILITY_WEAVE.get(), FrenchieRegistry.AGILITY_RAMP.get());
     }
 
     static void tunnelCourse(GameTestHelper h) {
-        agilityCourse(h, false, FrenchieRegistry.AGILITY_TUNNEL.get());
+        agilityCourse(h, false, ItemStack.EMPTY, FrenchieRegistry.AGILITY_TUNNEL.get());
     }
 
     static void blockedCourse(GameTestHelper h) {
-        agilityCourse(h, true, FrenchieRegistry.AGILITY_HURDLE.get());
+        agilityCourse(h, true, ItemStack.EMPTY, FrenchieRegistry.AGILITY_HURDLE.get());
     }
 
-    private static void agilityCourse(GameTestHelper h, boolean blocked, Block... obstacles) {
+    private static void agilityCourse(GameTestHelper h, boolean blocked, ItemStack food, Block... obstacles) {
         var owner = GameTestPlayers.connect(h);
         owner.snapTo(Vec3.atCenterOf(h.absolutePos(new BlockPos(2, 1, 2))), 0, 0);
         var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 1);
@@ -513,16 +515,46 @@ final class FurnitureGameTests {
         }
         if (blocked) for (int x = -1; x <= 1; x++) for (int y = 0; y <= 1; y++)
             level.setBlock(first.north().offset(x, y, 0), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-        FrenchieRegistry.AGILITY_BATON.get().useOnDog(owner, baton, dog);
-        h.assertTrue(dog.agility().isActive(), "Accepted course did not begin");
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(!dog.agility().isActive(), "Course did not finish or recover"))
+        owner.setItemInHand(InteractionHand.MAIN_HAND, baton);
+        owner.setItemInHand(InteractionHand.OFF_HAND, food.copy());
+        var sequence = h.startSequence();
+        var courseTicked = new boolean[1];
+        if (!food.isEmpty()) {
+            sequence.thenWaitUntil(() -> h.assertTrue(isTempting(dog), "Frenchie never responded to the offhand beef"));
+            h.onEachTick(() -> {
+                if (courseTicked[0] && dog.agility().isActive()) {
+                    h.assertTrue(!isTempting(dog), "Food temptation kept control during the agility course");
+                    h.assertTrue(ItemStack.matches(owner.getOffhandItem(), food), "The offhand beef changed during the course");
+                }
+            });
+        }
+        sequence.thenExecute(() -> {
+            GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
+            h.assertTrue(dog.agility().isActive(), "Accepted course did not begin");
+        });
+        if (!food.isEmpty()) {
+            sequence.thenExecuteAfter(4, () -> {
+                h.assertTrue(dog.agility().isActive() && !isTempting(dog), "Agility did not take control from food temptation");
+                courseTicked[0] = true;
+            });
+        }
+        sequence.thenWaitUntil(() -> h.assertTrue(!dog.agility().isActive(), "Course did not finish or recover"))
                 .thenExecute(() -> {
                     double exitZ = first.getZ() + 4 * (obstacles.length - 1) + 2.25;
                     if (blocked) h.assertTrue(dog.getZ() < first.getZ() + 1.5, "Blocked course advanced beyond its obstacle");
                     else h.assertTrue(dog.getZ() > exitZ, "Successful course did not reach the exit");
                     h.assertTrue(dog.canRespondToOwner(), "Agility run left the dog unavailable for ordinary orders");
-                })
-                .thenSucceed();
+                });
+        if (!food.isEmpty()) {
+            sequence.thenWaitUntil(() -> h.assertTrue(isTempting(dog), "The same offhand beef did not tempt the dog after the course"))
+                    .thenExecute(() -> h.assertTrue(ItemStack.matches(owner.getOffhandItem(), food), "The offhand beef changed"));
+        }
+        sequence.thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
+    }
+
+    private static boolean isTempting(FrenchieEntity dog) {
+        return dog.goalSelector.getAvailableGoals().stream()
+                .anyMatch(goal -> goal.isRunning() && goal.getGoal() instanceof TemptGoal);
     }
 
     private static FrenchieEntity dog(GameTestHelper h, ServerPlayer owner) {

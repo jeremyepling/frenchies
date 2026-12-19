@@ -135,13 +135,8 @@ final class BellyRubGoal extends Goal {
     }
 
     private boolean canStay() {
-        return dog.isTame() && dog.isAlive() && dog.onGround() && !dog.isOrderedToSit()
-                && !dog.isFrenchieSleeping() && !dog.isPassenger() && !dog.isLeashed()
-                && !dog.hasCompanionJob() && !dog.hasToyJob() && !dog.play().interruptedByOtherActivity()
-                && !dog.delivery().hasParcel() && !dog.delivery().isDialogOpen() && !dog.getOffhandItem().is(Items.STICK)
-                && dog.trickStage() == PlayStages.Trick.NONE
-                && !dog.isInWater() && !dog.isOnFire() && !dog.isInLava() && !dog.isFullyFrozen()
-                && dog.getTarget() == null && dog.hurtTime == 0 && !dog.isInLove();
+        return dog.play().canPerformTrickOrRub() && !dog.getOffhandItem().is(Items.STICK)
+                && dog.trickStage() == PlayStages.Trick.NONE;
     }
 
     private boolean available() {

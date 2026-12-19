@@ -14,16 +14,20 @@ public record CompanionOrders(Mode mode, Job job, boolean leashed) {
     }
 
     private static Job currentJob(FrenchieEntity dog) {
+        Job work = persistentJob(dog);
+        if (work != Job.IDLE) return work;
+        if (dog.agility().isActive()) return Job.AGILITY;
+        if (dog.hasToyJob()) return Job.FETCH;
+        return dog.delivery().hasParcel() ? Job.PARCEL : Job.IDLE;
+    }
+
+    static Job persistentJob(FrenchieEntity dog) {
         if (dog.isGoingHome()) return Job.HOME;
         if (dog.isDelivering()) return Job.DELIVERY;
         if (dog.isDeathTracking()) return Job.TRACKING;
         if (dog.explorerOutfit() != ExplorerOutfit.NONE) return Job.EXPLORING;
-        if (dog.exerciseWheel() != null) return Job.WHEEL;
-        if (dog.agility().isActive()) return Job.AGILITY;
-        if (dog.hasToyJob()) return Job.FETCH;
-        if (dog.delivery().hasParcel()) return Job.PARCEL;
-        if (dog.isLogisticsWorking()) return Job.LOGISTICS;
-        return Job.IDLE;
+        if (dog.assignedToWheel()) return Job.WHEEL;
+        return dog.isLogisticsWorking() ? Job.LOGISTICS : Job.IDLE;
     }
 
     /** A direct owner order can replace Sit or Stay. */
@@ -33,6 +37,28 @@ public record CompanionOrders(Mode mode, Job job, boolean leashed) {
 
     public boolean canStartPlay() {
         return mode == Mode.FOLLOW && !leashed && job == Job.IDLE;
+    }
+
+    // A nearby item or automatic travel must yield to a committed task.
+    public boolean canAutoBoard() {
+        return mode == Mode.FOLLOW && !leashed && (job == Job.IDLE || job == Job.EXPLORING);
+    }
+
+    public boolean canWarp() {
+        // Waystones handles its own leash setting.
+        return mode == Mode.FOLLOW && job == Job.IDLE;
+    }
+
+    public boolean canStartTrail(boolean map) {
+        return (map || mode != Mode.PASSENGER) && switch (job) {
+            case IDLE, LOGISTICS, EXPLORING -> true;
+            case TRACKING -> map;
+            default -> false;
+        };
+    }
+
+    public boolean canClearRoute() {
+        return job == Job.IDLE || job == Job.LOGISTICS;
     }
 
     public boolean canCatchUp() {

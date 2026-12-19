@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.setup;
 
 import net.blay09.mods.waystones.api.event.WaystoneTeleportEvent;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 
 public final class WaystonesCompat {
@@ -13,6 +14,6 @@ public final class WaystonesCompat {
     private static void keepBusyFrenchiesInPlace(WaystoneTeleportEvent.Before event) {
         if (event.isCanceled()) return;
         event.getContext().getAdditionalEntities().removeIf(entity ->
-                entity instanceof FrenchieEntity dog && (dog.isPassenger() || dog.isStayingAtPetBed() || dog.hasCompanionJob()));
+                entity instanceof FrenchieEntity dog && !CompanionOrders.of(dog).canWarp());
     }
 }

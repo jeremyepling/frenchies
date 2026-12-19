@@ -135,31 +135,24 @@ final class CompanionInteraction {
             return;
         }
         var delivery = dog.delivery();
-        delivery.closeDialog();
         if (delivery.hasParcel() && !delivery.canUse()) {
             if (empty) delivery.collect(owner, hand);
             else CompanionMessages.overlay(owner, Component.translatable("frenchie.frenchies.whistle.collect", dog.getName()));
-        } else if (input == Input.MAP) {
-            if (delivery.canUse() || dog.hasToyJob() || dog.agility().isActive()) {
+        } else if (input == Input.MAP || input == Input.COMPASS) {
+            boolean map = input == Input.MAP;
+            if (!CompanionOrders.of(dog).canStartTrail(map)) {
                 tell(dog, owner, "busy");
                 return;
             }
-            dog.logistics().pause();
-            trail.useMap(owner, owner.getItemInHand(hand));
-            dog.syncCompanionJob();
-        } else if (input == Input.COMPASS && !delivery.canUse() && !dog.isDeathTracking()
-                && !dog.agility().isActive() && !dog.hasToyJob()) {
-            dog.logistics().pause();
-            trail.startTracking(owner);
+            if (map) trail.useMap(owner, owner.getItemInHand(hand));
+            else trail.startTracking(owner);
             dog.syncCompanionJob();
         } else if (dog.hasCompanionJob()) {
             if (!empty) tell(dog, owner, "busy");
             else if (delivery.canUse()) delivery.collect(owner, hand);
             else {
                 if (dog.isLogisticsWorking()) dog.logistics().pause();
-                trail.cancel();
-                dog.sitDown();
-                dog.syncCompanionJob();
+                dog.stopOwnerJob(owner);
                 tell(dog, owner, "cancel");
             }
         } else if (!empty && !CompanionOrders.of(dog).free()) {

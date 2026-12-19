@@ -19,7 +19,7 @@ import net.minecraft.world.InteractionHand;
 public final class OwnerMenu {
     public enum Action {
         FOLLOW, SIT, STAY, CARRY, OPEN_BACKPACK, REMOVE_BACKPACK,
-        PAUSE_JOB, RESUME_JOB, CANCEL_JOB, BRINDLE, FAWN, PUT_DOWN, SEND_PACKAGE;
+        PAUSE_JOB, RESUME_JOB, CANCEL_JOB, BRINDLE, FAWN, PUT_DOWN, SEND_PACKAGE, CLEAR_ROUTE;
 
         String key() { return name().toLowerCase(Locale.ROOT); }
         int bit() { return 1 << ordinal(); }
@@ -31,16 +31,17 @@ public final class OwnerMenu {
 
     public static void open(ServerPlayer owner, FrenchieEntity dog) {
         if (!canAccess(owner, dog)) return;
-        var mode = dog.isStayingAtPetBed() ? Action.STAY : dog.isOrderedToSit() ? Action.SIT : Action.FOLLOW;
+        var orders = CompanionOrders.of(dog);
+        var mode = orders.mode() == CompanionOrders.Mode.STAY ? Action.STAY : dog.isOrderedToSit() ? Action.SIT : Action.FOLLOW;
         // Show the next order. Follow also recalls a dog dismissed to its bed.
         var nextOrder = mode == Action.FOLLOW ? Action.SIT : Action.FOLLOW;
         int actions = 0;
         for (Action action : Action.values()) {
             if ((action == Action.FOLLOW || action == Action.SIT) && action != nextOrder) continue;
-            if (available(owner, dog, action)) actions |= action.bit();
+            if (available(owner, dog, action, orders)) actions |= action.bit();
         }
         var order = label("mode." + mode.key());
-        String activity = job(dog);
+        String activity = job(dog, orders.job());
         var status = activity.equals("idle")
                 ? order
                 : Component.translatable("frenchie.frenchies.owner.status", order, label("job." + activity));
@@ -66,14 +67,12 @@ public final class OwnerMenu {
         return true;
     }
 
-    private static String job(FrenchieEntity dog) {
-        var job = CompanionOrders.of(dog).job();
+    private static String job(FrenchieEntity dog, CompanionOrders.Job job) {
         if (job == CompanionOrders.Job.IDLE && dog.logistics().assigned()) return "paused";
         return job.name().toLowerCase(Locale.ROOT);
     }
 
-    private static boolean available(ServerPlayer owner, FrenchieEntity dog, Action action) {
-        var orders = CompanionOrders.of(dog);
+    private static boolean available(ServerPlayer owner, FrenchieEntity dog, Action action, CompanionOrders orders) {
         return switch (action) {
             case PUT_DOWN -> false;
             case BRINDLE -> dog.getVariant() != FrenchieVariant.BRINDLE;
@@ -84,14 +83,13 @@ public final class OwnerMenu {
             case OPEN_BACKPACK, REMOVE_BACKPACK -> dog.backpack().available();
             case PAUSE_JOB -> dog.logistics().active();
             case RESUME_JOB -> dog.logistics().canResume(owner);
-            case CANCEL_JOB -> !dog.delivery().hasUnresolvedParcel()
-                    && (orders.job() != CompanionOrders.Job.IDLE
-                    || dog.logistics().assigned() && !dog.logistics().hasUnresolvedCargo());
+            case CLEAR_ROUTE -> orders.canClearRoute() && dog.logistics().assigned() && !dog.logistics().hasUnresolvedCargo();
+            case CANCEL_JOB -> !orders.canClearRoute() && !dog.delivery().hasUnresolvedParcel();
         };
     }
 
     public static boolean perform(ServerPlayer owner, FrenchieEntity dog, Action action) {
-        if (!canAccess(owner, dog) || !available(owner, dog, action)) return false;
+        if (!canAccess(owner, dog) || !available(owner, dog, action, CompanionOrders.of(dog))) return false;
         switch (action) {
             case PUT_DOWN -> { return false; }
             case BRINDLE -> dog.setVariant(FrenchieVariant.BRINDLE);
@@ -115,12 +113,10 @@ public final class OwnerMenu {
             case REMOVE_BACKPACK -> dog.backpack().remove(owner);
             case PAUSE_JOB -> dog.logistics().pause();
             case RESUME_JOB -> { return dog.logistics().resume(owner); }
+            case CLEAR_ROUTE -> { return dog.logistics().clear(owner); }
             case CANCEL_JOB -> {
                 if (dog.delivery().hasParcel() || dog.delivery().canUse()) {
                     return dog.delivery().collect(owner, InteractionHand.MAIN_HAND);
-                }
-                if (dog.logistics().active() || CompanionOrders.of(dog).job() == CompanionOrders.Job.IDLE) {
-                    return dog.logistics().clear(owner);
                 }
                 dog.stopOwnerJob(owner);
             }

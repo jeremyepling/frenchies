@@ -146,9 +146,7 @@ public final class DeliveryGoal extends Goal {
         *///?}
         plannedSeconds = CourierTrips.plannedSeconds(level, dog.position(), destination, end);
         beginDeparture(level);
-        dog.standUp();
-        dog.setFrenchieSleeping(false);
-        dog.getNavigation().stop();
+        dog.beginOwnerOrder();
         dog.syncCompanionJob();
         CourierTrips.track(dog);
         if (goingHome()) tell(owner, "home_started", dog.getName());

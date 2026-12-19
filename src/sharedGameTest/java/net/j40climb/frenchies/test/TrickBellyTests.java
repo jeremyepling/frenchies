@@ -7,6 +7,8 @@ import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachme
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages.BellyRub;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.commands.arguments.EntityAnchorArgument.Anchor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.UUID;
 
@@ -128,6 +131,10 @@ final class TrickBellyTests {
         dog.standUp();
         owner.snapTo(dog.position().add(1.5, 0, 0), 0, 0);
         owner.lookAt(Anchor.EYES, dog.getBoundingBox().getCenter());
+        var id = dog.getUUID();
+        var bed = new BlockPos(1, 1, 1);
+        var home = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(bed));
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Frenchie never settled"))
                 .thenExecute(() -> {
@@ -149,13 +156,41 @@ final class TrickBellyTests {
                         h.assertTrue(dog.bellyStage() == BellyRub.NONE && sounds.count() == 0,
                                 "Sit or follow played an affection response");
                     }
+                    h.assertTrue(dog.assignPetBed(owner, home.pos())
+                                    && OwnerMenu.respond(owner, id, OwnerMenu.Action.STAY) == 1
+                                    && dog.isStayingAtPetBed() && home.equals(dog.petBed()),
+                            "The owner could not put the dog in a bed stay before packing");
                     owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
                     owner.setShiftKeyDown(true);
                     GameTestPlayers.interact(owner, dog, HAND);
                     h.assertTrue(!dog.isRemoved(), "Opening the owner menu unexpectedly packed the dog");
-                    OwnerMenu.perform(owner, dog, OwnerMenu.Action.CARRY);
-                    h.assertTrue(dog.isRemoved() && FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
+                    h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.CARRY) == 1
+                                    && dog.isRemoved() && FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
                             "The worn Front Pack should pick up the Frenchie after Carry is selected");
+                })
+                .thenExecuteAfter(5, () -> {
+                    owner.snapTo(h.absoluteVec(new Vec3(9.5, 1, 9.5)), 180, 0);
+                    h.assertTrue(OwnerMenu.openPacked(owner)
+                                    && OwnerMenu.respond(owner, id, OwnerMenu.Action.PUT_DOWN) == 1,
+                            "The owner could not put down the packed Frenchie");
+                    var released = h.getLevel().getEntity(id);
+                    h.assertTrue(released instanceof FrenchieEntity && !FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
+                            "Putting down must restore the same Frenchie and clear the pack");
+                    var restored = (FrenchieEntity) released;
+                    h.assertTrue(restored.distanceToSqr(owner) <= 9
+                                    && !home.pos().closerToCenterThan(restored.position(), FrenchieEntity.PET_BED_ROAM_RADIUS),
+                            "Fixture must put the dog down beside the owner outside the assigned bed area");
+                    h.assertTrue(!restored.isStayingAtPetBed() && !restored.isOrderedToSit() && !restored.hasHome()
+                                    && home.equals(restored.petBed()),
+                            "Putting down must resume Follow and retain the original bed assignment");
+                })
+                .thenExecuteAfter(5, () -> {
+                    var restored = (FrenchieEntity) h.getLevel().getEntity(id);
+                    h.assertTrue(!restored.isStayingAtPetBed() && home.equals(restored.petBed()),
+                            "The bed stay reappeared after the released Frenchie ticked");
+                    h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.STAY) == 1
+                                    && restored.isStayingAtPetBed() && restored.isWithinHome(restored.blockPosition()),
+                            "The released Frenchie could not be dismissed to the retained bed");
                     CompanionTravelTests.disconnect(owner);
                 })
                 .thenSucceed();

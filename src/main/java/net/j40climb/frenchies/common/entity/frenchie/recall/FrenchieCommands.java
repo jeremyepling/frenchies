@@ -1,5 +1,6 @@
 package net.j40climb.frenchies.common.entity.frenchie.recall;
 
+import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
@@ -63,7 +64,7 @@ public final class FrenchieCommands {
     private static @Nullable FrenchieEntity nearbyDog(ServerPlayer owner) {
         if (!DeliveryGoal.available(owner)) return null;
         return owner.level().getEntitiesOfClass(FrenchieEntity.class, owner.getBoundingBox().inflate(12),
-                dog -> dog.isAlive() && dog.isOwnedBy(owner) && !dog.hasCompanionJob() && owner.distanceToSqr(dog) <= 144)
+                dog -> dog.isAlive() && dog.isOwnedBy(owner) && CompanionOrders.of(dog).free() && owner.distanceToSqr(dog) <= 144)
                 .stream().min(Comparator.comparingDouble(owner::distanceToSqr)).orElse(null);
     }
 

@@ -3,9 +3,12 @@ package net.j40climb.frenchies.test;
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
+import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -276,8 +279,33 @@ final class CompanionTravelTests {
         var dog = dog(h, owner);
         var boat = h.spawn(EntityType.OAK_BOAT, 5, 1, 6);
         h.assertTrue(!dog.hasFlotationVest(), "Frenchie showed its flotation vest on land");
+        var hurdle = new BlockPos(3, 1, 3);
+        h.setBlock(hurdle, FrenchieRegistry.AGILITY_HURDLE.get().defaultBlockState()
+                .setValue(AgilityObstacleBlock.FACING, Direction.WEST));
+        var entry = h.absoluteVec(new Vec3(5.5, 1, 3.5));
+        dog.snapTo(entry, 90, 0);
+        var baton = new ItemStack(FrenchieRegistry.AGILITY_BATON.get());
+        h.assertTrue(AgilityBatonItem.addObstacle(baton, h.getLevel(), h.absolutePos(hurdle), true),
+                "Could not record the hurdle near the boat");
+        owner.setItemInHand(HAND, baton);
+        GameTestPlayers.interact(owner, dog, HAND);
+        h.assertTrue(dog.agility().isActive(), "Agility did not start before boarding the boat");
         owner.interactOn(boat, HAND, Vec3.ZERO);
         h.startSequence()
+                .thenExecuteFor(5, () -> {
+                    h.assertTrue(owner.getVehicle() == boat, "The owner did not stay in the boat");
+                    h.assertTrue(!dog.isPassenger(), "The Frenchie boarded during the agility course");
+                    h.assertTrue(dog.agility().isActive(), "The agility course stopped before the boarding check completed");
+                    h.assertTrue(dog.distanceToSqr(boat) <= 36 && dog.hasLineOfSight(boat)
+                                    && !dog.getBoundingBox().intersects(boat.getBoundingBox()),
+                            "The boat must be in boarding range and sight without touching the course dog");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(dog.position().distanceToSqr(entry) > 0.04,
+                            "The Frenchie did not advance on the course before canceling");
+                    GameTestPlayers.interact(owner, dog, HAND);
+                    h.assertTrue(!dog.agility().isActive(), "Using the baton again did not cancel the course");
+                })
                 .thenWaitUntil(() -> h.assertTrue(owner.getVehicle() == boat && dog.getVehicle() == boat,
                         "Following Frenchie did not automatically board the owner's boat"))
                 .thenExecute(() -> {

@@ -63,10 +63,8 @@ public final class DeathTrackingGoal extends Goal {
             tell(owner, "other_dimension");
             return false;
         }
-        cancel();
+        beginTrail();
         target = death.get();
-        dog.standUp();
-        dog.setFrenchieSleeping(false);
         tell(owner, "start");
         return true;
     }
@@ -87,13 +85,17 @@ public final class DeathTrackingGoal extends Goal {
             tellExplorer(owner, "wrong_place");
             return;
         }
-        cancel();
-        dog.interruptPlay();
+        beginTrail();
         map = supplied;
-        dog.standUp();
-        dog.setFrenchieSleeping(false);
         dog.perkToyEars();
         tellExplorer(owner, "start");
+    }
+
+    // Only commit after checking the scent or marker. A refusal must leave the old route running.
+    private void beginTrail() {
+        cancel();
+        if (dog.isLogisticsWorking()) dog.logistics().pause();
+        dog.beginOwnerOrder();
     }
 
     public ExplorerOutfit explorerOutfit() {
