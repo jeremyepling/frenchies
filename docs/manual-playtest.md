@@ -8,7 +8,11 @@ The marked **HOME** buttons in the Nether and the End return you to the Overworl
 
 ## Create Yard quick start
 
-On 1.21.1 follow the southwest signs. Turn the crank at (-45, 64, 26) and watch the shaft. Press the dropper at (-45, 65, 36), collect copper and put it on the depot at (-30, 64, 44). The train kit at (-20, 64, 35) contains the two-stop schedule. Assemble the cab at Kennel Depot and try the controls.
+On 1.21.1 NeoForge, head southwest with Biscuit following you. Take a wrench and lead from the workshop barrel at (-40, 64, 31).
+
+1. Use the whistle on the exercise wheel at (-45, 64, 26). Check that the shaft turns. Use the whistle again to release Biscuit and check that the shaft stops.
+2. Crouch-use the wrench on your standing dog. Select the gold pickup marker and the west face of the receiving barrel at (-30, 64, 36). Use the wrench on Biscuit again. Press the dropper at (-45, 65, 36) and check that each named copper ingot arrives once. Clear the route before moving on.
+3. Take the two-stop schedule from (-20, 64, 35). Lead Biscuit to the red seat, use the seat and assemble the cab at Kennel Depot. Give Biscuit the schedule. Watch for the conductor hat and a round trip to Pond Halt. Use an empty hand on Biscuit to get the schedule back.
 
 ## Start here
 

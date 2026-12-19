@@ -62,10 +62,10 @@ class FieldDayPackTest(unittest.TestCase):
 
     def test_native_create(self):
         self.generate(providers=("farmersdelight", "sophisticatedbackpacks", "waystones"))
-        for token in ("create:hand_crank", "Crank + copper", "TargetTrack:[I;-2,0,0]",
+        for token in ("create:hand_crank", "Wheel + cargo", "Crouch + wrench", "create:shaft",
+                      "frenchies:exercise_wheel[facing=west]", "create:wrench", "TargetTrack:[I;-2,0,0]",
                       "From:[-0.5d,0d,-1.5d]", "create:train_schedule", "Depot Loop"):
             self.assertIn(token, self.commands)
-        self.assertNotRegex(self.commands, "exercise_wheel|Crouch \\+ wrench")
 
     def test_optional_supplies(self):
         mods = ("farmersdelight", "sophisticatedbackpacks", "waystones")

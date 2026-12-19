@@ -117,7 +117,7 @@ With [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks)
 - Choose **Remove Backpack** in the same menu to return the equipped pack and its contents to your inventory.
 - You can use the pack's inventory, settings and upgrade tabs. Upgrades that run automatically when a player wears or carries a backpack resume when that player takes it back.
 
-The integration was built against Sophisticated Backpacks 3.26.23 and Sophisticated Core 1.5.44 for Minecraft 26.1.2 and 26.3.
+On NeoForge the integration targets Sophisticated Backpacks 3.26.23 with Sophisticated Core 1.5.42 on Minecraft 1.21.1 and Core 1.5.44 on 26.1.2 and 26.3. The Frenchie Front Pack works independently of these mods.
 
 ![A Frenchie wearing a dyed gold backpack](docs/images/frenchie-sophisticated-backpack.png)
 
@@ -173,7 +173,7 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 
 ## Manual playtest
 
-On 1.21.1 NeoForge start in **Frenchie Field Day - Create Yard**. The signed hub links the toy kits, pond, snow garden, cave and train yard. Use the hand crank and manual depot on this version.
+On 1.21.1 NeoForge start in **Frenchie Field Day - Create Yard**. The signed hub links the toy kits, pond, snow garden, cave and train yard. Use your whistle on the exercise wheel to drive the shaft. Use a Create wrench to assign a pickup area and a receiving face, or leash your Frenchie to a seat between train controls and hand it a schedule after assembly.
 
 On 26.x use **Frenchie Field Day - Open Yard**. Adopt Biscuit at the northwest kennel, run the five-obstacle course or throw a ball into the pond. HOME buttons in the Nether and End return you to spawn.
 

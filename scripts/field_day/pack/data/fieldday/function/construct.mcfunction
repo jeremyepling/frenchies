@@ -235,16 +235,18 @@ item replace block -40 64 31 container.4 with create:speedometer 1
 item replace block -40 64 31 container.5 with create:cogwheel 1
 item replace block -40 64 31 container.6 with minecraft:lead 1
 item replace block -40 64 31 container.7 with minecraft:lead 8
-setblock -44 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["STOCKPILE", "Press button", "Take copper", "to depot"],has_glowing_text:1b,color:"white"},back_text:{messages:["STOCKPILE", "Press button", "Take copper", "to depot"],has_glowing_text:1b,color:"white"}}
-setblock -40 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["GOLD PAD", "Collect drops", "Move copper", "by hand"],has_glowing_text:1b,color:"white"},back_text:{messages:["GOLD PAD", "Collect drops", "Move copper", "by hand"],has_glowing_text:1b,color:"white"}}
-setblock -31 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["RECEIVER", "Store copper", "in barrel", "by hand"],has_glowing_text:1b,color:"white"},back_text:{messages:["RECEIVER", "Store copper", "in barrel", "by hand"],has_glowing_text:1b,color:"white"}}
-setblock -45 64 39 minecraft:spruce_sign[rotation=0]{front_text:{messages:["DROPPER", "One copper", "per press", "Look east"],has_glowing_text:1b,color:"white"},back_text:{messages:["DROPPER", "One copper", "per press", "Look east"],has_glowing_text:1b,color:"white"}}
-setblock -30 64 46 minecraft:spruce_sign[rotation=0]{front_text:{messages:["CREATE DEPOT", "Use copper", "on top", "Take it back"],has_glowing_text:1b,color:"white"},back_text:{messages:["CREATE DEPOT", "Use copper", "on top", "Take it back"],has_glowing_text:1b,color:"white"}}
+item replace block -40 64 31 container.8 with create:hand_crank 1
+item replace block -40 64 31 container.9 with frenchies:exercise_wheel 1
+setblock -44 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["1  STOCKPILE","Crouch + wrench","your standing dog","near pickup"],has_glowing_text:1b,color:"white"},back_text:{messages:["1  STOCKPILE","Crouch + wrench","your standing dog","near pickup"],has_glowing_text:1b,color:"white"}}
+setblock -40 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["2  PICKUP","Use wrench on","the GOLD block","then walk east"],has_glowing_text:1b,color:"white"},back_text:{messages:["2  PICKUP","Use wrench on","the GOLD block","then walk east"],has_glowing_text:1b,color:"white"}}
+setblock -31 64 33 minecraft:spruce_sign[rotation=0]{front_text:{messages:["3  RECEIVER","Wrench barrel","on its WEST face","Wrench dog again"],has_glowing_text:1b,color:"white"},back_text:{messages:["3  RECEIVER","Wrench barrel","on its WEST face","Wrench dog again"],has_glowing_text:1b,color:"white"}}
+setblock -45 64 39 minecraft:spruce_sign[rotation=0]{front_text:{messages:["4  TEST","Press dropper","Count copper in","receiving barrel"],has_glowing_text:1b,color:"white"},back_text:{messages:["4  TEST","Press dropper","Count copper in","receiving barrel"],has_glowing_text:1b,color:"white"}}
+setblock -30 64 46 minecraft:spruce_sign[rotation=0]{front_text:{messages:["ALT. RECEIVER","Create depot","Select top face","to try insertion"],has_glowing_text:1b,color:"white"},back_text:{messages:["ALT. RECEIVER","Create depot","Select top face","to try insertion"],has_glowing_text:1b,color:"white"}}
 summon minecraft:text_display -40 67 30 {Tags:["fieldday_label"],billboard:"center",view_range:0.6f,alignment:"center",background:0,shadow:1b,brightness:{block:15,sky:15},text:"STOCKPILE  \u2192  RECEIVING",transformation:{scale:[1.15f,1.15f,1.15f],translation:[0f,0f,0f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f]}}
-setblock -45 64 26 create:hand_crank[facing=west]
+setblock -45 64 26 frenchies:exercise_wheel[facing=west]
 setblock -44 64 26 create:shaft[axis=x]
 setblock -43 64 26 create:cogwheel[axis=x]
-setblock -45 64 28 minecraft:spruce_sign[rotation=0]{front_text:{messages:["HAND CRANK", "Hold use", "Watch shaft", "Check spin"],has_glowing_text:1b,color:"white"},back_text:{messages:["HAND CRANK", "Hold use", "Watch shaft", "Check spin"],has_glowing_text:1b,color:"white"}}
+setblock -45 64 28 minecraft:spruce_sign[rotation=0]{front_text:{messages:["EXERCISE WHEEL","Use whistle here","Watch the shaft","Use again to stop"],has_glowing_text:1b,color:"white"},back_text:{messages:["EXERCISE WHEEL","Use whistle here","Watch the shaft","Use again to stop"],has_glowing_text:1b,color:"white"}}
 
 # Workshop rail. Bound stations and prebuilt, glued, two-way conductor cab
 fill -19 63 31 -16 63 61 minecraft:smooth_stone

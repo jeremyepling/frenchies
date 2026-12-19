@@ -45,7 +45,7 @@ def install(pack: Path, *, legacy, create):
     block(-4, 64, 3, "stripped_spruce_log")
     label(-4, 64, 4, "south", ["TOUR HUB", "Walk north", "Press buttons", "HOME returns"])
     if create != "none":
-        yard = "Crank + copper"
+        yard = "Wheel + cargo"
         post(-7, 64, 4, "south", "orange", ["CREATE YARD", yard, "Train east", "v  PRESS  v"],
              "tp @p[distance=..6] -39.5 64 34.5 180 10")
         post(-10, 64, 4, "south", "orange", ["TRAIN", "Kennel Depot", "Conductor kit", "v  PRESS  v"],

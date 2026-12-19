@@ -10,7 +10,7 @@ Install [minecraft-workspace](https://github.com/jeremyepling/minecraft-workspac
 python -B scripts/field_day/build_world.py C:/path/to/server C:/exports/yard.zip --recipe scripts/field_day/world.json
 ```
 
-For other targets use the shared field_day.py with --minecraft, --loader and --frenchies pointing to this checkout. The train yard, crank and depot are exclusive to official Create 6.0.10 on 1.21.1 NeoForge. Use -SourceWorld with a matching archive or closed folder for scripted tests.
+For other targets use the shared field_day.py with --minecraft, --loader and --frenchies pointing to this checkout. The train yard, exercise wheel and cargo route are exclusive to official Create 6.0.10 on 1.21.1 NeoForge. Use -SourceWorld with a matching archive or closed folder for scripted tests.
 
 Pass `--frenchies-jar <path>` to use another compatible NeoForge build in the private server. Pass `--work-dir <directory>` to choose where the temporary server copy and its logs are kept. Select a new output filename for each export.
 
@@ -25,7 +25,7 @@ The runner starts a loopback server, generates the terrain, builds the stations 
 | Agility | `-2 64 -32` | Barrel with a linked baton and a blank one. Five east-facing stops extend from x4 to x32 at z−36. |
 | Fetch lawn | `15 64 -14` | Start stripe with 10- and 20-block markers to its east. The west bank of the pond is at x41. |
 | Stockpile | `-42 63 36` | The gold block marks pickup. The receiving barrel at `-30 64 36` has an open west face. The dropper button at `-45 65 36` releases one **Yard copper** ingot. A second route can use the Create depot at `-30 64 44`. |
-| Hand crank | `-45 64 26` | Turn the crank and watch the output shaft. |
+| Exercise wheel | `-45 64 26` | Use the whistle to start and stop the wheel. Watch the output shaft. |
 | Train kit | `-20 64 35` | Two stops at Kennel Depot and Pond Halt. |
 | Natural village | `47 64 81` | Seed `7723119` generates a plains doghouse and a second resident. The village button or `/function fieldday:village` takes the player there. |
 | Nether | `-2 65 4` and `-2 65 -2` | HOME buttons on both sides of the receiving portal. |

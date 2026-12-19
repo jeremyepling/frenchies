@@ -15,8 +15,6 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 //?}
 import net.minecraft.world.entity.AnimationState;
 
-import java.util.function.Predicate;
-
 //? if >=26.1 {
 public class FrenchieRenderState extends LivingEntityRenderState {
 //?} else {
@@ -25,14 +23,13 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public boolean isBaby, isInvisible;
     public float ageInTicks, xRot, yRot, bodyRot, walkAnimationSpeed, walkAnimationPos;
 *///?}
-    private static Predicate<FrenchieRenderState> conductorHatCheck = state -> false;
-
-    public static void setConductorHatCheck(Predicate<FrenchieRenderState> check) {
-        conductorHatCheck = check;
-    }
-
     public boolean hasConductorHat() {
-        return conductorHatCheck.test(this);
+        //? if <26.1 && neoforge {
+        /*return dog != null && net.neoforged.fml.ModList.get().isLoaded("create")
+                && com.simibubi.create.content.equipment.hats.EntityHats.shouldRenderTrainHat(dog);
+        *///?} else {
+        return false;
+        //?}
     }
 
     public float extraRunPhase;

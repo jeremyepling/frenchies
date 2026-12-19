@@ -16,8 +16,11 @@ def configure(recipe, profile):
     recipe["buildOnly"] = ["build.mcfunction", "construct.mcfunction", "tour.mcfunction"]
     stations = json.loads((HERE / "stations.json").read_text(encoding="utf8"))
     recipe["checks"] = stations["checks"]
+    for mod, check in stations["providerChecks"].items():
+        if mod in recipe["providers"]:
+            recipe["checks"][mod] = check
     if recipe["create"] != "none":
-        recipe["checks"]["rail-yard"] = "if block -45 64 26 create:hand_crank " + stations["createCheck"]
+        recipe["checks"]["rail-yard"] = stations["createCheck"]
     if recipe["minecraft"] == "1.21.1":
         recipe["copperName"] = """[minecraft:custom_name='"Yard copper"']"""
 

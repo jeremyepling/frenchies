@@ -9,5 +9,10 @@
     "village-map": "if items block 20 64 15 container.3 minecraft:filled_map",
     "weather": "if block 5 64 5 minecraft:stone_button if block 8 64 5 minecraft:stone_button"
   },
-  "createCheck": "if block -7 64 5 minecraft:stone_button if block -10 64 5 minecraft:stone_button"
+  "createCheck": "if block -7 64 5 minecraft:stone_button if block -10 64 5 minecraft:stone_button if block -45 64 26 frenchies:exercise_wheel if block -44 64 26 create:shaft if items block -40 64 31 container.0 create:wrench",
+  "providerChecks": {
+    "sophisticatedbackpacks": "if items block 36 64 20 container.0 sophisticatedbackpacks:backpack if items block 36 64 20 container.1 sophisticatedbackpacks:iron_backpack",
+    "waystones": "if items block 41 64 20 container.0 waystones:waystone if items block 41 64 20 container.1 waystones:warp_stone",
+    "farmersdelight": "if block 26 65 16 farmersdelight:cooking_pot if items block 25 64 13 container.0 frenchies:homemade_dog_biscuit"
+  }
 }
