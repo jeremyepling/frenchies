@@ -432,7 +432,7 @@ public final class CompanionRoster extends SavedData {
                 if (e.location.dimension().equals(owner.level().dimension())) {
                     var source = ChunkPos.containing(e.location.pos());
                     if (source.getChessboardDistance(owner.chunkPosition()) <= 2
-                            && CourierTrips.entitiesReady(owner.level(), source)) continue;
+                            && CourierTrips.entitiesReady((ServerLevel) owner.level(), source)) continue;
                 }
                 e.state = State.CATCHING_UP;
                 e.due = now;
