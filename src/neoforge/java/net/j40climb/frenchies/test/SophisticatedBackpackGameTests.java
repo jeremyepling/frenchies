@@ -7,6 +7,7 @@ import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -202,16 +203,40 @@ final class SophisticatedBackpackGameTests {
             var freed = (FrenchieEntity) h.getLevel().getEntity(id);
             pack.assertExact(h, freed.backpack().wornStack());
 
-            freed.kill(h.getLevel());
-            var dropped = drops(h, freed, pack);
-            h.assertTrue(freed.backpack().wornStack().isEmpty() && dropped.size() == 1
-                            && owner.getInventory().countItem(pack.stack.getItem()) == 0,
-                    "The dog's death did not drop exactly one backpack");
-            pack.assertExact(h, dropped.getFirst().getItem());
             h.succeed();
         } finally {
             CompanionTravelTests.disconnect(owner);
         }
+    }
+
+    static void deathRecovery(GameTestHelper h) {
+        var owner = player(h, "BackpackRecovery", 5.5);
+        var dog = dog(h, owner);
+        var pack = packedBag();
+        equip(h, owner, dog, pack, MAIN);
+        var id = dog.getUUID();
+        var bed = new BlockPos(8, 1, 8);
+        h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
+        h.assertTrue(dog.assignPetBed(owner, h.absolutePos(bed)), "Backpack dog could not acquire its recovery bed");
+        var deathArea = dog.getBoundingBox().inflate(4);
+        //? if >=26.1 {
+        dog.kill(h.getLevel());
+        //?} else {
+        /*dog.kill();
+        *///?}
+        h.startSequence().thenWaitUntil(() -> {
+            var live = h.getLevel().getEntity(id);
+            h.assertTrue(live instanceof FrenchieEntity back && back.isAlive() && back.isStayingAtPetBed()
+                            && h.absolutePos(bed).closerToCenterThan(back.position(), 3),
+                    "The original backpack dog did not return alive to bed");
+        }).thenExecute(() -> {
+            var back = (FrenchieEntity) h.getLevel().getEntity(id);
+            pack.assertExact(h, back.backpack().wornStack());
+            h.assertTrue(drops(h, back, pack).isEmpty() && h.getLevel().getEntitiesOfClass(ItemEntity.class, deathArea,
+                            item -> item.getItem().is(pack.expected.getItem())).isEmpty()
+                            && owner.getInventory().countItem(pack.stack.getItem()) == 0,
+                    "Bed recovery duplicated the backpack into a drop or owner inventory");
+        }).thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
     }
 
     private static void click(ServerPlayer player, FrenchieEntity dog, InteractionHand hand) {

@@ -68,6 +68,7 @@
   "frenchie.frenchies.whistle.make_room": "Free a slot, then use /frenchie whistle for your whistle.",
   "frenchie.frenchies.whistle.dismiss": "See you later, %s!",
   "frenchie.frenchies.whistle.call": "Calling %s…",
+  "frenchie.frenchies.whistle.rescued": "%s is safe at the dog bed. Use your whistle to call them back.",
   "frenchie.frenchies.whistle.unsafe": "%s is safe. Move to open ground for a reunion.",
   "frenchie.frenchies.whistle.collect": "%s has your parcel. Use an empty hand to collect it.",
   "frenchie.frenchies.backpack.equipped": "%s is wearing your backpack.",

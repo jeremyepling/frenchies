@@ -51,7 +51,7 @@ import java.util.UUID;
 
 /** Live dogs have only a locator here. Only a dismissed dog or one awaiting safe arrival has an entity save here. */
 public final class CompanionRoster extends SavedData {
-    private enum State { ACTIVE, CALLING, CATCHING_UP, APPROACHING, DISMISSING, DISMISSED, RETURNING }
+    private enum State { ACTIVE, CALLING, CATCHING_UP, APPROACHING, DISMISSING, DISMISSED, RETURNING, RESCUING }
 
     private static final class Entry {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -244,7 +244,7 @@ public final class CompanionRoster extends SavedData {
     public static void tamed(ServerPlayer owner, FrenchieEntity dog) {
         var roster = discover(owner);
         track(dog);
-        if (dog.getUUID().equals(roster.selected.get(owner.getUUID()))) roster.giveWhistle(owner);
+        roster.giveWhistle(owner);
     }
 
     public static int replaceWhistle(ServerPlayer owner) {
@@ -381,7 +381,7 @@ public final class CompanionRoster extends SavedData {
             // A packed companion has already rejoined the respawned owner, including its paused job.
             if (row.getKey().equals(packedId)) continue;
             var e = row.getValue();
-            if (!e.bedStay && e.owner.equals(owner.getUUID()) && e.state != State.DISMISSED && e.state != State.DISMISSING) {
+            if (!e.bedStay && e.state != State.RESCUING && e.owner.equals(owner.getUUID()) && e.state != State.DISMISSED && e.state != State.DISMISSING) {
                 e.state = State.CALLING;
                 DeathTrackingGoal.clearSavedMap(e.saved);
                 e.due = 0;
@@ -399,6 +399,10 @@ public final class CompanionRoster extends SavedData {
         for (var row : List.copyOf(roster.dogs.entrySet())) {
             var e = row.getValue();
             if (e.state == State.DISMISSED || e.state == State.ACTIVE && (!e.following || now % 40 != 0)) continue;
+            if (e.state == State.RESCUING) {
+                if (now >= e.due) roster.rescueAtBed(server, row.getKey(), e, now);
+                continue;
+            }
             var owner = server.getPlayerList().getPlayer(e.owner);
             if (!DeliveryGoal.available(owner) && e.state != State.DISMISSING) continue;
             if (e.state == State.ACTIVE) {
@@ -519,11 +523,48 @@ public final class CompanionRoster extends SavedData {
         track(dog);
         var roster = get(level);
         var e = roster.dogs.get(dog.getUUID());
+        dog.setHealth(dog.getMaxHealth());
+        dog.deathTime = 0;
+        var bed = dog.petBed();
         roster.storeLive(dog, e);
-        e.state = e.state == State.DISMISSING ? State.DISMISSED : State.RETURNING;
+        // During recovery the entry owns the only copy. Its location is the intended landing.
+        if (bed != null) e.location = bed;
+        e.state = bed == null ? State.RETURNING : State.RESCUING;
+        e.bedStay = false;
         e.following = false;
+        e.warned = false;
         e.due = 0;
         roster.setDirty();
+    }
+
+    private void rescueAtBed(MinecraftServer server, UUID id, Entry e, long now) {
+        var level = server.getLevel(e.location.dimension());
+        var bed = e.location.pos();
+        if (level != null && level.isInWorldBounds(bed) && level.getWorldBorder().isWithinBounds(bed)) {
+            var chunk = ChunkPos.containing(bed);
+            CourierTrips.holdChunk(level, chunk);
+            if (!CourierTrips.entitiesReady(level, chunk)) return;
+            if (level.getBlockState(bed).is(FrenchieRegistry.DOG_BED.get())) {
+                var landing = CompanionTravel.findLanding(level, bed, null);
+                if (landing != null) {
+                    if (!CourierTrips.landingReady(level, chunk, landing)) return;
+                    var dog = restore(level, id, e, landing, 0);
+                    if (dog == null) {
+                        e.due = now + 20;
+                        return;
+                    }
+                    if (dog.mayBeLeashed()) dog.dropLeash();
+                    dog.settleAtPetBed();
+                    var owner = server.getPlayerList().getPlayer(e.owner);
+                    if (owner != null) tell(owner, "rescued", e.name);
+                    return;
+                }
+            }
+        }
+        // Clear the failed assignment so a replacement at the same coordinates can be assigned.
+        if (e.saved != null) e.saved.remove("FrenchiePetBed");
+        e.state = State.RETURNING;
+        setDirty();
     }
 
     private void arrive(ServerPlayer owner, UUID id, Entry e, long now) {
@@ -535,26 +576,32 @@ public final class CompanionRoster extends SavedData {
             e.due = now + 20;
             return;
         }
-        var level = owner.level();
-        if (CourierTrips.findLoaded(level, id) != null) return;
-        var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
+        ServerLevel level = owner.level();
+        var dog = restore(level, id, e, landing, owner.getYRot());
         if (dog == null) return;
-        CompanionNbt.load(dog, e.saved);
-        dog.cancelForWhistle(e.state == State.CATCHING_UP && e.location.dimension().equals(level.dimension()));
-        CompanionTravel.land(dog, landing, owner.getYRot());
-        dog.clearFire();
-        dog.setTicksFrozen(0);
-        dog.setAirSupply(dog.getMaxAirSupply());
-        if (!level.addFreshEntity(dog)) return;
         if (dog.mayBeLeashed()) dog.setLeashedTo(owner, true);
-        e.saved = null;
-        e.state = State.ACTIVE;
-        e.warned = false;
         track(dog);
-        setDirty();
         dog.perkToyEars();
         dog.getLookControl().setLookAt(owner);
         if (dog.delivery().hasParcel()) tell(owner, "collect", e.name);
+    }
+
+    private @Nullable FrenchieEntity restore(ServerLevel level, UUID id, Entry e, Vec3 landing, float yaw) {
+        if (e.saved == null || !matches(e.saved, id, e.owner) || CourierTrips.findLoaded(level, id) != null) return null;
+        var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.LOAD);
+        if (dog == null) return null;
+        CompanionNbt.load(dog, e.saved);
+        dog.cancelForWhistle(e.state == State.CATCHING_UP && e.location.dimension().equals(level.dimension()));
+        CompanionTravel.land(dog, landing, yaw);
+        dog.clearFire();
+        dog.setTicksFrozen(0);
+        dog.setAirSupply(dog.getMaxAirSupply());
+        if (!level.addFreshEntity(dog)) return null;
+        e.saved = null;
+        e.state = State.ACTIVE;
+        e.warned = false;
+        setDirty();
+        return dog;
     }
 
     public static @Nullable Vec3 safeLanding(ServerPlayer owner) {

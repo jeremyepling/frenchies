@@ -41,11 +41,11 @@ Eight headless phases passed on Fabric and NeoForge for 26.1.2 and 26.3: default
 
 Use a real backpack on your own tamed dog to equip it. Crouch and right-click with your main hand empty to open the owner menu. Open Backpack opens its native inventory and settings. Remove Backpack returns it to a free inventory slot with its contents. You can choose either while wearing a Frenchie Front Pack.
 
-The actual item retains its tier, dyes, name, storage UUID, contents and upgrades. Inventory access is restricted to the nearby owner, including custom provider menu packets. Creative equip also transfers the original item. A full inventory prevents removal. Dog death follows the equipment drop path and drops the original backpack once.
+The actual item retains its tier, dyes, name, storage UUID, contents and upgrades. Inventory access is restricted to the nearby owner, including custom provider menu packets. Creative equip also transfers the original item. A full inventory prevents removal. Emergency rescue keeps the original populated backpack on the same dog.
 
 Pickup, magnet, feeding, restock and deposit upgrades are preserved but do not run automatically while a dog wears the pack. Their configured filters remain intact. Native inventory, settings and upgrade screens remain available; player-context automation resumes when a player takes the backpack back.
 
-Three provider GameTests passed on NeoForge 26.1.2 and 26.3, covering populated-item custody, access controls, native menus, settings/back navigation, range invalidation, serialization, Front Pack carrying and single death drops. Scripted clients on both versions opened the real GUI and settings and captured colored gold, iron and diamond backpacks. Native 26.3 client captures also verified the populated diamond pack while [sitting](images/frenchie-backpack-sitting.png), [side-sleeping](images/frenchie-backpack-sleeping.png) and [swimming](images/frenchie-backpack-swimming.png).
+Three provider GameTests passed on NeoForge 26.1.2 and 26.3, covering populated-item custody, access controls, native menus, settings/back navigation, range invalidation, serialization, Front Pack carrying and the earlier death-drop behavior, which rescue now replaces. Scripted clients on both versions opened the real GUI and settings and captured colored gold, iron and diamond backpacks. Native 26.3 client captures also verified the populated diamond pack while [sitting](images/frenchie-backpack-sitting.png), [side-sleeping](images/frenchie-backpack-sleeping.png) and [swimming](images/frenchie-backpack-swimming.png).
 
 ![A Frenchie wearing its dyed gold Sophisticated Backpack](images/frenchie-sophisticated-backpack.png)
 

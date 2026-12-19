@@ -88,6 +88,14 @@ public final class CourierTrips extends SavedData {
         *///?}
     }
 
+    /** A safe landing can be across the chunk boundary from an already ticking destination. */
+    public static boolean landingReady(ServerLevel level, ChunkPos destination, Vec3 landing) {
+        var arrival = ChunkPos.containing(BlockPos.containing(landing));
+        if (arrival.equals(destination)) return true;
+        holdChunk(level, arrival);
+        return entitiesReady(level, arrival);
+    }
+
     public static boolean entitiesReady(ServerLevel level, ChunkPos chunk) {
         //? if >=26.1 {
         return level.areEntitiesActuallyLoadedAndTicking(chunk);
@@ -276,12 +284,7 @@ public final class CourierTrips extends SavedData {
                 if (trip.endpoint.isEmpty() || trip.dog.contains("FrenchieMailbox") || DeliveryGoal.isBedHead(level, destination)) {
                     Vec3 landing = CompanionTravel.findLanding(level, destination, target);
                     if (landing != null) {
-                        // The safe square can be just across the chunk boundary from the destination.
-                        var arrivalChunk = ChunkPos.containing(BlockPos.containing(landing));
-                        if (!arrivalChunk.equals(chunk)) {
-                            CourierTrips.holdChunk(level, arrivalChunk);
-                            if (!CourierTrips.entitiesReady(level, arrivalChunk)) continue;
-                        }
+                        if (!landingReady(level, chunk, landing)) continue;
                         if (restore(level, trip, landing)) {
                             iterator.remove();
                             setDirty();

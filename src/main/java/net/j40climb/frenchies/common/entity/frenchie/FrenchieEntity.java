@@ -420,12 +420,18 @@ public class FrenchieEntity extends TamableAnimal {
 
     public boolean stayAtPetBed(ServerPlayer owner, BlockPos bed) {
         if (!canStayAtPetBed(owner, bed)) return false;
-        beginOwnerOrder();
         petBed = GlobalPos.of(level().dimension(), bed.immutable());
-        stayingAtPetBed = true;
-        setHomeTo(bed, PET_BED_ROAM_RADIUS);
-        CompanionRoster.track(this);
+        settleAtPetBed();
         return true;
+    }
+
+    /** The roster has already checked the bed, including for an offline owner. */
+    public void settleAtPetBed() {
+        if (petBed == null || !petBed.dimension().equals(level().dimension())) return;
+        beginOwnerOrder();
+        stayingAtPetBed = true;
+        setHomeTo(petBed.pos(), PET_BED_ROAM_RADIUS);
+        CompanionRoster.track(this);
     }
 
     public void leavePetBedStay() {
@@ -892,17 +898,28 @@ public class FrenchieEntity extends TamableAnimal {
     @Override
     //? if >=26.1 {
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-        if (!isTame() || source.is(DamageTypes.GENERIC_KILL)) return super.hurtServer(level, source, damage);
+        if (!isTame()) return super.hurtServer(level, source, damage);
     //?} else {
     /*public boolean hurt(DamageSource source, float damage) {
-        if (!isTame() || source.is(DamageTypes.GENERIC_KILL)) return super.hurt(source, damage);
+        if (!isTame()) return super.hurt(source, damage);
         if (level().isClientSide) return false;
     *///?}
-        if (source.is(DamageTypes.FELL_OUT_OF_WORLD)) CompanionRoster.emergency(this);
-        else if (source.is(DamageTypeTags.IS_EXPLOSION)) reactToDanger(DangerReaction.DUCK);
+        if (source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.GENERIC_KILL)) {
+            CompanionRoster.emergency(this);
+        } else if (source.is(DamageTypeTags.IS_EXPLOSION)) reactToDanger(DangerReaction.DUCK);
         else if (source.is(DamageTypeTags.IS_FALL)) reactToDanger(DangerReaction.TUMBLE);
         else reactToDanger(DangerReaction.STARTLE);
         return false;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!isTame() || getOwnerReference() == null) {
+            super.die(source);
+            return;
+        }
+        // A mod can invoke die directly without going through the damage handler.
+        CompanionRoster.emergency(this);
     }
 
     @Override
@@ -1206,6 +1223,10 @@ public class FrenchieEntity extends TamableAnimal {
     @Override
     public void tick() {
         if (isTame() && level() instanceof ServerLevel level) {
+            if (getHealth() <= 0 && getOwnerReference() != null) {
+                CompanionRoster.emergency(this);
+                return;
+            }
             if (CompanionRoster.finishPendingDismissal(this, level)) return;
             if ((exerciseWheel != null || logistics.active()) && (isPassenger() || isLeashed())) {
                 interruptFor(Interruption.RESTRAINT);

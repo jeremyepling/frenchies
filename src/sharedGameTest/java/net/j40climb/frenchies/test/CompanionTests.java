@@ -108,6 +108,7 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_reaction_stick", 480, CompanionReactionTests::stick);
         registerPlayTest(yard, "companion_whistle_unloaded_dismiss", 5000, CompanionWhistleTests::unloadedDismiss);
         registerPlayTest(yard, "companion_whistle_offline_void", 350, CompanionSafetyTests::offlineVoid);
+        registerPlayTest(yard, "companion_whistle_offline_void_bed", 350, CompanionSafetyTests::offlineVoidWithBed);
         registerPlayTest(yard, "companion_whistle_fall", 180, CompanionSafetyTests::falling);
         registerPlayTest(yard, "companion_whistle_escape_magma", 250, h -> CompanionSafetyTests.contact(h, Blocks.MAGMA_BLOCK));
         registerPlayTest(yard, "companion_whistle_cactus", 250, h -> CompanionSafetyTests.contact(h, Blocks.CACTUS));
@@ -205,6 +206,7 @@ public record CompanionTests(
             registerStructureTest(defaultEnv, "sophisticated_backpack_custody", yard, 60, SophisticatedBackpackGameTests::custody);
             registerStructureTest(defaultEnv, "sophisticated_backpack_menu", yard, 60, SophisticatedBackpackGameTests::menu);
             registerStructureTest(defaultEnv, "sophisticated_backpack_persistence", yard, 60, SophisticatedBackpackGameTests::persistence);
+            registerStructureTest(defaultEnv, "sophisticated_backpack_death_recovery", yard, 100, SophisticatedBackpackGameTests::deathRecovery);
         }
         //?}
         registerPlayTest(yard, "companion_audience", 550, CompanionPlayTests::audience);
@@ -247,6 +249,10 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_unavailable_cargo", yard, 100, h -> FrenchieDeliveryGameTests.unavailableStack(h, false));
         registerStructureTest(defaultEnv, "frenchie_unavailable_parcel", yard, 100, h -> FrenchieDeliveryGameTests.unavailableStack(h, true));
         registerStructureTest(defaultEnv, "frenchie_unavailable_death", yard, 100, StackRecoveryTests::death);
+        registerStructureTest(defaultEnv, "frenchie_legacy_stack_claim", yard, 100, StackRecoveryTests::legacyClaim);
+        registerStructureTest(defaultEnv, "frenchie_courier_death", yard, 100, StackRecoveryTests::courierDeath);
+        registerStructureTest(defaultEnv, "frenchie_death_missing_bed", yard, 150, h -> StackRecoveryTests.badBed(h, false));
+        registerStructureTest(defaultEnv, "frenchie_death_blocked_bed", yard, 150, h -> StackRecoveryTests.badBed(h, true));
         registerTest(defaultEnv, "frenchie_compass_orders", FrenchieDeliveryGameTests::compassOrders);
         registerStructureTest(defaultEnv, "frenchie_home_recall",
                 FrenchiePen.STRUCTURE, 3000, FrenchieRecallGameTests::recallParkedDog);

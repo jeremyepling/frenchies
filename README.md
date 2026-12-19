@@ -5,7 +5,7 @@
 ![A Frenchie in a captain’s hat and orange life jacket faces forward at the bow as its owner rows through a jungle waterway.](docs/images/frenchie-boat-captain.png)
 
 - **Play together.** Watch your Frenchie circle and bounce in front of you when it sees the squeaky toy, then throw it for a game of fetch. Blow bubbles, ask for a backflip, or stop for a belly rub.
-- **Make a home for your dog.** Adopt a Frenchie from a village doghouse, then set up a dog bed, a feeding station, and a toy basket. [Doghouses and furniture](#a-place-for-your-frenchie)
+- **Make a home for your dog.** Craft a dog bed to meet a Frenchie at home, or adopt one from a village doghouse. Add a feeding station and toy basket. [Doghouses and furniture](#a-place-for-your-frenchie)
 - **Run an agility course.** Set up hurdles, hoops, weave poles, ramps, and tunnels, then run alongside your Frenchie. [Build and run a course](#build-an-agility-course)
 - **Travel with a copilot.** Your Frenchie rides at the bow, puts on scuba gear for deep dives, or peeks out of a dyeable front pack as you glide with elytra.
 - **Send a courier across dimensions.** Hand your dog a bundle to deliver to a friend or bring home to your bed.
@@ -37,11 +37,13 @@ JARs use `frenchies-<minecraft-version>-<loader>-<mod-version>.jar`, for example
 
 ## Meet your Frenchie
 
-Frenchies come in fawn and brindle. To meet one in Creative, use the Frenchie Spawn Egg. Offer a bone to tame it, then right-click with an empty hand to switch between sitting and following. Feed two standing adult Frenchies vanilla wolf food, such as raw beef or cooked chicken, to breed a pup.
+Craft a **dog bed** with white wool and red wool side by side above two planks. Place the freshly crafted bed in a dry, open spot with room above it. One untamed Frenchie appears. Offer a bone to tame it and receive your **Frenchie Whistle**. That bed becomes the dog's home. Breaking and moving the bed won't create another dog. Use the whistle to assign the moved bed.
+
+Frenchies come in fawn and brindle. You can also adopt a village dog or use the Frenchie Spawn Egg in Creative. Offer a bone to tame it, then right-click with an empty hand to switch between sitting and following. Feed two standing adult Frenchies vanilla wolf food, such as raw beef or cooked chicken, to breed a pup.
 
 Use `/summon frenchies:frenchie` or `/give @s frenchies:frenchie_spawn_egg` to meet one by command. If your world uses IDs from before Frenchies became a standalone mod, migrate the save to keep your dogs, equipment and courier data.
 
-Tamed Frenchies stay healthy through ordinary hazards and never need healing. They react to danger, try to get clear, and can return to you for safety. A following dog catches up after ordinary separation. A dog you ask to sit waits there until called or until it needs rescuing.
+**Tamed Frenchies cannot die.** They try to escape danger first. If trapped, lost in the void or killed, the same dog returns to its assigned dog bed with its belongings and waits there until called. This works even while you're offline. If there is no safe bed, your dog waits for safe ground beside you. You can then assign a new bed. A following dog catches up after ordinary separation. A dog you ask to sit waits there until called or until it needs rescuing.
 
 Taming your first dog gives you a **Frenchie Whistle**. Right-click to call your selected Frenchie, or crouch and right-click to dismiss it until next time. Type `/frenchie select` and click a name to choose among your dogs, even while they are away. The whistle shows the selected dog’s name and updates when you rename it with a name tag. Use `/frenchie whistle` for a free replacement. A nearby Frenchie runs to a spot about three blocks in front of you and turns to face you. Leave the space ahead clear to try it. Calls also work across dimensions and interrupt jobs. A recalled courier keeps its parcel for you to collect with an empty hand. Move to open, dry ground if your dog can't land. Active dogs rejoin you after respawn. Dismissed dogs wait for your whistle.
 
@@ -97,7 +99,7 @@ At the recipient's feet, the Frenchie sits with the parcel on display. Right-cli
 
 Use `/frenchie recall` anywhere to call back traveling or waiting dogs, including any unaccepted parcels. To send a dog home on its own, use `/frenchie home` within 12 blocks of it, or crouch and right-click your bed with an empty hand.
 
-If your Frenchie dies while a missing mod prevents Minecraft from loading its backpack, cargo or parcel, the world saves those items for you. Restore the missing mod and run `/frenchie recover` in any dimension. Only the dog's owner can collect them. Each stack needs an empty inventory slot. Anything that still can't load or fit stays available for another try.
+A rescued dog keeps its backpack, cargo and parcel, even when the mod that supplies an item is temporarily missing. For items already saved in the recovery queue by an older version, restore the missing mod and run `/frenchie recover` in any dimension. Only the dog's owner can collect them. Each stack needs an empty inventory slot. Anything that still can't load or fit stays available for another try.
 
 ## Carry your copilot
 
@@ -135,7 +137,7 @@ See the [optional integration matrix](docs/optional-integrations.md).
 
 Look for a small wooden or sandstone doghouse off the road in newly generated plains, taiga, savanna, snowy, and desert villages. Where there’s room, a village can generate one doghouse with a small yard, a dog bed, and a feeding station. The resident Frenchie wanders nearby and can return to its bed to rest. Offer it a bone to adopt it and release its village home.
 
-Getting a Frenchie Whistle unlocks the furniture and agility recipes in your recipe book.
+Picking up white or red wool unlocks the dog bed recipe. Getting a Frenchie Whistle unlocks the other furniture and agility recipes.
 
 - **Dog bed.** Use a Frenchie Whistle on a dog bed while your selected Frenchie is within 12 blocks. Use it on the same bed again to clear the assignment. Your dog can nap there while you're nearby. To leave your Frenchie at home, crouch and use the whistle on the bed. Your dog can wander within eight blocks and sleep there while you're away. Blow the whistle in the air to call it back and keep the bed assigned.
 - **Feeding station and toy basket.** Place the feeding station to set out food and water together. Right-click the basket with a squeaky ball or bubble toy to put it away. With an empty hand, aim at the toy you see and right-click to take it out. Leave a stocked basket near the assigned bed and choose **Dismiss to bed**. Your Frenchie can pick a toy on its own between naps. To play together, take out the ball and throw it, or use the bubble toy to blow bubbles.
