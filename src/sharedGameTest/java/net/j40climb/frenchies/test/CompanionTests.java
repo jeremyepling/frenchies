@@ -77,6 +77,7 @@ public record CompanionTests(
             registerPlayTest(yard, "create_wrench_logistics", 400, OfficialCreateTests::logistics);
             registerPlayTest(yard, "create_exercise_wheel_power", 1550, ExerciseWheelGameTests::power);
             registerPlayTest(yard, "create_exercise_wheel_custody", 420, ExerciseWheelGameTests::custody);
+            registerPlayTest(yard, "lifecycle_matrix_create_dig_wheel_pack", 500, ExerciseWheelGameTests::digWheelPack);
             registerPlayTest(yard, "create_wrench_chest", 400, CreateLogisticsGameTests::chest);
             registerPlayTest(yard, "create_wrench_unreachable", 600, CreateLogisticsGameTests::unreachablePile);
             registerPlayTest(yard, "create_wrench_boundary", 500, CreateLogisticsGameTests::boundaryResume);
@@ -102,6 +103,12 @@ public record CompanionTests(
         registerPlayTest(yard, "companion_reaction_rain", 3200, TestEnvironmentDefinition.Weather.Type.RAIN,
                 CompanionWeatherTests::rain);
         registerPlayTest(yard, "companion_reaction_thunder", 720, CompanionReactionTests::thunder);
+        registerPlayTest(yard, "lifecycle_matrix_fetch_whistle_sit_thunder", 540, LifecycleMatrixTests::fetchWhistleSitThunder);
+        registerPlayTest(yard, "lifecycle_matrix_sleep_bubbles_owner_hurt", 360, LifecycleMatrixTests::sleepBubblesOwnerHurt);
+        registerPlayTest(yard, "lifecycle_matrix_delivery_lava_rescue", 420, LifecycleMatrixTests::deliveryLavaRescue);
+        registerPlayTest(yard, "lifecycle_matrix_swim_sit_drowning_shore", 400, LifecycleMatrixTests::swimSitDrowningShore);
+        registerPlayTest(yard, "lifecycle_matrix_agility_ball_dimension", 560, LifecycleMatrixTests::agilityBallDimension);
+        registerPlayTest(yard, "lifecycle_matrix_repeated_danger", 200, LifecycleMatrixTests::repeatedDanger);
         registerPlayTest(yard, "companion_reaction_fall", 250, CompanionReactionTests::fall);
         registerPlayTest(yard, "companion_reaction_ravine", 250, CompanionReactionTests::ravine);
         registerPlayTest(yard, "companion_reaction_quiet", 1700, TestEnvironmentDefinition.Weather.Type.CLEAR,

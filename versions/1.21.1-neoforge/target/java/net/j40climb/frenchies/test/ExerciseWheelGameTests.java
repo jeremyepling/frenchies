@@ -6,6 +6,7 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
+import net.j40climb.frenchies.common.entity.frenchie.play.PlayStages;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.compat.create.ExerciseWheel;
 import net.j40climb.frenchies.compat.create.ExerciseWheelEntity;
@@ -21,6 +22,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -140,6 +142,81 @@ final class ExerciseWheelGameTests {
                     h.assertTrue(restored.exerciseWheel() == null && !FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
                             "Frontpack release duplicated the dog or restored a stale wheel assignment");
                 }).thenSucceed();
+    }
+
+    static void digWheelPack(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 5, 2);
+        var station = station(h, 4);
+        var dog = dog(h, owner, 5.5, 3.5, "Dig and wheel");
+        UUID id = dog.getUUID();
+        CompanionRoster.tamed(owner, dog);
+        for (int x = 4; x <= 7; x++) {
+            for (int z = 2; z <= 4; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.DIRT);
+        }
+        var breakAt = h.absolutePos(new BlockPos(3, 1, 2));
+        var whistle = new ItemStack(FrenchieRegistry.FRENCHIE_WHISTLE.get());
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog never landed at the dirt patch"))
+                .thenExecute(() -> {
+                    owner.setItemInHand(HAND, new ItemStack(Items.IRON_SHOVEL));
+                    // The normal shovel hook offers cosmetic digging on only some breaks.
+                    for (int attempt = 0; attempt < 40 && dog.digStage() == PlayStages.Digging.NONE; attempt++) {
+                        h.getLevel().setBlockAndUpdate(breakAt, Blocks.DIRT.defaultBlockState());
+                        h.assertTrue(owner.gameMode.destroyBlock(breakAt), "The owner's shovel break failed");
+                    }
+                    h.assertTrue(dog.digStage() != PlayStages.Digging.NONE, "No shovel break invited the dog to dig");
+                })
+                .thenWaitUntil(() -> h.assertTrue(dog.digStage() == PlayStages.Digging.DIG,
+                        "The cosmetic digging goal never reached the patch"))
+                .thenExecute(() -> {
+                    h.assertTrue(dog.getMouthItem().isEmpty(), "Digging had already produced a stick");
+                    click(owner, station.pos, whistle);
+                    station.assigned(dog);
+                    h.assertTrue(dog.digStage() == PlayStages.Digging.NONE,
+                            "Wheel assignment retained the running dig job");
+                })
+                .thenWaitUntil(() -> station.speed(8))
+                .thenExecute(() -> {
+                    owner.setYRot(180);
+                    CompanionWhistleTests.whistle(owner, false);
+                })
+                .thenWaitUntil(() -> {
+                    station.unassigned(id);
+                    station.speed(0);
+                    var recalled = live(h, owner, id);
+                    h.assertTrue(recalled.exerciseWheel() == null && owner.isWithinEntityInteractionRange(recalled, 0),
+                            "Whistle did not disengage the wheel and call the dog into carry range");
+                })
+                .thenExecute(() -> {
+                    var recalled = live(h, owner, id);
+                    owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
+                    owner.setItemInHand(HAND, ItemStack.EMPTY);
+                    owner.setShiftKeyDown(true);
+                    GameTestPlayers.interact(owner, recalled, HAND);
+                    owner.setShiftKeyDown(false);
+                    h.assertTrue(OwnerMenu.respond(owner, id, OwnerMenu.Action.CARRY) == 1, "Front Pack pickup was rejected");
+                    var pack = FrontpackAttachments.pack(owner);
+                    h.assertTrue(pack.hasCarriedFrenchie() && pack.frenchieNBT().getUUID("UUID").equals(id)
+                                    && h.getLevel().getEntity(id) == null,
+                            "Front Pack did not take sole custody of the same Frenchie");
+                })
+                .thenExecuteAfter(10, () -> {
+                    station.unassigned(id);
+                    station.speed(0);
+                    h.assertTrue(h.getLevel().getEntity(id) == null, "A pending wheel job respawned the carried dog");
+                    FrontpackEvents.putDown(owner);
+                })
+                .thenExecuteFor(55, () -> {
+                    var restored = live(h, owner, id);
+                    station.unassigned(id);
+                    station.speed(0);
+                    h.assertTrue(restored.exerciseWheel() == null && restored.digStage() == PlayStages.Digging.NONE
+                                    && restored.getMouthItem().isEmpty() && !restored.isOrderedToSit()
+                                    && !restored.respondingToWhistle() && !FrontpackAttachments.pack(owner).hasCarriedFrenchie()
+                                    && h.getLevel().getEntities(FrenchieRegistry.FRENCHIE.get(),
+                                            candidate -> candidate.isOwnedBy(owner)).size() == 1,
+                            "Front Pack release revived digging, wheel work, recall, or duplicate custody");
+                })
+                .thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
     }
 
     private static FrenchieEntity live(GameTestHelper h, ServerPlayer owner, UUID id) {

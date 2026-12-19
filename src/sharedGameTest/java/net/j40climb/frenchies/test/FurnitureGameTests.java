@@ -297,7 +297,7 @@ final class FurnitureGameTests {
                 .thenSucceed();
     }
 
-    private static GameTestSequence settleAtPetBed(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog, boolean overnight) {
+    static GameTestSequence settleAtPetBed(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog, boolean overnight) {
         var pos = new BlockPos(6, 1, 5);
         h.setBlock(pos, FrenchieRegistry.DOG_BED.get());
         return h.startSequence()
