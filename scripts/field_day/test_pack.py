@@ -7,8 +7,10 @@ from tempfile import TemporaryDirectory
 import unittest
 
 if __package__:
+    from .build_world import configure
     from .legacy_pack import prepare
 else:
+    from build_world import configure
     from legacy_pack import prepare
 
 
@@ -77,6 +79,18 @@ class FieldDayPackTest(unittest.TestCase):
                         self.assertEqual(mod + ":" in self.commands, mod in installed)
                     for treat in ("homemade_dog_biscuit", "chicken_training_treat", "hearty_dog_stew"):
                         self.assertEqual("frenchies:" + treat in self.commands, "farmersdelight" in installed)
+
+    def test_world_checks_follow_provider_presence(self):
+        for mode, providers in (("none", []), ("native", ["waystones", "sophisticatedbackpacks", "farmersdelight"])):
+            recipe = dict(minecraft="1.21.1", create=mode, providers=providers)
+            configure(recipe, None)
+            checks = recipe["checks"]
+            self.assertEqual("rail-yard" in checks, mode == "native")
+            for mod in ("waystones", "sophisticatedbackpacks", "farmersdelight"):
+                self.assertEqual(mod in checks, mod in providers)
+            if mode == "native":
+                self.assertIn("frenchies:exercise_wheel", checks["rail-yard"])
+                self.assertIn("create:wrench", checks["rail-yard"])
 
     def test_unsupported_targets(self):
         for version, mode in (("1.21.1", "adapted"), ("26.3", "native"), ("26.3", "adapted"), ("26.1.2", "adapted"), ("26.4", "adapted"),

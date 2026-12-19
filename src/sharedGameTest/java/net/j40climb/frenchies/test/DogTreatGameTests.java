@@ -174,7 +174,6 @@ final class DogTreatGameTests {
     }
 
     private static void crouchFeeding(GameTestHelper h, ServerPlayer owner, Item treat) {
-        owner.setShiftKeyDown(true);
         for (boolean wearingPack : List.of(false, true)) {
             owner.getInventory().clearContent();
             var frontpack = wearingPack ? new ItemStack(FrenchieRegistry.FRONT_PACK.get()) : ItemStack.EMPTY;
@@ -185,17 +184,27 @@ final class DogTreatGameTests {
                 dog.sitDown();
                 var reward = namedStack(treat, 2);
                 owner.setItemInHand(hand, reward.copy());
+                owner.setShiftKeyDown(true);
                 if (hand == OFF) {
+                    h.assertTrue(dog.canOwnerInteract(owner), "The owner must be able to open the dog's menu");
+                    h.assertTrue(GameTestPlayers.interact(owner, dog, MAIN).consumesAction()
+                                    && ItemStack.matches(owner.getOffhandItem(), reward)
+                                    && dog.celebrationBow(1) == 0 && dog.isOrderedToSit()
+                                    && !FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
+                            "A crouched empty main hand must take the owner-menu path without feeding or carrying the dog");
+
+                    owner.setShiftKeyDown(false);
                     h.assertTrue(GameTestPlayers.interact(owner, dog, MAIN) == InteractionResult.PASS
-                                    && ItemStack.matches(owner.getOffhandItem(), reward),
-                            "A crouched empty main hand intercepted the treat in the offhand");
+                                    && ItemStack.matches(owner.getOffhandItem(), reward)
+                                    && dog.celebrationBow(1) == 0 && dog.isOrderedToSit(),
+                            "A standing empty main hand must pass to the offhand treat without changing the sit order");
                 }
                 GameTestPlayers.interact(owner, dog, hand);
                 h.assertTrue(dog.isAlive() && h.getLevel().getEntity(dog.getUUID()) == dog && dog.isOrderedToSit()
                                 && dog.celebrationBow(1) > 0 && ItemStack.matches(owner.getItemInHand(hand), reward.copyWithCount(1))
                                 && ItemStack.matches(owner.getItemBySlot(EquipmentSlot.CHEST), frontpack)
                                 && !FrontpackAttachments.pack(owner).hasCarriedFrenchie(),
-                        "Crouch-feeding must use exactly one treat without picking up the dog or changing its sit order"
+                        "Feeding must use exactly one treat without picking up the dog or changing its sit order"
                                 + " (hand=" + hand + ", wearing pack=" + wearingPack + ")");
                 owner.setItemInHand(hand, ItemStack.EMPTY);
                 dog.discard();

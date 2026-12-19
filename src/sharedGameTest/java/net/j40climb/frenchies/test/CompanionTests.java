@@ -69,6 +69,9 @@ public record CompanionTests(
         var yard = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "companion_yard");
         //? if neoforge && <26.1 {
         /*if (net.neoforged.fml.ModList.get().isLoaded("create")) {
+            registerStructureTest(defaultEnv, "create_conductor_wolf", yard, 1400, h -> CreateConductorGameTests.run(h, false));
+            registerStructureTest(defaultEnv, "create_conductor_frenchie", yard, 1400, h -> CreateConductorGameTests.run(h, true));
+            registerStructureTest(defaultEnv, "create_conductor_whistle", yard, 1400, CreateConductorGameTests::whistle);
             registerPlayTest(yard, "create_exercise_wheel", 150, OfficialCreateTests::wheel);
             registerPlayTest(yard, "create_wrench_logistics", 400, OfficialCreateTests::logistics);
         } else {
@@ -174,13 +177,6 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "companion_fetch_charge_wall", yard, 120, h -> ToyThrowTests.impact(h, false));
         registerStructureTest(defaultEnv, "companion_fetch_charge_entity", yard, 120, h -> ToyThrowTests.impact(h, true));
         registerStructureTest(defaultEnv, "companion_fetch_charge_cancel", yard, 100, ToyThrowTests::cancel);
-        //? if <26.1 && neoforge {
-        /*if (net.neoforged.fml.ModList.get().isLoaded("create")) {
-            registerStructureTest(defaultEnv, "create_conductor_wolf", yard, 1400, h -> CreateConductorGameTests.run(h, false));
-            registerStructureTest(defaultEnv, "create_conductor_frenchie", yard, 1400, h -> CreateConductorGameTests.run(h, true));
-            registerStructureTest(defaultEnv, "create_conductor_whistle", yard, 1400, CreateConductorGameTests::whistle);
-        }
-        *///?}
         registerStructureTest(defaultEnv, "companion_captain", yard, 550, CompanionTravelTests::captain);
         registerTest(defaultEnv, "dog_treat_registration", DogTreatGameTests::registration);
         if (DogTreatGameTests.hasFarmersDelight()) {
