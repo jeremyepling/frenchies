@@ -1,6 +1,6 @@
 # Optional integrations
 
-Verified provider versions, player controls and evidence for the optional integrations. Tests were run on 2026-12-01; the records below distinguish server gameplay, real client captures and remaining limitations.
+Verified provider versions, player controls and evidence for the optional integrations. The original 26.1.2 and 26.3 checks date from 2026-12-01.
 
 ## Provider matrix
 
@@ -15,10 +15,13 @@ All providers are optional and are not bundled.
 
 On 1.21.1, Waystones 21.1.47 with Balm 21.0.67 supports both loaders. On NeoForge, use Sophisticated Backpacks 3.26.23.2263 with Core 1.5.42.2496. Use the corresponding Minecraft build of each mod.
 
+On 26.4 and 26.4.1, the Waystones development runtime uses Waystones 26.4.0.1, Balm 26.4.0.3 and Shogi 26.4.0.2 on both loaders. Use `-PwithCurios=true` on NeoForge for the regular front pack in the Body slot with Curios 18.0.0-beta.2. The dog-worn Sophisticated Backpack requires a separate provider, which has no matching release for these targets.
+
 ## Official Create
 
 On 1.21.1 NeoForge, official Create 6.0.10 enables the exercise wheel, wrench routes and train conductor. See the [yard walkthrough](manual-playtest.md#create-yard-quick-start). Run the provider tests with `./gradlew :1.21.1-neoforge:runGameTestServer -PwithCreate=true '-PgameTestFilter=frenchies:create_*'`.
- The 26.x builds have no Create dependency. Back up older saves before removing mods. Use Clear Route on a dog with retained cargo and keep an empty inventory slot for the recovered stack.
+
+The 26.x builds have no Create dependency. Back up older saves before removing mods. Use Clear Route on a dog with retained cargo and keep an empty inventory slot for the recovered stack.
 
 ## Waystones
 

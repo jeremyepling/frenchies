@@ -47,6 +47,7 @@ Use means right-click by default. When crouching, put the item you want to use i
 | Frenchie Front Pack | Equip on your chest and choose the carry action in your adult dog's menu. Crouch-use the air with an empty main hand to put the dog down, or call it out with the whistle. Choose a clear spot you can see. Powder snow supports your dog. If you remove the pack without a safe landing, the dog waits until you reach one. Compatible accessory mods also offer slots for regular packs. |
 | Dyes and water cauldron | Craft the pack with any of the 16 dyes or blend colors. Wash in a water cauldron to reset the color. |
 | Elytra and phantom membrane | Craft elytra with the pack to glide together. Repair the wings at an anvil with a membrane. |
+| Official Create on 1.21.1 NeoForge | Use the whistle on an exercise wheel to start or stop it. Crouch-use the wrench on your dog, then select the pickup block, receiving face and dog. For trains, lead the dog to a seat between controls and give it a schedule after assembly. |
 | Sophisticated Backpacks | Use a backpack on your tamed dog. Open or remove it through the dog's menu. Contents and upgrades stay with it. |
 | Farmer's Delight | Offer a Homemade Dog Biscuit, Chicken Training Treat or Hearty Dog Stew for a happy reaction. Stew returns the bowl. |
 | Waystone | Following dogs can travel with you when pet transport is enabled. Dogs riding separately stay in their vehicles until called. Leashed transport has its own setting. |

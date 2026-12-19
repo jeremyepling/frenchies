@@ -107,7 +107,7 @@ Your passenger stays awake on nighttime walks and can still warn you about nearb
 
 **Give it wings.** Combine a front pack and an elytra anywhere in the crafting grid. Wear the winged pack on your chest to glide with your dog's head peeking out in front. The recipe keeps the dye, remaining wing durability, and enchantments from both items, taking the higher level for matching enchantments. You can still dye the pouch and repair the wings with a phantom membrane at an anvil.
 
-**Wear it with armor.** On Fabric 1.21.1 a regular pack fits the **Cape** slot in Trinkets. On 26.x it fits the same slot in Trinkets Updated. On NeoForge through Minecraft 26.3 it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1.2. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby.
+**Wear it with armor.** On Fabric 1.21.1 a regular pack fits the **Cape** slot in Trinkets. On 26.x it fits the same slot in Trinkets Updated. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1.2. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby.
 
 ## Let your Frenchie wear a backpack
 
