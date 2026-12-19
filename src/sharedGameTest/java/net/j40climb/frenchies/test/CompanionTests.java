@@ -75,6 +75,19 @@ public record CompanionTests(
             registerStructureTest(defaultEnv, "create_conductor_whistle", yard, 1400, CreateConductorGameTests::whistle);
             registerPlayTest(yard, "create_exercise_wheel", 150, OfficialCreateTests::wheel);
             registerPlayTest(yard, "create_wrench_logistics", 400, OfficialCreateTests::logistics);
+            registerPlayTest(yard, "create_exercise_wheel_power", 1550, ExerciseWheelGameTests::power);
+            registerPlayTest(yard, "create_exercise_wheel_custody", 420, ExerciseWheelGameTests::custody);
+            registerPlayTest(yard, "create_wrench_chest", 400, CreateLogisticsGameTests::chest);
+            registerPlayTest(yard, "create_wrench_unreachable", 600, CreateLogisticsGameTests::unreachablePile);
+            registerPlayTest(yard, "create_wrench_boundary", 500, CreateLogisticsGameTests::boundaryResume);
+            registerPlayTest(yard, "create_wrench_chute_depot", 500, CreateLogisticsGameTests::chuteToDepot);
+            registerPlayTest(yard, "create_wrench_recovery", 650, CreateLogisticsGameTests::recovery);
+            registerPlayTest(yard, "create_wrench_reserved", 600, CreateLogisticsGameTests::reservedAndObstructed);
+            registerPlayTest(yard, "create_wrench_belt", 400, CreateLogisticsGameTests::belt);
+            registerPlayTest(yard, "create_wrench_unloaded", 1200, CreateLogisticsGameTests::unloadedDestination);
+            if (net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")) {
+                registerPlayTest(yard, "create_wrench_backpack", 400, CreateLogisticsGameTests::activityExclusivity);
+            }
         } else {
             registerPlayTest(yard, "create_absent", 20, MissingCreateTests::recoverCargo);
         }
