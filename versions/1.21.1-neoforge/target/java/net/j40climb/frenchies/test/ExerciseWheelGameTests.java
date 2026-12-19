@@ -182,7 +182,7 @@ final class ExerciseWheelGameTests {
                 })
                 .thenWaitUntil(() -> station.speed(8))
                 .thenExecute(() -> {
-                    owner.snapTo(h.absoluteVec(new Vec3(7.5, 1, 2.5)), 0, 0);
+                    owner.moveTo(h.absoluteVec(new Vec3(7.5, 1, 2.5)), 0, 0);
                     CompanionWhistleTests.whistle(owner, false);
                 })
                 .thenWaitUntil(() -> {
