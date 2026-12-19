@@ -158,6 +158,7 @@ public record CompanionTests(
         registerPlayTest(yard, "play_bubble_pops", 260, BubblePlayTests::pops);
         registerPlayTest(yard, "play_bubble_group", 250, h -> BubblePlayTests.group(h, false));
         registerPlayTest(yard, "play_bubble_bed_stay", 250, BubblePlayTests::huntBesideBedStay);
+        registerPlayTest(yard, "play_bubble_separation", 130, BubblePlayTests::separateFromStayingDog);
         registerPlayTest(yard, "play_bubble_repeat", 260, h -> BubblePlayTests.group(h, true));
         registerPlayTest(yard, "play_bubble_vertical", 120, BubblePlayTests::vertical);
         registerPlayTest(yard, "play_bubble_delivery", 150, BubblePlayTests::delivery);

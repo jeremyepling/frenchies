@@ -220,6 +220,51 @@ final class BubblePlayTests {
         group(h, false, true);
     }
 
+    static void separateFromStayingDog(GameTestHelper h) {
+        var owner = CompanionTravelTests.player(h, 8.5, 2.5);
+        var staying = stayBesidePuff(h, owner);
+        var hunter = h.spawn(FrenchieRegistry.FRENCHIE.get(), 5, 1, 5);
+        hunter.tame(owner);
+        hunter.standUp();
+        var start = new Vec3[1];
+        var parked = new Vec3[1];
+        var target = new PlayBubbleEntity[1];
+        var pops = contactSounds(owner);
+
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(hunter.onGround() && staying.onGround(),
+                        "Both dogs must be grounded before setting up the separation"))
+                .thenExecute(() -> {
+                    start[0] = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(5, 1, 5)));
+                    double contact = (hunter.getBbWidth() + staying.getBbWidth()) * 0.5 - 0.02;
+                    parked[0] = start[0].add(-contact, 0, 0);
+                    // Hold the bed-stay dog at the contact edge so wandering cannot clear the overlap.
+                    staying.setNoAi(true);
+                    staying.snapTo(parked[0], 0, 0);
+                    staying.setDeltaMovement(Vec3.ZERO);
+                    hunter.snapTo(start[0], -90, 0);
+                    hunter.setDeltaMovement(Vec3.ZERO);
+                    h.assertTrue(staying.isStayingAtPetBed()
+                                    && hunter.getBoundingBox().intersects(staying.getBoundingBox()),
+                            "Fixture needs a live staying dog just inside the hunter's collision edge");
+                    h.assertTrue(!PlaySafety.clearGroundSegment(hunter, start[0], start[0].add(0.73, 0, 0)),
+                            "The ordinary sweep must include the initial overlap");
+                    target[0] = bubble(h, hunter, 0.97, 1.25);
+                    seedDirectPops(List.of(target[0]));
+                })
+                .thenWaitUntil(() -> h.assertTrue(hunter.getX() - start[0].x > 0.35
+                                && !hunter.getBoundingBox().intersects(staying.getBoundingBox()),
+                        "The bubble hunter could not take a clear step away from the staying dog"))
+                .thenWaitUntil(() -> h.assertTrue(target[0].isRemoved() && pops.count() == 1,
+                        "The hunter did not pop the original bubble after separating"))
+                .thenExecute(() -> {
+                    h.assertTrue(staying.isStayingAtPetBed() && !staying.bubblePlay().engaged()
+                                    && staying.position().distanceToSqr(parked[0]) < 0.01,
+                            "The step displaced the bed-stay dog or started a chase for it");
+                    pops.close();
+                    CompanionTravelTests.disconnect(owner);
+                }).thenSucceed();
+    }
+
     private static void group(GameTestHelper h, boolean repeat, boolean withBedStay) {
         var owner = blower(h, 5.5, 2.5);
         owner.setXRot(0);
