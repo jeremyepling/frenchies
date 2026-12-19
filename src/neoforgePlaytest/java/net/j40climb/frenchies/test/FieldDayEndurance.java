@@ -145,8 +145,9 @@ final class FieldDayEndurance {
             return "PASS saved batch " + issued + " in flight after " + ticks + " ticks, first paused, second active, reunions=" + reunions;
         }
         if (followDeadline != 0) {
-            var buddy = level.getEntity(second.companion);
-            check(ticks <= followDeadline, "Follower stalled at " + buddy.position());
+            var buddy = (FrenchieEntity) level.getEntity(second.companion);
+            if (ticks > followDeadline) throw new AssertionError("Follower stalled " + followState(buddy));
+            if ((followDeadline - ticks) % 50 == 0) System.out.println("Field Day waiting " + followState(buddy));
             if (buddy.distanceTo(second.owner) <= 7) {
                 reunions++;
                 followDeadline = 0;
@@ -165,12 +166,31 @@ final class FieldDayEndurance {
             int x = level.getEntity(second.companion).getX() < -35 ? -20 : -50;
             second.owner.moveTo(x + 0.5, 64, 46.5, 0, 0);
             followDeadline = ticks + 200;
+            System.out.println("Field Day departure " + followState((FrenchieEntity) level.getEntity(second.companion)));
         }
         issued++;
         deadline = ticks + 600;
         first.drop();
         second.drop();
         return null;
+    }
+
+    private String followState(FrenchieEntity dog) {
+        var owner = second.owner;
+        var goals = dog.goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning())
+                .map(goal -> goal.getGoal().getClass().getName()).toList();
+        return "phase=" + phase + " tick=" + ticks + " issued=" + issued + " reunions=" + reunions
+                + " owner=" + owner.position() + " connected=" + owner.connection.getConnection().isConnected()
+                + " online=" + (level.getServer().getPlayerList().getPlayer(owner.getUUID()) == owner)
+                + " alive=" + owner.isAlive() + " grounded=" + owner.onGround() + " spectator=" + owner.isSpectator()
+                + " floor=" + level.getBlockState(owner.blockPosition().below())
+                + " dog=" + dog.getUUID() + " at=" + dog.position() + " ageTicks=" + dog.tickCount
+                + " ticking=" + level.isPositionEntityTicking(dog.blockPosition())
+                + " floor=" + level.getBlockState(dog.blockPosition().below())
+                + " ownerResolved=" + (dog.getOwner() == owner) + " unableToFollow=" + dog.unableToMoveToOwner()
+                + " noAI=" + dog.isNoAi() + " grounded=" + dog.onGround() + " asleep=" + dog.isFrenchieSleeping()
+                + " sitting=" + dog.isOrderedToSit() + " stay=" + dog.isStayingAtPetBed() + " pose=" + dog.playPose()
+                + " job=" + dog.hasCompanionJob() + " pathDone=" + dog.getNavigation().isDone() + " goals=" + goals;
     }
 
     private final class Team {
