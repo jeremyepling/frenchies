@@ -12,7 +12,10 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 public final class LogisticsPlatform {
     //? if neoforge && <26.1 {
-    /*public static boolean available() { return ModList.get().isLoaded("create"); }
+    /*public static boolean available() {
+        var mods = ModList.get();
+        return mods != null && mods.isLoaded("create");
+    }
 
     public static boolean destination(ServerLevel level, BlockPos pos, Direction side) {
         return available() && level.hasChunkAt(pos)

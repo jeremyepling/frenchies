@@ -32,8 +32,11 @@ $Loader = $Loader.ToLowerInvariant()
 if ('backpack' -in $Scenario -and $Loader -ne 'neoforge') {
     throw 'The Sophisticated Backpacks scenario requires -Loader neoforge.'
 }
-if (('backpack' -in $Scenario -or 'kitchen' -in $Scenario) -and $Target -notin '26.1.2', '26.3') {
-    throw 'The pinned kitchen and backpack providers are available for Minecraft 26.1.2 and 26.3.'
+if ('backpack' -in $Scenario -and $Target -notin '1.21.1', '26.1.2', '26.3') {
+    throw 'The pinned backpack providers are available for Minecraft 1.21.1, 26.1.2 and 26.3.'
+}
+if ('kitchen' -in $Scenario -and ($Target -eq '1.21.1' -or ($Loader -eq 'neoforge' -and $Target -like '26.4*'))) {
+    throw 'The scripted kitchen needs Minecraft 26.1.2 or 26.3 on either loader, or 26.4 or 26.4.1 on Fabric.'
 }
 if ($Target -eq '1.21.1') {
     if ($All) { $Scenario = @($Scenario | Where-Object { $_ -ne 'adventureflight' }) }

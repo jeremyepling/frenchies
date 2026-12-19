@@ -22,6 +22,7 @@ import tld.unknown.baubles.api.Baubles;
 //? if neoforge {
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
+//?}
 
 import javax.imageio.ImageIO;
 import java.io.IOException;
@@ -152,6 +153,7 @@ final class AccessoryFrontpackPlaytest {
         }
     }
 
+    //?}
 
     //? if neoforge && >=26.1 && <26.3 {
     private static final class BaublesBody implements Slot {
