@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.playtest;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -11,6 +12,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -22,8 +24,13 @@ final class CompanionServer {
 
     static final UUID CAPTAIN = UUID.fromString("6ead329d-1399-4e5b-a646-d01716fccfdc");
     static final UUID RETRIEVER = UUID.fromString("eadfad9e-2071-47fd-95c9-86405af347d1");
-    private enum Stage { CAPTAIN, FETCH, RETURN, FINISH, CROUCH, PICKUP, GLIDE }
+    private static final Vec3 THROWER_START = new Vec3(17.75, 200, 0.5);
+    private static final Vec3 RETRIEVER_START = new Vec3(14, 200, 0.5);
+    private enum Stage { CAPTAIN, PREPARE_FETCH, FETCH, RETURN, FINISH, CROUCH, PICKUP, GLIDE }
     private static Stage stage = Stage.CAPTAIN;
+    private static long fetchDeadline;
+    private static PlayPose fetchPose = PlayPose.NONE;
+    private static int observedRears;
 
     static boolean finished(ServerPlayer owner, ServerPlayer visitor, Path root) {
         var level = PlaytestLevel.of(owner);
@@ -32,18 +39,42 @@ final class CompanionServer {
             case CAPTAIN -> {
                 if (!CaptainCourse.finished(owner, visitor)) return false;
                 visitor.stopRiding();
-                var start = new BlockPos(15, 200, 0);
-                spawn(visitor, start, RETRIEVER).standUp();
-                visitor.teleportTo(level, start.getX() + 2.8, start.getY(), start.getZ() + 0.5, Set.of(), 90, 15, true);
+                var dog = spawn(visitor, BlockPos.containing(RETRIEVER_START), RETRIEVER);
+                // Start at the far edge of the lap, 1.25 blocks past its center. This
+                // gives the dog a clear tangent instead of making it find the ring first.
+                dog.snapTo(RETRIEVER_START, 180, 0);
+                dog.sitDown();
+                visitor.teleportTo(level, THROWER_START.x, THROWER_START.y, THROWER_START.z, Set.of(), 90, 15, true);
+                fetchDeadline = level.getGameTime() + 100;
+                stage = Stage.PREPARE_FETCH;
+            }
+            case PREPARE_FETCH -> {
+                var dog = (FrenchieEntity) level.getEntity(RETRIEVER);
+                require(level.getGameTime() < fetchDeadline, "Thrower and retriever did not settle on the fetch platform");
+                if (dog == null || !dog.onGround() || !visitor.onGround() || visitor.isPassenger()
+                        || visitor.position().distanceToSqr(THROWER_START) > 0.04) return false;
+                dog.standUp();
                 visitor.getInventory().setItem(8, visitor.getMainHandItem().copyAndClear());
                 var toy = new ItemStack(FrenchieRegistry.SQUEAKY_TOY.get());
                 toy.set(DataComponents.CUSTOM_NAME, Component.literal("The pocket squeaker"));
                 visitor.setItemInHand(InteractionHand.MAIN_HAND, toy);
                 visitor.sendSystemMessage(Component.literal("FF fixture throw"));
+                fetchDeadline = level.getGameTime() + 700;
                 stage = Stage.FETCH;
             }
             case FETCH -> {
                 var dog = (FrenchieEntity) level.getEntity(RETRIEVER);
+                require(dog != null, "The retriever disappeared before picking up the toy");
+                if (fetchPose != dog.playPose()) {
+                    fetchPose = dog.playPose();
+                    if (fetchPose == PlayPose.FETCH_REAR) observedRears++;
+                }
+                if (level.getGameTime() >= fetchDeadline) {
+                    throw new IllegalStateException("Fetch never reached toy pickup. Current pose=" + fetchPose
+                            + ", server rears=" + observedRears + ", run=" + frameExists(root, "fetch-run")
+                            + ", rear1=" + frameExists(root, "fetch-rear-1") + ", rear2=" + frameExists(root, "fetch-rear-2")
+                            + ", ready=" + frameExists(root, "fetch-ready") + ", released=" + frameExists(root, "toy-charge-released"));
+                }
                 if (!dog.getOffhandItem().is(FrenchieRegistry.SQUEAKY_TOY.get())) return false;
                 require(visitor.getMainHandItem().isEmpty(), "Throw duplicated the toy");
                 require(dog.distanceToSqr(visitor) > 2.5 * 2.5, "Fixture throw was too short to test the return");
