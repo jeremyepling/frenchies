@@ -3,7 +3,6 @@ package net.j40climb.frenchies.playtest;
 import com.mojang.logging.LogUtils;
 import net.j40climb.frenchies.Frenchies;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
-import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -81,10 +80,9 @@ public final class DeliveryMultiplayerClient {
                 if (DeliveryPlaytest.pressLabel(mc, "FFVisitor")) step = Step.PREVIEW;
             }
             case PREVIEW -> {
-                if (!(mc.screen instanceof DeliveryScreen) || !mc.screen.getNarrationMessage().getString().contains("FFVisitor")
-                        || !mc.screen.getNarrationMessage().getString().contains(Component.translatable("dimension.minecraft.overworld").getString())
-                        || !mc.screen.getNarrationMessage().getString().contains(DeliveryPlaytest.eta(DeliveryMultiplayerServer.ETA))
-                        || ++frames < 5) return;
+                if (!DeliveryPlaytest.isConfirmation(mc.screen) || ++frames < 5) return;
+                DeliveryPlaytest.requireOverworldPreview(mc.screen.getNarrationMessage().getString(),
+                        "FFVisitor", DeliveryMultiplayerServer.ETA);
                 //? if <26.3 {
                 Screenshot.grab(mc.gameDirectory, "courier-envelope.png", mc.getMainRenderTarget(), 1, ignored -> {});
                 //?} else {

@@ -8,7 +8,6 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryScreen;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
@@ -39,6 +38,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static net.j40climb.frenchies.playtest.CourierParcel.parcel;
@@ -271,17 +271,30 @@ final class DeliveryPlaytest {
 
     private static void chooseHome(Playtest t, int expectedSeconds) {
         press(t, "home");
-        t.awaitClient("Preview Your bed and the confirmation-to-arrival ETA with the bundle in hand", mc ->
-                mc.screen instanceof DeliveryScreen && mc.screen.getTitle().equals(Component.translatable("frenchie.frenchies.delivery.confirm_title"))
-                        && ItemStack.matches(mc.player.getMainHandItem(), parcel())
-                        && mc.screen.getNarrationMessage().getString().contains(Component.translatable("frenchie.frenchies.delivery.home").getString())
-                        && mc.screen.getNarrationMessage().getString().contains(Component.translatable("dimension.minecraft.overworld").getString())
-                        && mc.screen.getNarrationMessage().getString().contains(eta(expectedSeconds))
-                        && !mc.screen.getNarrationMessage().getString().contains(BED.toShortString()));
+        t.awaitClient("Open the delivery confirmation", mc -> isConfirmation(mc.screen));
+        t.client("Preview Your bed and the confirmation-to-arrival ETA with the bundle in hand", mc -> {
+            String narration = mc.screen.getNarrationMessage().getString();
+            requireOverworldPreview(narration, Component.translatable("frenchie.frenchies.delivery.home").getString(),
+                    expectedSeconds);
+            Playtest.require(ItemStack.matches(mc.player.getMainHandItem(), parcel()),
+                    "The preview changed the parcel before confirmation: " + mc.player.getMainHandItem());
+            Playtest.require(!narration.contains(BED.toShortString()), "The preview shows bed coordinates: " + narration);
+        });
     }
 
-    static String eta(int seconds) {
-        return Component.translatable("frenchie.frenchies.delivery.seconds", seconds).getString();
+    static boolean isConfirmation(Screen screen) {
+        return screen instanceof DeliveryScreen
+                && screen.getTitle().equals(Component.translatable("frenchie.frenchies.delivery.confirm_title"));
+    }
+
+    static void requireOverworldPreview(String narration, String recipient, int expectedSeconds) {
+        String dimension = Component.translatableWithFallback("dimension.minecraft.overworld", "minecraft:overworld").getString();
+        String arrival = Component.translatable("frenchie.frenchies.delivery.seconds", expectedSeconds).getString();
+        Playtest.require(narration.contains(recipient), "Expected recipient " + recipient + " in: " + narration);
+        Playtest.require(narration.lines().anyMatch(dimension::equals),
+                "Expected dimension " + dimension + " on its own line in: " + narration);
+        Playtest.require(Pattern.compile("(?<!\\d)" + Pattern.quote(arrival)).matcher(narration).find(),
+                "Expected ETA " + arrival + " in: " + narration);
     }
 
     private static void press(Playtest t, String action, Object... args) {
