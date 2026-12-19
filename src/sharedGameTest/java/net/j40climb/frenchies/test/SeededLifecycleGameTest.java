@@ -14,7 +14,6 @@ import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 //? if <26.3 {
@@ -483,7 +482,7 @@ final class SeededLifecycleGameTest {
     private void approach(FrenchieEntity dog) {
         var relative = h.relativeVec(dog.position());
         double z = relative.z < 3 ? relative.z + 1.4 : relative.z - 1.4;
-        moveOwner(h.absoluteVec(new Vec3(Mth.clamp(relative.x, 1.5, 8.5), 1, Mth.clamp(z, 1.5, 8.5))), 0);
+        moveOwner(h.absoluteVec(new Vec3(Math.clamp(relative.x, 1.5, 8.5), 1, Math.clamp(z, 1.5, 8.5))), 0);
     }
 
     private void moveOwner(Vec3 position, float pitch) {
