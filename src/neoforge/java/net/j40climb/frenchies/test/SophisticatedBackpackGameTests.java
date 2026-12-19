@@ -1,7 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import com.mojang.authlib.GameProfile;
-import io.netty.channel.embedded.EmbeddedChannel;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
@@ -11,9 +11,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
@@ -28,7 +26,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.neoforged.neoforge.network.handling.MainThreadPayloadHandler;
 import net.neoforged.neoforge.network.handling.ServerPayloadContext;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackSettingsContainerMenu;
@@ -172,6 +169,25 @@ final class SophisticatedBackpackGameTests {
             h.assertTrue(loaded.isOwnedBy(owner) && !loaded.backpackAppearance().isEmpty() && dog.isRemoved(),
                     "Loading the saved dog lost the backpack appearance, owner or entity identity");
 
+            // Simulate a missing provider and a subsequent restart with that item ID restored.
+            var saved = CompanionNbt.save(loaded);
+            var stored = (CompoundTag) saved.get("FrenchieBackpack");
+            var originalId = stored.get("id").copy();
+            stored.putString("id", "absent_provider:gold_backpack");
+            var unavailable = CompanionTravelTests.reload(h, loaded, saved);
+            var spare = new ItemStack(ModItems.IRON_BACKPACK.get());
+            owner.setItemInHand(MAIN, spare.copy());
+            click(owner, unavailable, MAIN);
+            var resaved = CompanionNbt.save(unavailable);
+            h.assertTrue(!unavailable.backpack().available() && unavailable.backpackAppearance().isEmpty()
+                            && ItemStack.matches(owner.getMainHandItem(), spare)
+                            && stored.equals(resaved.get("FrenchieBackpack")),
+                    "A new pack replaced an unresolved backpack or resaving changed the stored data");
+            owner.setItemInHand(MAIN, ItemStack.EMPTY);
+            ((CompoundTag) resaved.get("FrenchieBackpack")).put("id", originalId);
+            loaded = CompanionTravelTests.reload(h, unavailable, resaved);
+            pack.assertExact(h, loaded.backpack().wornStack());
+
             owner.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
             owner.setShiftKeyDown(true);
             click(owner, loaded, MAIN);
@@ -206,11 +222,7 @@ final class SophisticatedBackpackGameTests {
         var level = h.getLevel();
         var cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
         var player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {};
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        // Sophisticated Core sends its first play payload during the player login event.
-        NetworkRegistry.configureMockConnection(connection);
-        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        GameTestPlayers.join(h, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         player.snapTo(h.absoluteVec(new Vec3(x, 1, 4.5)), 0, 0);
         return player;
@@ -287,11 +299,14 @@ final class SophisticatedBackpackGameTests {
         void assertExact(GameTestHelper h, ItemStack actual) {
             h.assertTrue(ItemStack.matches(expected, actual), "The original tier, name or item components changed");
             var wrapper = BackpackWrapper.fromStack(actual);
-            h.assertTrue(wrapper.getContentsUuid().orElseThrow().equals(id)
-                            && wrapper.getMainColor() == MAIN_COLOR && wrapper.getAccentColor() == ACCENT_COLOR
-                            && ItemStack.matches(wrapper.getInventoryHandler().getStackInSlot(0), contents)
-                            && ItemStack.matches(wrapper.getUpgradeHandler().getStackInSlot(0), upgrade),
-                    "The original backpack UUID, dye, named contents or upgrade changed");
+            h.assertTrue(wrapper.getContentsUuid().orElseThrow().equals(id), "The storage UUID changed");
+            // 1.21.1 stores opaque ARGB. ItemStack.matches above also checks the complete dye components.
+            h.assertTrue((wrapper.getMainColor() & 0xFFFFFF) == MAIN_COLOR
+                            && (wrapper.getAccentColor() & 0xFFFFFF) == ACCENT_COLOR, "The dye changed");
+            h.assertTrue(ItemStack.matches(wrapper.getInventoryHandler().getStackInSlot(0), contents),
+                    "The named contents changed");
+            h.assertTrue(ItemStack.matches(wrapper.getUpgradeHandler().getStackInSlot(0), upgrade),
+                    "The installed upgrade changed");
         }
     }
 }

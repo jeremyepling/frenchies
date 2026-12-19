@@ -4,14 +4,11 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-//? if >=26.1 {
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.fml.ModList;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
-//?}
 
 public final class DogBackpackIntegration {
-    //? if >=26.1 {
     public static final String HANDLER = "frenchies:dog_backpack";
     private static final String BACKPACKS = "sophisticatedbackpacks";
     private static final String CORE = "sophisticatedcore";
@@ -21,7 +18,11 @@ public final class DogBackpackIntegration {
     private DogBackpackIntegration() {}
 
     public static void initialize() {
+        //? if >=26.1 {
         enabled = supports(BACKPACKS, "3.26.23") && supports(CORE, "1.5.44");
+        //?} else {
+        /*enabled = supports(BACKPACKS, "3.26.23") && supports(CORE, "1.5.42");
+        *///?}
         if (enabled) {
             displayContext = ItemDisplayContext.valueOf("SOPHISTICATEDBACKPACKS_WORN");
             SophisticatedDogBackpack.register();
@@ -63,13 +64,4 @@ public final class DogBackpackIntegration {
     public static boolean shouldHandle(CustomPacketPayload payload, ServerPlayer player) {
         return SophisticatedDogBackpack.shouldHandle(payload, player);
     }
-    //?} else {
-    /*private DogBackpackIntegration() {}
-
-    static boolean enabled() { return false; }
-    static boolean isBackpack(ItemStack stack) { return false; }
-    static ItemDisplayContext displayContext() { return ItemDisplayContext.NONE; }
-    static void open(ServerPlayer owner, FrenchieEntity dog) {}
-    static void close(ServerPlayer owner, FrenchieEntity dog) {}
-    *///?}
 }

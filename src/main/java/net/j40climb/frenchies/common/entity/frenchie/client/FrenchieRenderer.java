@@ -63,8 +63,8 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         addLayer(new SnowCoatLayer(this));
         addLayer(new FlotationVestLayer(this));
         addLayer(new AdventureOutfitLayer(this));
-        //? if >=26.1 {
         addLayer(new DogBackpackLayer(this));
+        //? if >=26.1 {
         itemResolver = context.getItemModelResolver();
         //?}
         addLayer(new FrenchieMouthLayer(this));

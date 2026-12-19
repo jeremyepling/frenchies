@@ -39,6 +39,7 @@ public final class Playtest {
     private long deadline;
     private CompletableFuture<Boolean> pending;
     private boolean finished;
+    private int framesLeft;
     //? if >=26.3 {
     /*private final CopyUpgradePrompt upgrade = new CopyUpgradePrompt();
     *///?}
@@ -69,8 +70,8 @@ public final class Playtest {
         *///?}
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
-            //? if >=26.1 {
             case "backpack" -> BackpackPlaytest.steps(this, phase);
+            //? if >=26.1 {
             case "kitchen" -> DogTreatKitchenPlaytest.steps(this, phase);
             case "adventureflight" -> AdventureOutfitPlaytest.flight(this, phase);
             //?}
@@ -104,6 +105,17 @@ public final class Playtest {
 
     void awaitClient(String name, Predicate<Minecraft> ready) {
         steps.add(new Step(name, mc -> CompletableFuture.completedFuture(ready.test(mc))));
+    }
+
+    // Several client ticks can precede a single render, especially when the world first loads.
+    void settleFrames(int count) {
+        client("Prepare the next view", mc -> framesLeft = count);
+        awaitClient("Wait for the view to render", mc -> framesLeft == 0);
+    }
+
+    @SubscribeEvent
+    public static void afterFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post event) {
+        if (active != null && active.framesLeft > 0) active.framesLeft--;
     }
 
     void screenshot(String stem) {

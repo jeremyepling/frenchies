@@ -125,7 +125,7 @@ try {
         $gameDir = Join-Path $runRoot $name
         $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
         $scenarioOptions = @($options)
-        if ($name -eq 'backpack') {
+        if ($name -eq 'backpack' -and !($accessories -like '*sophisticatedbackpacks-*.jar')) {
             $scenarioOptions += '-PwithSophisticatedBackpacks'
         }
         if ($name -eq 'kitchen') { $scenarioOptions += '-PfarmersDelight=true' }
