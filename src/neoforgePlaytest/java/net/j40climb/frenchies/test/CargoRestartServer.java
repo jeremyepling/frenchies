@@ -56,6 +56,7 @@ public final class CargoRestartServer {
     private static Step step;
     private static int ticks;
     private static int since;
+    private static FieldDayEndurance endurance;
 
     @SubscribeEvent
     public static void start(ServerStartedEvent event) throws IOException {
@@ -64,16 +65,15 @@ public final class CargoRestartServer {
         root = Path.of(path).toRealPath();
         var server = event.getServer();
         require(server.getWorldPath(LevelResource.ROOT).toRealPath().equals(root.resolve("server/world")), "Wrong world");
-        server.overworld().getChunkSource().addRegionTicket(TicketType.FORCED, YARD, 2, YARD);
         phase = Integer.parseInt(Files.readString(root.resolve("phase")).trim());
+        if (Files.exists(root.resolve("endurance-ticks"))) {
+            endurance = new FieldDayEndurance(server.overworld(), root, phase);
+            return;
+        }
+        server.overworld().getChunkSource().addRegionTicket(TicketType.FORCED, YARD, 2, YARD);
         step = phase == 1 ? Step.SETUP : Step.REOPEN;
         if (phase == 2) id = UUID.fromString(Files.readString(root.resolve("dog-id")));
-        var cookie = CommonListenerCookie.createInitial(new GameProfile(OWNER, "CargoOwner"), false);
-        owner = new ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation());
-        var connection = new Connection(PacketFlow.SERVERBOUND);
-        new EmbeddedChannel(connection);
-        GameTestPlayers.configureConnection(connection);
-        server.getPlayerList().placeNewPlayer(connection, owner, cookie);
+        owner = connect(server.overworld(), OWNER, "CargoOwner");
         if (phase == 1) {
             var level = server.overworld();
             for (var floor : BlockPos.betweenClosed(PICKUP.offset(-3, 0, -4), PICKUP.offset(8, 0, 4))) {
@@ -83,18 +83,34 @@ public final class CargoRestartServer {
         }
     }
 
+    static ServerPlayer connect(ServerLevel level, UUID id, String name) {
+        var server = level.getServer();
+        var cookie = CommonListenerCookie.createInitial(new GameProfile(id, name), false);
+        var player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
+        var connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        GameTestPlayers.configureConnection(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        return player;
+    }
+
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post event) throws IOException {
         if (root == null) return;
         var level = event.getServer().overworld();
         String outcome;
         try {
-            require(++ticks < 600, "Timed out");
-            if (!CourierTrips.entitiesReady(level, YARD) || !advance(level)) return;
-            outcome = "PASS " + id + (phase == 1 ? " saved paused with 64 chest + 5 carried"
-                    : " reopened, stood paused, resumed once with 69 delivered");
-        } catch (AssertionError | RuntimeException error) {
-            outcome = "FAIL " + step + " " + error;
+            if (endurance != null) {
+                outcome = endurance.tick();
+                if (outcome == null) return;
+            } else {
+                require(++ticks < 600, "Timed out");
+                if (!CourierTrips.entitiesReady(level, YARD) || !advance(level)) return;
+                outcome = "PASS " + id + (phase == 1 ? " saved paused with 64 chest + 5 carried"
+                        : " reopened, stood paused, resumed once with 69 delivered");
+            }
+        } catch (AssertionError | RuntimeException | IOException error) {
+            outcome = "FAIL " + (endurance == null ? step : "Field Day") + " " + error;
             error.printStackTrace();
         }
         Files.writeString(root.resolve("phase-" + phase + ".result"), outcome);
