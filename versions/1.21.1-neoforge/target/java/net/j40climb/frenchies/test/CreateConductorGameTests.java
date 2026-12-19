@@ -18,6 +18,7 @@ import com.simibubi.create.content.trains.station.StationBlockEntity;
 import com.simibubi.create.content.trains.track.TrackBlock;
 import com.simibubi.create.content.trains.track.TrackShape;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
@@ -39,6 +40,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -57,6 +59,7 @@ public final class CreateConductorGameTests {
     private static final InteractionHand HAND = InteractionHand.MAIN_HAND;
     private static final BlockPos HOME_TRACK = new BlockPos(5, 1, 7);
     private static final BlockPos FAR_TRACK = new BlockPos(5, 1, 22);
+    private static final int TRACK_LENGTH = 28;
     private static final String HOME = "Conductor Home";
     private static final String FAR = "Conductor Far";
 
@@ -101,8 +104,9 @@ public final class CreateConductorGameTests {
     }
 
     private static GameTestSequence assemble(GameTestHelper h, Run course) {
-        var chunks = java.util.Set.copyOf(List.of(new net.minecraft.world.level.ChunkPos(course.home),
-                new net.minecraft.world.level.ChunkPos(course.far)));
+        // The seat and the ends of the carriage can cross a chunk edge beyond a station.
+        var chunks = ChunkPos.rangeClosed(new ChunkPos(course.origin.offset(3, 1, 0)),
+                new ChunkPos(course.origin.offset(8, 1, TRACK_LENGTH - 1))).toList();
         var source = h.getLevel().getChunkSource();
         var ticket = net.minecraft.server.level.TicketType.<Long>create("frenchie_rail", Long::compare);
         chunks.forEach(chunk -> source.addRegionTicket(ticket, chunk, 2, chunk.toLong()));
@@ -116,7 +120,10 @@ public final class CreateConductorGameTests {
             }
         });
         course.layTrack();
-        return h.startSequence().thenExecuteAfter(10, course::placeStations)
+        return h.startSequence().thenWaitUntil(() -> h.assertTrue(
+                        chunks.stream().allMatch(chunk -> CourierTrips.entitiesReady(h.getLevel(), chunk)),
+                        "The railway platform and carriage chunks have not started ticking"))
+                .thenExecuteAfter(10, course::placeStations)
                 .thenWaitUntil(() -> h.assertTrue(course.stationsReady(),
                         "Create did not attach both stations to the rail graph"))
                 .thenExecute(course::seatDog)
@@ -157,7 +164,7 @@ public final class CreateConductorGameTests {
 
         void layTrack() {
             // Lay out both ends of the line within ticking range of the test.
-            for (int z = 0; z < 28; z++) {
+            for (int z = 0; z < TRACK_LENGTH; z++) {
                 BlockPos rail = origin.offset(5, 1, z);
                 for (int x = -2; x <= 3; x++) {
                     BlockPos floor = rail.east(x).below();
@@ -339,7 +346,9 @@ public final class CreateConductorGameTests {
         }
 
         private void assertAboard() {
-            assertState.accept(aboard(), "No live owned dog with UUID " + dogId + " was seated on the Create carriage");
+            assertState.accept(aboard(), "No live owned dog with UUID " + dogId + " was seated on the Create carriage"
+                    + " [position=" + dog.position() + ", vehicle=" + dog.getVehicle()
+                    + ", removed=" + dog.getRemovalReason() + ", current=" + level.getEntity(dogId) + "]");
         }
 
         void retrieveSchedule() {
