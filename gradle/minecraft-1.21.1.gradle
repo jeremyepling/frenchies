@@ -1,7 +1,8 @@
+sourceSets.sharedGameTest.java.srcDir rootProject.file('versions/1.21.1/sharedGameTest')
+
 // Integrations using 26.x provider APIs and their dedicated test fixtures.
 tasks.withType(JavaCompile).configureEach {
-    exclude 'net/j40climb/frenchies/setup/WaystonesCompat.java',
-            'net/j40climb/frenchies/test/WaystonesGameTest.java',
+    exclude 'net/j40climb/frenchies/test/WaystonesGameTest.java',
             'net/j40climb/frenchies/playtest/DogTreatKitchenPlaytest.java'
 }
 

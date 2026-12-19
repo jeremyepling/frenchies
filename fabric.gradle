@@ -69,7 +69,7 @@ loom {
             def selector = providers.gradleProperty('gameTestFilter').orNull
             if (project.minecraft_version == '1.21.1' && selector != null) vmArg "-Dfrenchies.gameTestFilter=${selector}"
             else if (selector) vmArg "-Dfabric-api.gametest.filter=${selector}"
-            if (project.minecraft_version != '1.21.1' && providers.gradleProperty('gameTestWaystones').orNull == 'true') {
+            if (providers.gradleProperty('gameTestWaystones').orNull == 'true') {
                 vmArg '-Dfrenchies.gameTestWaystones=true'
             }
             vmArg "-Dfabric-api.gametest.report-file=${file('build/test-results/gametest.xml')}"
