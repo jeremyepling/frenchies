@@ -27,11 +27,6 @@ dependencies {
         if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
             runtimeOnly "maven.modrinth:7vxePowz:${minecraft_version == '26.1.2' ? '3s3vr72P' : 'dRScyUeE'}"
         }
-        if (providers.gradleProperty('withWaystones').getOrElse('false').toBoolean()) {
-            runtimeOnly "maven.modrinth:LOpKHB2A:${minecraft_version == '26.1.2' ? 'tFUGZ9Ij' : 'prbIOsDC'}"
-            runtimeOnly "maven.modrinth:MBAkmtvl:${minecraft_version == '26.1.2' ? 'GsjBKPJs' : 'MYj31XNG'}"
-            runtimeOnly "maven.modrinth:bi4iCmsw:${minecraft_version == '26.1.2' ? 'u9XumgCL' : '9gkJoFhj'}"
-        }
     }
 }
 

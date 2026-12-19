@@ -7,6 +7,10 @@ plugins {
     id 'idea'
 }
 
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
 ext.loader = 'neoforge'
 apply from: rootProject.file('gradle/shared.gradle')
 
@@ -146,9 +150,6 @@ neoForge {
 tasks.matching { it.name == 'runWorldPlaytest' }.configureEach {
     timeout = Duration.ofMinutes(4)
 }
-configurations {
-    runtimeClasspath.extendsFrom localRuntime
-}
 
 dependencies {
     def backpackVersions = [
@@ -170,11 +171,6 @@ if (minecraft_version != '1.21.1') {
     dependencies {
         if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
             localRuntime "curse.maven:farmers-delight-neoforged-1782500:${minecraft_version == '26.1.2' ? '9526832' : '9526885'}"
-        }
-        if (providers.gradleProperty('withWaystones').getOrElse('false').toBoolean()) {
-            localRuntime "maven.modrinth:LOpKHB2A:${minecraft_version == '26.1.2' ? 'TfAH91Gv' : 'CEfraVFf'}"
-            localRuntime "maven.modrinth:MBAkmtvl:${minecraft_version == '26.1.2' ? 'FgDdQRa6' : 'QcBcRJZb'}"
-            localRuntime "maven.modrinth:bi4iCmsw:${minecraft_version == '26.1.2' ? 'kt43miwb' : 'wFw6qDQV'}"
         }
     }
 }
