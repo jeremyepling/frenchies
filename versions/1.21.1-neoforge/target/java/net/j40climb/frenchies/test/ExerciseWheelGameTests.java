@@ -145,24 +145,34 @@ final class ExerciseWheelGameTests {
     }
 
     static void digWheelPack(GameTestHelper h) {
-        var owner = CompanionTravelTests.player(h, 5, 2);
+        var owner = CompanionTravelTests.player(h, 5.5, 4.5);
         var station = station(h, 4);
-        var dog = dog(h, owner, 5.5, 3.5, "Dig and wheel");
+        // Start centered over the eligible dirt, as in the shared digging test. The wheel is
+        // outside the patch, and reaching DIG does not depend on a path around its collision.
+        var patch = new BlockPos(6, 1, 5);
+        for (int x = 4; x <= 8; x++) {
+            for (int z = 3; z <= 7; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.DIRT);
+        }
+        var dog = h.spawn(FrenchieRegistry.FRENCHIE.get(), patch.getX(), patch.getY(), patch.getZ());
+        dog.setAge(0);
+        dog.tame(owner);
+        dog.standUp();
+        dog.setCustomName(Component.literal("Dig and wheel"));
         UUID id = dog.getUUID();
         CompanionRoster.tamed(owner, dog);
-        for (int x = 4; x <= 7; x++) {
-            for (int z = 2; z <= 4; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.DIRT);
-        }
-        var breakAt = h.absolutePos(new BlockPos(3, 1, 2));
+        var breakAt = h.absolutePos(new BlockPos(2, 1, 5));
         var whistle = new ItemStack(FrenchieRegistry.FRENCHIE_WHISTLE.get());
         h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog never landed at the dirt patch"))
                 .thenExecute(() -> {
-                    owner.setItemInHand(HAND, new ItemStack(Items.IRON_SHOVEL));
+                    h.assertTrue(dog.blockPosition().equals(h.absolutePos(patch))
+                                    && h.getLevel().getBlockState(dog.blockPosition().below()).is(Blocks.DIRT),
+                            "Dog did not spawn on the centered dirt patch");
                     // Exercise the goal directly so the shovel's random invitation cannot skip the interruption.
                     h.assertTrue(dog.requestDigging(breakAt), "The dog rejected the digging patch");
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.digStage() == PlayStages.Digging.DIG,
-                        "The cosmetic digging goal never reached the patch"))
+                        "Digging never reached DIG: stage=" + dog.digStage()
+                                + ", position=" + h.relativePos(dog.blockPosition()) + ", eligible=" + dog.canPlay()))
                 .thenExecute(() -> {
                     h.assertTrue(dog.getMouthItem().isEmpty(), "Digging had already produced a stick");
                     click(owner, station.pos, whistle);
@@ -172,14 +182,15 @@ final class ExerciseWheelGameTests {
                 })
                 .thenWaitUntil(() -> station.speed(8))
                 .thenExecute(() -> {
-                    owner.setYRot(180);
+                    owner.snapTo(h.absoluteVec(new Vec3(7.5, 1, 2.5)), 0, 0);
                     CompanionWhistleTests.whistle(owner, false);
                 })
                 .thenWaitUntil(() -> {
                     station.unassigned(id);
                     station.speed(0);
                     var recalled = live(h, owner, id);
-                    h.assertTrue(recalled.exerciseWheel() == null && recalled.canOwnerInteract(owner),
+                    h.assertTrue(recalled.exerciseWheel() == null && recalled.respondingToWhistle()
+                                    && recalled.canOwnerInteract(owner),
                             "Whistle did not disengage the wheel and call the dog into carry range");
                 })
                 .thenExecute(() -> {

@@ -23,6 +23,14 @@ The matrix checks fetch interrupted by a whistle and Sit, a sleeping dog's respo
 
 To reproduce a failure, keep the target, provider flags, seed and step count. Save the server log with the action history. The seed controls the requested sequence. Minecraft timing and pathfinding can vary between launches. The normal Gradle GameTest runner also accepts `FRENCHIES_LIFECYCLE_SEED` and `FRENCHIES_LIFECYCLE_STEPS` in its environment.
 
+### Field Day endurance
+
+From the same Headless launcher on Windows, run `./scripts/test_create_restart.ps1 -EnduranceTicks 3000`. The script locates the installed Minecraft workspace in the checkout’s parent directories. It copies the 1.21.1 NeoForge Field Day archive, uses its pinned providers and runs the checkout's Frenchies code. The baseline stays closed and unchanged.
+
+Two embedded Survival players own four dogs. One dog stays seated and one follows its moving owner. The other two haul named copper from the shared stockpile to separate barrels while wearing filled Sophisticated Backpacks. The test places reserved drops directly at the stockpile. It checks unauthorized wrench interactions, the contents of both packs, pending cargo on both routes and each owner's delivery total. The dedicated server stops with one route paused and one active, then reopens the same save. Only the owner may restart the paused route.
+
+The tick count applies to **each** phase. Allow extra time for startup, the in-flight save and final delivery. Check both `phase-*.result` files in the printed run directory. The CSVs sample loaded entities, chunks, tickets and server tick times every 100 ticks. Compare trends after startup and inspect the final quiet interval for retained resources. Timing depends on machine load, so the test reports these measurements without a hardware-specific pass threshold.
+
 ## Optional providers
 
 Use Python 3.11 or newer. The regular build still runs without optional integrations. The Optional integrations workflow reads all targets from `.github/mod-ci.json` and runs the providers pinned in [the matrix](../gradle/providers.json). From a guarded headless checkout, run `python -B scripts/provider_matrix.py run 1.21.1-neoforge` or pass several target IDs. A successful Gradle launch needs a fresh XML report with each expected Frenchies test present and passing. Scope the run to the Frenchies namespace because some provider jars include unrelated development tests.
