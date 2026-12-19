@@ -64,8 +64,10 @@ public final class CreateConductorGameTests {
     private static final String FAR = "Conductor Far";
 
     static void run(GameTestHelper h, boolean frenchie) {
+        // GameTest spaces the yards by 17 blocks. A 28-block railway would share track and
+        // station positions with later batches. Keep each train on a separate parallel line.
         var course = new Run(GameTestPlayers.connect(h),
-                h.absolutePos(BlockPos.ZERO), frenchie, h::assertTrue);
+                h.absolutePos(BlockPos.ZERO).east(frenchie ? 96 : 192), frenchie, h::assertTrue);
         assemble(h, course).thenExecute(course::handOverSchedule)
                 .thenWaitUntil(course::assertHatEligible)
                 .thenWaitUntil(() -> course.arrived(FAR))
@@ -119,10 +121,10 @@ public final class CreateConductorGameTests {
                 chunks.forEach(chunk -> source.removeRegionTicket(ticket, chunk, 2, chunk.toLong()));
             }
         });
-        course.layTrack();
         return h.startSequence().thenWaitUntil(() -> h.assertTrue(
                         chunks.stream().allMatch(chunk -> CourierTrips.entitiesReady(h.getLevel(), chunk)),
                         "The railway platform and carriage chunks have not started ticking"))
+                .thenExecute(course::layTrack)
                 .thenExecuteAfter(10, course::placeStations)
                 .thenWaitUntil(() -> h.assertTrue(course.stationsReady(),
                         "Create did not attach both stations to the rail graph"))
