@@ -2,7 +2,7 @@
 # NeoForge only. Two offline development clients connect only to a disposable loopback server.
 param(
     [switch]$Offline,
-    [ValidateSet('delivery','play','whistle','legacy','explorer')][string]$Scenario = 'delivery',
+    [ValidateSet('delivery','play','whistle','legacy','explorer','playful')][string]$Scenario = 'delivery',
     [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4', '26.4.1')][string]$Target = '26.3'
 )
 
@@ -64,7 +64,7 @@ try {
         $script.Replace($buildModdev, $launchDir) | Set-Content -LiteralPath (Join-Path $launchDir $scriptName)
     }
 
-    $phases = if ($Scenario -in 'play', 'whistle', 'legacy') { @(1, 2) } else { @(1) }
+    $phases = if ($Scenario -in 'play', 'whistle', 'legacy', 'playful') { @(1, 2) } else { @(1) }
     foreach ($phase in $phases) {
         if ($Scenario -eq 'legacy' -and $phase -eq 2) {
             # This disposable fixture owns exactly one live, sitting dog. Preserve the first run's
@@ -79,7 +79,7 @@ try {
         try {
             foreach ($role in $roles) {
                 $processes += Start-Process -FilePath $env:ComSpec -WorkingDirectory $launchDir `
-                    -ArgumentList '/d', '/c', "runDelivery$role.cmd" -NoNewWindow -PassThru `
+                    -ArgumentList '/d', '/c', "runDelivery$role.cmd" -WindowStyle Hidden -PassThru `
                     -RedirectStandardOutput (Join-Path $root "$role-$phase.log") -RedirectStandardError (Join-Path $root "$role-$phase.err")
                 if ($role -eq 'Server') {
                     while (!(Test-Path -LiteralPath (Join-Path $root "ready-$phase"))) {
