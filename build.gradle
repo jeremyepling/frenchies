@@ -184,13 +184,14 @@ if (providers.gradleProperty('farmersDelight').getOrElse('false').toBoolean()) {
 }
 
 dependencies {
-    if (minecraft_version == '1.21.1') {
-        compileOnly 'top.theillusivec4.curios:curios-neoforge:9.5.1+1.21.1:api'
-    } else if (minecraft_version == '26.1.2') {
-        compileOnly 'top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1:api'
+    def curiosVersion = usesMinecraft26_4Apis ? '18.0.0-beta.2+26.4' : [
+            '1.21.1': '9.5.1+1.21.1', '26.1.2': '15.0.0-beta.1+26.1', '26.3': '17.0.1+26.3'
+    ][minecraft_version]
+    def curios = "top.theillusivec4.curios:curios-neoforge:${curiosVersion}"
+    compileOnly "${curios}:api"
+    if (providers.gradleProperty('withCurios').getOrElse('false').toBoolean()) localRuntime curios
+    if (minecraft_version == '26.1.2') {
         compileOnly 'maven.modrinth:DHpbnc1G:t4UkCgZP' // Baubles 2, version 1.0
-    } else if (minecraft_version == '26.3') {
-        compileOnly 'top.theillusivec4.curios:curios-neoforge:17.0.1+26.3:api'
     }
 }
 

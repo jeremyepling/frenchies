@@ -238,7 +238,7 @@ final class FrenchieGameTests {
         h.succeed();
     }
 
-    private static void packMovingDog(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog) {
+    static void packMovingDog(GameTestHelper h, ServerPlayer owner, FrenchieEntity dog) {
         dog.setDeltaMovement(0.25, -0.8, 0.5);
         dog.fallDistance = 8;
         h.assertTrue(OwnerMenu.respond(owner, dog.getUUID(), OwnerMenu.Action.CARRY) == 1 && dog.isRemoved()
@@ -246,7 +246,7 @@ final class FrenchieGameTests {
                 "Could not pack the moving Frenchie");
     }
 
-    private static FrenchieEntity releasedDog(GameTestHelper h, ServerPlayer owner, UUID id) {
+    static FrenchieEntity releasedDog(GameTestHelper h, ServerPlayer owner, UUID id) {
         var pet = h.getLevel().getEntity(id);
         h.assertTrue(pet instanceof FrenchieEntity dog && dog.isOwnedBy(owner)
                         && !FrontpackAttachments.pack(owner).hasCarriedFrenchie(),

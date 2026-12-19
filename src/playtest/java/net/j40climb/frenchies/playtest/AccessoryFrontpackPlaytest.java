@@ -19,10 +19,8 @@ import net.neoforged.fml.ModList;
 import tld.unknown.baubles.api.BaubleType;
 import tld.unknown.baubles.api.Baubles;
 //?}
-//? if <26.4 {
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
-//?}
 
 import javax.imageio.ImageIO;
 import java.io.IOException;
@@ -37,9 +35,7 @@ final class AccessoryFrontpackPlaytest {
     }
 
     static void addInstalledProviders(Playtest t) {
-        //? if <26.4 {
         if (ModList.get().isLoaded("curios")) steps(t, "curios", new CuriosBody());
-        //?}
         //? if >=26.1 && <26.3 {
         if (ModList.get().isLoaded("baubles")) steps(t, "baubles", new BaublesBody());
         //?}
@@ -140,7 +136,6 @@ final class AccessoryFrontpackPlaytest {
 
     private static int redMinusGreen(int color) { return ((color >> 16) & 255) - ((color >> 8) & 255); }
 
-    //? if <26.4 {
     private static final class CuriosBody implements Slot {
         public ItemStack get(Player p) {
             var inventory = CuriosApi.getCuriosInventoryOrNull(p);
@@ -153,7 +148,6 @@ final class AccessoryFrontpackPlaytest {
         }
     }
 
-    //?}
 
     //? if >=26.1 && <26.3 {
     private static final class BaublesBody implements Slot {
