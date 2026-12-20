@@ -1,10 +1,17 @@
 # Frenchies
 
+**Frenchies** adds adoptable French bulldogs to Minecraft. Raise a little companion who plays with you at home, dresses for the trip when you head out, and can deliver a gift to a friend in another dimension.
+
+- **Meet your dog.** Adopt a fawn or brindle Frenchie at a village doghouse or welcome one home with a freshly crafted bed.
+- **Make time for mischief.** Squeak a ball, run an agility course together, or stop for a belly rub.
+- **Take a copilot.** Carry your dog in a front pack, fly together with elytra, and watch your Frenchie suit up for deep water, snowy hikes, and the End.
+- **Send a parcel.** Your dog can hand a bundle to a friend or leave it in their mailbox while they’re offline.
+
+## Meet the captain
+
 You’re rowing through the jungle. Your French bulldog has claimed the bow, put on a captain’s hat, and taken full credit for the expedition.
 
 ![A Frenchie in a captain’s hat and orange life jacket faces forward at the bow as its owner rows through a jungle waterway.](docs/images/frenchie-boat-captain.png)
-
-Adopt a fawn or brindle Frenchie from a village doghouse, or craft a dog bed to meet one at home. Then pull out a squeaky ball and see how long your new friend can sit still.
 
 ## Just one more throw
 
