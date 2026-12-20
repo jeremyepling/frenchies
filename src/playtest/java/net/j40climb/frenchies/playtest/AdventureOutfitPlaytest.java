@@ -368,7 +368,11 @@ final class AdventureOutfitPlaytest {
                         && mc.level.getBlockState(CAVE).isAir());
         fixedCaveCamera(test, settle);
         test.screenshot("mining-cave-before-dog");
-        test.server("Spawn the owner's Frenchie in the dark room", player -> dogId[0] = spawn(player, CAVE).getId());
+        test.server("Station the owner's Frenchie in the dark room", player -> {
+            var dog = spawn(player, CAVE);
+            dog.setNoAi(true); // Keep the light source fixed while normal outfit and lamp updates run.
+            dogId[0] = dog.getId();
+        });
         test.awaitServer("Confirm the dog equips its hat and enables level-11 light", player -> {
             FrenchieEntity dog = dog(player, dogId[0]);
             return dog.adventureOutfit() == AdventureOutfit.MINING && dog.miningLightLevel() == 11;
@@ -376,7 +380,7 @@ final class AdventureOutfitPlaytest {
         test.awaitClient("Wait for the synchronized mining hat and emitter", mc ->
                 dog(mc, dogId[0], AdventureOutfit.MINING) != null);
         fixedCaveCamera(test, settle);
-        test.screenshot("mining-cave-with-dog");
+        test.screenshot("mining-cave-with-dog", mc -> requireStationaryMiner(dog(mc, dogId[0], AdventureOutfit.MINING)));
         test.client("Check that the helmet illuminates the wall behind the dog", mc -> {
             Path frames = mc.gameDirectory.toPath().resolve("screenshots");
             double before = wallBrightness(frames.resolve("mining-cave-before-dog.png"));
@@ -391,10 +395,13 @@ final class AdventureOutfitPlaytest {
         });
         test.server("Turn the stationary Frenchie around", player -> {
             var dog = dog(player, dogId[0]);
+            requireStationaryMiner(dog);
             dog.snapTo(dog.position(), dog.getYRot() + 180, 0);
         });
         fixedCaveCamera(test, settle);
-        test.screenshot("mining-cave-after-turn");
+        test.screenshot("mining-cave-after-turn", mc -> requireStationaryMiner(dog(mc, dogId[0], AdventureOutfit.MINING)));
+        test.server("Confirm the Frenchie stayed in place after turning", player ->
+                requireStationaryMiner(dog(player, dogId[0])));
         test.client("Check that a turn does not change the brightness of the wall", mc -> {
             Path frames = mc.gameDirectory.toPath().resolve("screenshots");
             double facing = wallBrightness(frames.resolve("mining-cave-with-dog.png"));
@@ -445,6 +452,13 @@ final class AdventureOutfitPlaytest {
             Playtest.require(Math.abs(after - before) <= 5, "The rear cave wall stayed lit: " + before + " -> " + after);
         });
         restoreCamera(test);
+    }
+
+    private static void requireStationaryMiner(FrenchieEntity dog) {
+        Playtest.require(dog != null, "The mining Frenchie was missing or lost its hat");
+        var expected = Vec3.atBottomCenterOf(CAVE);
+        Playtest.require(dog.position().equals(expected),
+                "The mining Frenchie moved from " + expected + " to " + dog.position());
     }
 
     private static void miningLightSetting(boolean enabled) {
