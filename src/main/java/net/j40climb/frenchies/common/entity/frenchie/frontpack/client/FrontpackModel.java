@@ -37,7 +37,7 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
     private static final float POUCH_PROJECTION = 4.0F;
     private static final float POUCH_TEXTURE_WIDTH = 7.0F;
     private static final float POUCH_WORN_WIDTH = 7.3F;
-    private static final float BELLY_CLEARANCE = 0.35F;
+    private static final float POUCH_PADDING = 0.35F;
     // Restore some of the packed pose's 0.6 depth scale along the player's front-to-back axis.
     private static final float DOG_DEPTH_SCALE = 0.8F / 0.6F;
 
@@ -115,7 +115,8 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
 
         FrenchieTravelGesture.addMouthParts(head);
 
-        PartDefinition chest = body.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(1, 1).addBox(-3.5F, -4.25F, -5.5F, 7.0F, 7.0F, 11.0F, new CubeDeformation(0.0F)), PartPose.offset(0.5F, 1.25F, 1.5F));
+        // The pouch hides the torso. Keep its animated pivot for the tail only.
+        PartDefinition chest = body.addOrReplaceChild("chest", CubeListBuilder.create(), PartPose.offset(0.5F, 1.25F, 1.5F));
 
         // In the upright pose the nub emerges under the pouch, clear of the player's torso.
         chest.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(30, 8).addBox(-1.0F, -0.5F, 0.25F, 2.0F, 1.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 1.0F, 5.25F));
@@ -172,7 +173,12 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
         // Extend the front panel with the passenger. Keep its back anchored to the straps.
         float reach = 0.95F * airborne;
         dog.z -= reach;
-        carrier.getChild("pouch").zScale += (BELLY_CLEARANCE + reach) / 3F;
+        var pouch = carrier.getChild("pouch");
+        pouch.zScale += (POUCH_PADDING + reach) / 3F;
+        // Follow the raised chin without moving the hem away from the rear paws.
+        float rise = 1.45F * airborne;
+        pouch.y -= rise;
+        pouch.yScale += rise / 6F;
         if (fabricOnly) return;
         this.idlingAnimation.apply(this.idleAnimationState, renderState.ageInTicks, 1.0F);
         // The dog is upright in the pouch, so moving along its Y axis brings the muzzle forward.
@@ -201,7 +207,12 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
             head.getChild("earL").zRot += 0.2F;
         }
         if (pack.flying()) FrenchieTravelGesture.flattenEars(head, 1F);
-        if (pack.headwear() == AdventureOutfit.SCUBA || pack.headwear() == AdventureOutfit.ASTRONAUT) tongue.visible = false;
+        if (pack.headwear() == AdventureOutfit.SCUBA || pack.headwear() == AdventureOutfit.ASTRONAUT) {
+            tongue.visible = false;
+            // Keep the tips above the visor despite the compressed passenger pose.
+            head.getChild("earL").yScale = 1.35F;
+            head.getChild("earR").yScale = 1.35F;
+        }
     }
 
     void translateToHead(PoseStack pose) {

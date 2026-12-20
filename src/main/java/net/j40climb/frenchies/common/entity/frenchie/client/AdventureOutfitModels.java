@@ -27,9 +27,11 @@ public final class AdventureOutfitModels {
     private static final int INK = 0, IVORY = 1, GOLD = 2, ORANGE = 3, TEAL = 4, AQUA = 5,
             BLUE = 6, RED = 7, LEATHER = 8, SUEDE = 9, METAL = 10, SILVER = 11,
             LENS = 12, AMBER = 13, GREEN = 14, WHITE = 15;
-    private static final float SCUBA_HALF_WIDTH = 4.9F, SCUBA_TOP = -6.85F, SCUBA_BOTTOM = 3.35F,
-            SCUBA_FRONT = -6.24F, SCUBA_BACK = 0.65F;
-    private static final float ASTRONAUT_VISOR_Z = -5.61F;
+    private static final float SCUBA_HALF_WIDTH = 3.88F, SCUBA_TOP = -3.82F, SCUBA_BOTTOM = 3.06F,
+            SCUBA_FRONT = -5.38F, SCUBA_BACK = 0.42F;
+    private static final float ASTRONAUT_VISOR_Z = -5.24F;
+    // Ears sit farther forward on the upright passenger than on the walking dog.
+    private static final float EAR_FRONT = -3.24F, EAR_BACK = -0.50F, BRIDGE = 0.55F;
     private static final float FAN_SIDE_X = 3.62F, FAN_CENTER_Y = -7.36F, FAN_CENTER_Z = 1.95F;
     private static final Point[] SCUBA_CORNERS = {
             new Point(-SCUBA_HALF_WIDTH, SCUBA_TOP, SCUBA_FRONT),
@@ -180,19 +182,21 @@ public final class AdventureOutfitModels {
 
     private static ModelPart bakeAstronaut() {
         MeshDefinition mesh = new MeshDefinition();
-        // The shell and its fittings keep the same clearance around the ears and glass.
+        // A low brow and a narrow bridge leave a slot on each side of the crown.
         mesh.getRoot().addOrReplaceChild("helmet", CubeListBuilder.create()
-                .texOffs(0, 20).addBox(-4.7F, -7.12F, -5.68F, 9.4F, 1.24F, 6.23F)
-                .texOffs(0, 28).addBox(-4.7F, 2.85F, -5.68F, 9.4F, 0.55F, 6.23F)
-                .texOffs(34, 20).addBox(-4.7F, -5.88F, -5.68F, 0.66F, 8.73F, 6.23F)
-                .texOffs(34, 20).addBox(4.04F, -5.88F, -5.68F, 0.66F, 8.73F, 6.23F)
-                .texOffs(0, 36).addBox(-4.7F, -5.88F, 0.54F, 9.4F, 8.73F, 0.7F)
-                .texOffs(0, 55).addBox(-4.48F, 2.96F, -5.75F, 8.96F, 0.25F, 0.14F)
-                .texOffs(20, 55).addBox(4.59F, -2.8F, -2.12F, 0.70F, 2.42F, 2.36F)
-                .texOffs(0, 55).addBox(5.21F, -2.36F, -1.63F, 0.17F, 1.48F, 1.37F)
-                .texOffs(20, 55).addBox(3.12F, -7.51F, -1.67F, 1.10F, 0.43F, 1.12F)
-                .texOffs(0, 55).addBox(3.49F, -9.48F, -1.28F, 0.36F, 2.06F, 0.37F)
-                .texOffs(40, 55).addBox(3.18F, -9.98F, -1.56F, 0.99F, 0.62F, 0.95F), PartPose.ZERO);
+                .texOffs(0, 20).addBox(-3.94F, -4.12F, -5.32F, 7.88F, 0.62F, EAR_FRONT + 5.32F)
+                .texOffs(0, 20).addBox(-3.94F, -4.12F, EAR_BACK, 7.88F, 0.62F, 0.92F)
+                .texOffs(0, 20).addBox(-BRIDGE, -4.12F, EAR_FRONT, 2 * BRIDGE, 0.62F, EAR_BACK - EAR_FRONT)
+                .texOffs(0, 28).addBox(-3.94F, 2.78F, -5.32F, 7.88F, 0.46F, 5.74F)
+                .texOffs(34, 20).addBox(-3.94F, -3.50F, -5.32F, 0.53F, 6.28F, 5.74F)
+                .texOffs(34, 20).addBox(3.41F, -3.50F, -5.32F, 0.53F, 6.28F, 5.74F)
+                .texOffs(0, 36).addBox(-3.94F, -3.50F, 0.41F, 7.88F, 6.28F, 0.50F)
+                .texOffs(0, 55).addBox(-3.74F, 2.88F, -5.39F, 7.48F, 0.21F, 0.14F)
+                .texOffs(20, 55).addBox(3.88F, -2.48F, -2.12F, 0.60F, 2.15F, 2.26F)
+                .texOffs(0, 55).addBox(4.42F, -2.11F, -1.63F, 0.16F, 1.34F, 1.30F)
+                .texOffs(20, 55).addBox(3.86F, -2.87F, -1.47F, 0.64F, 0.44F, 0.90F)
+                .texOffs(0, 55).addBox(4.06F, -4.90F, -1.18F, 0.26F, 2.08F, 0.30F)
+                .texOffs(40, 55).addBox(3.84F, -5.32F, -1.39F, 0.70F, 0.48F, 0.72F), PartPose.ZERO);
         mesh.getRoot().addOrReplaceChild("suit", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-3.5F, -4.25F, -5.5F, 7, 7, 11, new CubeDeformation(0.16F))
                 .texOffs(35, 44).addBox(-1.5F, -0.4F, -6F, 3, 2, 1), PartPose.ZERO);
@@ -231,8 +235,8 @@ public final class AdventureOutfitModels {
             for (float z : ends) {
                 // Leave the neck opening clear even when the dog tips its nose down.
                 if (y == SCUBA_BOTTOM && z == SCUBA_BACK) {
-                    for (float x : new float[]{-SCUBA_HALF_WIDTH, 3.9F}) {
-                        frame.box(LENS, x, y - rail / 2, z - rail / 2, 1, rail, rail);
+                    for (float x : new float[]{-SCUBA_HALF_WIDTH, SCUBA_HALF_WIDTH - 0.65F}) {
+                        frame.box(LENS, x, y - rail / 2, z - rail / 2, 0.65F, rail, rail);
                     }
                 } else {
                     frame.box(LENS, -SCUBA_HALF_WIDTH, y - rail / 2, z - rail / 2, width, rail, rail);
@@ -242,11 +246,11 @@ public final class AdventureOutfitModels {
         for (int side : new int[]{-1, 1}) {
             float moduleX = side < 0 ? -SCUBA_HALF_WIDTH - 0.52F : SCUBA_HALF_WIDTH - 0.12F;
             float ventX = side < 0 ? moduleX - 0.08F : moduleX + 0.60F;
-            frame.box(TEAL, moduleX, 1.68F, -2.38F, 0.64F, 1.82F, 2.1F)
-                    .box(AQUA, ventX, 2.09F, -2.09F, 0.12F, 0.28F, 1.52F)
-                    .box(METAL, ventX, 2.61F, -2.09F, 0.12F, 0.24F, 1.52F);
+            frame.box(TEAL, moduleX, 1.22F, -2.38F, 0.64F, 1.82F, 2.1F)
+                    .box(AQUA, ventX, 1.63F, -2.09F, 0.12F, 0.28F, 1.52F)
+                    .box(METAL, ventX, 2.15F, -2.09F, 0.12F, 0.24F, 1.52F);
         }
-        return frame.box(GOLD, 3.45F, 3.08F, SCUBA_FRONT - 0.16F, 0.63F, 0.5F, 0.3F);
+        return frame.box(GOLD, 2.65F, 2.81F, SCUBA_FRONT - 0.16F, 0.63F, 0.5F, 0.3F);
     }
 
     private static Shape goggles(Shape shape, int rim, int glass) {
@@ -337,11 +341,21 @@ public final class AdventureOutfitModels {
         scubaPane(pose, vertices, light, overlay, Direction.SOUTH, 4, 5, 6, 7);
         scubaPane(pose, vertices, light, overlay, Direction.WEST, 0, 4, 7, 3);
         scubaPane(pose, vertices, light, overlay, Direction.EAST, 1, 2, 6, 5);
-        scubaPane(pose, vertices, light, overlay, Direction.DOWN, 0, 1, 5, 4);
+        scubaRoof(pose, vertices, light, overlay, SCUBA_HALF_WIDTH, SCUBA_FRONT, EAR_FRONT);
+        scubaRoof(pose, vertices, light, overlay, BRIDGE, EAR_FRONT, EAR_BACK);
+        scubaRoof(pose, vertices, light, overlay, SCUBA_HALF_WIDTH, EAR_BACK, SCUBA_BACK);
         scubaPane(pose, vertices, light, overlay, Direction.UP, 3, 7, 6, 2);
         // Stepped highlights give the flat pane a pixelated reflection.
-        visorQuad(pose, vertices, light, overlay, -4.25F, -6.2F, -2.35F, -5.66F, SCUBA_FRONT - 0.02F, 0x76E6F9FF);
-        visorQuad(pose, vertices, light, overlay, -4.25F, -5.66F, -3.68F, -4.88F, SCUBA_FRONT - 0.02F, 0x64E6F9FF);
+        visorQuad(pose, vertices, light, overlay, -3.48F, -3.40F, -2.03F, -3.02F, SCUBA_FRONT - 0.02F, 0x76E6F9FF);
+        visorQuad(pose, vertices, light, overlay, -3.48F, -3.02F, -3.05F, -2.41F, SCUBA_FRONT - 0.02F, 0x64E6F9FF);
+    }
+
+    private static void scubaRoof(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay,
+                                  float halfWidth, float front, float back) {
+        glassVertex(pose, vertices, light, overlay, -halfWidth, SCUBA_TOP, front, 0, -1, 0, 0x24B1ECFF);
+        glassVertex(pose, vertices, light, overlay, halfWidth, SCUBA_TOP, front, 0, -1, 0, 0x24B1ECFF);
+        glassVertex(pose, vertices, light, overlay, halfWidth, SCUBA_TOP, back, 0, -1, 0, 0x24B1ECFF);
+        glassVertex(pose, vertices, light, overlay, -halfWidth, SCUBA_TOP, back, 0, -1, 0, 0x24B1ECFF);
     }
 
     private static void scubaPane(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay,
@@ -367,9 +381,9 @@ public final class AdventureOutfitModels {
     }
 
     private static void drawAstronautVisor(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay) {
-        visorQuad(pose, vertices, light, overlay, -4.05F, -5.90F, 4.05F, 2.86F, ASTRONAUT_VISOR_Z, 0x4DA8D9FF);
-        visorQuad(pose, vertices, light, overlay, -3.61F, -5.43F, -1.65F, -4.98F, ASTRONAUT_VISOR_Z - 0.02F, 0x92EBF5FF);
-        visorQuad(pose, vertices, light, overlay, -3.61F, -4.98F, -3.14F, -4.30F, ASTRONAUT_VISOR_Z - 0.02F, 0x79EBF5FF);
+        visorQuad(pose, vertices, light, overlay, -3.42F, -3.51F, 3.42F, 2.79F, ASTRONAUT_VISOR_Z, 0x4DA8D9FF);
+        visorQuad(pose, vertices, light, overlay, -3.12F, -3.22F, -1.65F, -2.86F, ASTRONAUT_VISOR_Z - 0.02F, 0x92EBF5FF);
+        visorQuad(pose, vertices, light, overlay, -3.12F, -2.86F, -2.74F, -2.32F, ASTRONAUT_VISOR_Z - 0.02F, 0x79EBF5FF);
     }
 
     private static void glassVertex(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay,

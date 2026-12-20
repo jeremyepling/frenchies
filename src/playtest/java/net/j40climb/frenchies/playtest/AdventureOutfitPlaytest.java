@@ -214,6 +214,38 @@ final class AdventureOutfitPlaytest {
         verifyCarriedHeadwear(test, Level.OVERWORLD, Blocks.SMOOTH_STONE, FLIGHT_PAD.south(2), pickup, AdventureOutfit.NONE);
         carrierPortrait(test, "frontpack-overworld-after-dimension-travel", 8, 0);
         test.client("Restore the carrier's normal camera", FrontpackCloseups::restoreCamera);
+        carriedScubaPortraits(test, pickup);
+    }
+
+    private static void carriedScubaPortraits(Playtest test, long[] pickup) {
+        test.server("Stage the packed Frenchie in a clear, lit dive pool", player -> {
+            var level = PlaytestLevel.of(player);
+            deepPool(level);
+            for (BlockPos lamp : BlockPos.betweenClosed(POOL.offset(-2, -1, -2), POOL.offset(2, -1, 2))) {
+                if (lamp.getX() != POOL.getX() && lamp.getZ() != POOL.getZ()) {
+                    level.setBlockAndUpdate(lamp, Blocks.SEA_LANTERN.defaultBlockState());
+                }
+            }
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200, 0, false, false));
+            player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 1200, 0, false, false));
+            teleport(player, level, POOL);
+        });
+        test.awaitClient("Wait for deep water over the carrier's eyes", mc ->
+                mc.player.isEyeInFluid(FluidTags.WATER) && mc.level.getFluidState(
+                        BlockPos.containing(mc.player.getEyePosition()).above(2)).is(FluidTags.WATER));
+        verifyCarriedHeadwear(test, Level.OVERWORLD, Blocks.PRISMARINE, POOL, pickup, AdventureOutfit.SCUBA);
+        test.client("Hide overlays for the underwater portraits", mc -> {
+            //? if <26.3 {
+            mc.options.hideGui = true;
+            //?} else {
+            /*if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
+            *///?}
+            mc.getToastManager().clear();
+        });
+        // Let the bubbles from entering the pool dissipate before capturing either angle.
+        carrierPortrait(test, "frontpack-scuba-helmet-front", 60, 0);
+        carrierPortrait(test, "frontpack-scuba-helmet-quarter", 5, 0.55);
+        test.client("Restore the carrier's normal camera", FrontpackCloseups::restoreCamera);
     }
 
     private static void pickUpFixtureDog(ServerPlayer player) {
