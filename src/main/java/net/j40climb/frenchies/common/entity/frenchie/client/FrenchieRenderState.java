@@ -66,7 +66,7 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public int travelOwnerId;
     public boolean hasVest;
     public ExplorerOutfit explorerOutfit = ExplorerOutfit.NONE;
-    public boolean hideExplorerHeadwear;
+    public boolean eyesUnderwater;
     public float endermanLook;
     public AdventureOutfit outfit = AdventureOutfit.NONE;
     public boolean adventureFlying;

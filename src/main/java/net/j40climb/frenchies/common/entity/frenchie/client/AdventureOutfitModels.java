@@ -135,14 +135,45 @@ public final class AdventureOutfitModels {
                 .box(RED, -0.38F, 1.71F, -5.90F, 0.76F, 1.34F, 1.29F)
                 .box(SUEDE, -2.76F, 2.08F, -5.55F, 5.52F, 0.60F, 0.58F)
                 .box(IVORY, -2.78F, 2.24F, -5.40F, 5.56F, 0.28F, 0.28F);
-        Shape pirate = new Shape().box(INK, -3.15F, -4.34F, -3.98F, 6.3F, 2.1F, 2.82F)
-                .box(INK, -3.75F, -3.65F, -4.15F, 7.5F, 1.15F, 0.7F)
-                .box(GOLD, -3.75F, -3.81F, -4.2F, 7.5F, 0.26F, 0.75F)
-                .box(IVORY, -0.64F, -3.62F, -4.33F, 1.28F, 0.83F, 0.18F)
-                .box(INK, -2.81F, -1.72F, -4.18F, 1.96F, 1.8F, 0.31F)
-                .box(INK, -0.54F, -4.33F, -1.16F, 1.08F, 1.05F, 1.38F)
-                .box(INK, -3.15F, -4.29F, -0.59F, 6.30F, 2.05F, 0.90F)
-                .box(GOLD, -3.17F, -3.81F, 0.29F, 6.34F, 0.26F, 0.08F);
+        // A high center and upturned tips give the bicorne its silhouette around the ears.
+        Shape pirate = new Shape()
+                .box(INK, -3.14F, -3.95F, -4.00F, 6.28F, 1.64F, 2.84F)
+                .box(INK, -0.54F, -4.35F, -1.17F, 1.08F, 1.20F, 1.44F)
+                .box(INK, -3.14F, -3.98F, -0.59F, 6.28F, 1.67F, 0.97F)
+                .box(GOLD, -3.16F, -4.08F, -0.59F, 6.32F, 0.21F, 1.00F)
+                .box(INK, -4.25F, -3.79F, -4.45F, 8.50F, 1.09F, 1.45F)
+                .box(INK, -2.46F, -4.50F, -4.46F, 4.92F, 0.72F, 2.06F)
+                .box(INK, -1.70F, -5.18F, -4.47F, 3.40F, 0.69F, 2.08F)
+                .box(GOLD, -1.72F, -5.36F, -4.51F, 3.44F, 0.25F, 0.60F)
+                .box(INK, -2.81F, -1.72F, -4.18F, 1.96F, 1.80F, 0.31F)
+                .box(IVORY, -0.78F, -4.92F, -4.55F, 1.56F, 1.04F, 0.12F)
+                .box(IVORY, -0.48F, -3.88F, -4.54F, 0.96F, 0.39F, 0.12F);
+        for (int side : new int[]{-1, 1}) {
+            pirate.side(GOLD, side, 1.70F, -4.66F, -4.51F, 0.78F, 0.24F, 0.60F)
+                    .side(GOLD, side, 2.46F, -3.98F, -4.51F, 1.18F, 0.26F, 0.60F)
+                    .side(INK, side, 3.63F, -4.30F, -4.44F, 0.82F, 1.15F, 1.74F)
+                    .side(GOLD, side, 3.61F, -4.48F, -4.50F, 0.86F, 0.27F, 1.82F)
+                    .side(INK, side, 0.15F, -4.57F, -4.61F, 0.39F, 0.43F, 0.09F)
+                    .side(IVORY, side, 0.53F, -3.44F, -4.55F, 0.54F, 0.24F, 0.12F)
+                    .side(IVORY, side, 0.53F, -2.96F, -4.55F, 0.54F, 0.24F, 0.12F);
+        }
+        pirate.box(IVORY, -0.54F, -3.20F, -4.55F, 1.08F, 0.24F, 0.12F);
+        Shape courier = new Shape()
+                .box(INK, -3.12F, -4.36F, -4.02F, 6.24F, 1.76F, 2.86F)
+                .box(INK, -3.12F, -4.34F, -0.59F, 6.24F, 1.71F, 0.92F)
+                .box(INK, -0.54F, -4.53F, -1.17F, 1.08F, 1.39F, 1.44F)
+                .box(BLUE, -3.15F, -3.47F, -4.06F, 6.30F, 0.47F, 2.90F)
+                .box(BLUE, -3.15F, -3.47F, -0.59F, 6.30F, 0.47F, 0.95F)
+                .box(INK, -3.31F, -4.72F, -4.26F, 6.62F, 1.07F, 2.98F)
+                .box(INK, -2.79F, -4.98F, -3.93F, 5.58F, 0.29F, 2.64F)
+                .box(INK, -2.98F, -3.04F, -4.95F, 5.96F, 0.42F, 1.01F)
+                .box(INK, -2.31F, -2.99F, -5.25F, 4.62F, 0.36F, 0.31F)
+                .box(GOLD, -0.94F, -4.57F, -4.41F, 1.88F, 1.09F, 0.17F)
+                .box(INK, -0.89F, -4.47F, -4.46F, 0.39F, 0.21F, 0.07F)
+                .box(INK, 0.50F, -4.47F, -4.46F, 0.39F, 0.21F, 0.07F)
+                .box(INK, -0.52F, -4.26F, -4.46F, 0.36F, 0.21F, 0.07F)
+                .box(INK, 0.16F, -4.26F, -4.46F, 0.36F, 0.21F, 0.07F)
+                .box(INK, -0.18F, -4.05F, -4.46F, 0.36F, 0.21F, 0.07F);
         // A narrow leather bridge joins the two bags behind the shoulders.
         Shape harness = new Shape()
                 .box(LEATHER, -3.78F, -4.74F, 0.54F, 7.56F, 0.54F, 1.16F);
@@ -180,6 +211,7 @@ public final class AdventureOutfitModels {
         scarfTail.add(mesh, "scarf_tail");
         explorer.add(mesh, "explorer");
         pirate.add(mesh, "pirate");
+        courier.add(mesh, "courier");
         return LayerDefinition.create(mesh, 128, 128).bakeRoot();
     }
 

@@ -28,7 +28,7 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
         var state = getParentModel().state;
         var collector = new net.j40climb.frenchies.compat.client.ModelBuffers(buffers);
     *///?}
-        if (state.isInvisible || !state.hasBackpack && !state.logisticsAssigned
+        if (state.isInvisible || !state.hasBackpack && !state.logisticsAssigned && !state.carryingParcel
                 && state.outfit == AdventureOutfit.NONE && state.explorerOutfit == ExplorerOutfit.NONE) return;
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
         var solid = collector.order(2);
@@ -51,9 +51,11 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
                 if (state.outfit == AdventureOutfit.SCUBA && !state.hasBackpack) {
                     hosePort = poses.last().pose().transformPosition(new Vector3f(4.15F, 1.62F, -0.51F).div(16));
                 }
-            } else if (!state.hideExplorerHeadwear && state.explorerOutfit != ExplorerOutfit.NONE) {
+            } else if (!state.eyesUnderwater && state.explorerOutfit != ExplorerOutfit.NONE) {
                 clothes.submit(state.explorerOutfit == ExplorerOutfit.PIRATE ? "pirate" : "explorer",
                         poses, solid, light, overlay);
+            } else if (state.carryingParcel && !state.eyesUnderwater) {
+                clothes.submit("courier", poses, solid, light, overlay);
             }
         }
         // A route can outlast a hat change. Actual mouth items always take priority.
@@ -70,6 +72,10 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
 
         poses.pushPose();
         dog.translateToChest(poses);
+        // The fitted suit sits under the leather strap. Only its life-support pack competes for space.
+        if (state.outfit == AdventureOutfit.ASTRONAUT) {
+            clothes.submitAstronaut("suit", poses, solid, light, overlay);
+        }
         if (state.hasBackpack) {
             clothes.submitSaddlebags(poses, solid, light, overlay, state);
         } else {
@@ -83,10 +89,7 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
                         clothes.submitHose(poses, solid, light, overlay, hosePort.mul(16));
                     }
                 }
-                case ASTRONAUT -> {
-                    clothes.submitAstronaut("suit", poses, solid, light, overlay);
-                    clothes.submitAstronaut("life_support", poses, solid, light, overlay);
-                }
+                case ASTRONAUT -> clothes.submitAstronaut("life_support", poses, solid, light, overlay);
                 case NETHER -> clothes.submitCoolingPack(poses, solid, light, overlay, state.fanAngle);
                 default -> {}
             }

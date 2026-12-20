@@ -175,7 +175,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         }
         reusedState.hasVest = entity.hasFlotationVest();
         reusedState.explorerOutfit = entity.explorerOutfit();
-        reusedState.hideExplorerHeadwear = entity.isEyeInFluid(FluidTags.WATER);
+        reusedState.eyesUnderwater = entity.isEyeInFluid(FluidTags.WATER);
         reusedState.endermanLook = entity.endermanLook(partialTick);
         reusedState.outfit = entity.adventureOutfit();
         reusedState.inNether = entity.level().dimension() == Level.NETHER;

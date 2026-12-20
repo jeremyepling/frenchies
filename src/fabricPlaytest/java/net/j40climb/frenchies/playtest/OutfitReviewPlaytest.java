@@ -31,6 +31,7 @@ public final class OutfitReviewPlaytest {
     private static final BlockPos FEET = new BlockPos(0, 235, 0);
     private static final Vec3 TARGET = Vec3.atBottomCenterOf(FEET).add(0, 0.40, 0);
     private static final View FRONT_QUARTER = new View("front-quarter", 42, 0.27);
+    private static final View HIGH_FRONT_QUARTER = new View("high-front-quarter", 42, 0.70);
     private static final View SIDE = new View("side", 90, 0);
     private static final View[] VIEWS = {
             new View("front", 0, 0),
@@ -176,7 +177,8 @@ public final class OutfitReviewPlaytest {
                 var renderer = (FrenchieRenderer) mc.getEntityRenderDispatcher().getRenderer(dog);
                 var state = renderer.createRenderState();
                 renderer.extractRenderState(dog, state, 0);
-                Playtest.require(ItemStack.matches(dog.getMouthItem(), gift) && !state.mouthItem.isEmpty(),
+                Playtest.require(state.carryingParcel && ItemStack.matches(dog.getMouthItem(), gift)
+                                && !state.mouthItem.isEmpty(),
                         "The production mouth layer did not receive the filled bundle");
                 Playtest.require(state.explorerOutfit == look.map, "The courier portrait lost its intended map route state");
             } else if (look.map != ExplorerOutfit.NONE) {
@@ -185,10 +187,11 @@ public final class OutfitReviewPlaytest {
             return true;
         });
         for (View view : views) {
-            test.client("Set the " + view.name + " camera for " + look.name,
-                    mc -> AdventureOutfitPlaytest.camera(mc, TARGET.add(view.offset()), TARGET));
-            test.settleFrames(look == LOOKS[0] && view == VIEWS[0] ? 12 : 3);
-            test.screenshot("outfit-review-" + look.name + "-" + view.name);
+            captureView(test, look, view, look == LOOKS[0] && view == VIEWS[0] ? 12 : 3);
+        }
+        if (look == COURIER || look.outfit == AdventureOutfit.ASTRONAUT && look.map == ExplorerOutfit.NONE
+                || look.outfit == AdventureOutfit.NONE && look.map == ExplorerOutfit.PIRATE && !look.bags) {
+            captureView(test, look, HIGH_FRONT_QUARTER, 3);
         }
         if (look.outfit == AdventureOutfit.SCUBA && look.map == ExplorerOutfit.NONE && !look.bags) {
             test.client("Turn the scuba dog's head toward the quarter camera", mc -> {
@@ -198,6 +201,13 @@ public final class OutfitReviewPlaytest {
             test.settleFrames(3);
             test.screenshot("outfit-review-scuba-head-turn-front-quarter");
         }
+    }
+
+    private static void captureView(Playtest test, Look look, View view, int settleFrames) {
+        test.client("Set the " + view.name + " camera for " + look.name,
+                mc -> AdventureOutfitPlaytest.camera(mc, TARGET.add(view.offset()), TARGET));
+        test.settleFrames(settleFrames);
+        test.screenshot("outfit-review-" + look.name + "-" + view.name);
     }
 
     //? if >=26.3 {
