@@ -7,7 +7,7 @@ param(
     [ValidateSet('fabric', 'neoforge')][string]$Loader = 'fabric',
     [switch]$PrepareOnly,
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'couriermedia', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
@@ -158,7 +158,7 @@ try {
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
-        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
+        $phases = if ($name -in 'couriermedia', 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
         $scenarioOptions = @($options) + $plans[$name].flags
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."
