@@ -17,6 +17,9 @@ out
 build
 .gradle
 
+# NeoForge test logging would otherwise invalidate the pinned parity inputs.
+/versions/*-neoforge/logs/latest.log
+
 # other
 eclipse
 .eclipse
