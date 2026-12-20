@@ -2,7 +2,6 @@ package net.j40climb.frenchies.common.entity.frenchie.backpack;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
 final class DogBackpackIntegration {
@@ -14,8 +13,8 @@ final class DogBackpackIntegration {
         return false;
     }
 
-    static ItemDisplayContext displayContext() {
-        return ItemDisplayContext.NONE;
+    static DogBackpack.Colors colors(ItemStack stack) {
+        return DogBackpack.Colors.LEATHER;
     }
 
     static void open(ServerPlayer owner, FrenchieEntity dog) {}

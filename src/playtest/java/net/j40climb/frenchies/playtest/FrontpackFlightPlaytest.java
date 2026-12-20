@@ -75,7 +75,7 @@ final class FrontpackFlightPlaytest {
         t.screenshot("frontpack-winged-glide-oblique", FrontpackFlightPlaytest::followGlider);
         FrontpackFlightPosePlaytest.capture(t);
         t.client("Return the flight camera to the player", FrontpackCloseups::restoreCamera);
-        t.awaitClient("See the red pouch and open wings together in flight", mc ->
+        t.awaitClient("See the red fabric across the belly between the paws and the open wings in flight", mc ->
                 flightVisible(mc.gameDirectory.toPath().resolve("screenshots/frontpack-winged-glide-oblique.png")));
         t.awaitServer("Glide in survival while carrying the original Frenchie in the chest pack", p ->
                 p.isFallFlying() && !p.getAbilities().flying && p.getItemBySlot(EquipmentSlot.CHEST).is(FrenchieRegistry.WINGED_FRONT_PACK.get())
@@ -99,16 +99,25 @@ final class FrontpackFlightPlaytest {
             var image = ImageIO.read(frame.toFile());
             if (image == null) return false;
             int h = image.getHeight(), center = image.getWidth() / 2, fabric = 0, wing = 0;
+            for (int y = h * 56 / 100; y < h * 60 / 100; y++) {
+                // This oblique view puts the belly below and slightly right of the center of the frame.
+                // Count only that area so the red shoulder straps and fabric above the paws cannot pass.
+                for (int x = center + h / 10; x < center + h * 17 / 100; x++) {
+                    int rgb = image.getRGB(x, y);
+                    int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                    if (r > 48 && r > g * 1.9 && Math.abs(g - b) < 12) fabric++;
+                }
+            }
+            Playtest.require(fabric > h * h / 2500,
+                    "Expected red pouch fabric covering the belly between the paws in the oblique flight frame: red=" + fabric);
             for (int y = h / 8; y < h * 7 / 8; y++) {
                 for (int x = center - h / 2; x < center + h / 2; x++) {
                     int rgb = image.getRGB(x, y);
                     int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
-                    if (r > 50 && r > g * 1.9 && Math.abs(g - b) < 12) fabric++;
                     if (b > g && g > r + 4 && b < 160) wing++;
                 }
             }
-            Playtest.require(fabric > h * h / 6000 && wing > h * h / 2000,
-                    "Expected the red pouch and blue-gray wings in the flight frame: red=" + fabric + ", wings=" + wing);
+            Playtest.require(wing > h * h / 2000, "Expected open blue-gray wings in the oblique flight frame: wings=" + wing);
             return true;
         } catch (IOException e) {
             return false;

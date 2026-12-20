@@ -2,7 +2,6 @@ package net.j40climb.frenchies.common.entity.frenchie.backpack;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.fml.ModList;
@@ -13,7 +12,6 @@ public final class DogBackpackIntegration {
     private static final String BACKPACKS = "sophisticatedbackpacks";
     private static final String CORE = "sophisticatedcore";
     private static boolean enabled;
-    private static ItemDisplayContext displayContext = ItemDisplayContext.NONE;
 
     private DogBackpackIntegration() {}
 
@@ -24,7 +22,6 @@ public final class DogBackpackIntegration {
         /*enabled = supports(BACKPACKS, "3.26.23") && supports(CORE, "1.5.42");
         *///?}
         if (enabled) {
-            displayContext = ItemDisplayContext.valueOf("SOPHISTICATEDBACKPACKS_WORN");
             SophisticatedDogBackpack.register();
         }
     }
@@ -43,8 +40,8 @@ public final class DogBackpackIntegration {
         return enabled && SophisticatedDogBackpack.isBackpack(stack);
     }
 
-    static ItemDisplayContext displayContext() {
-        return displayContext;
+    static DogBackpack.Colors colors(ItemStack stack) {
+        return SophisticatedDogBackpack.colors(stack);
     }
 
     static void open(ServerPlayer owner, FrenchieEntity dog) {

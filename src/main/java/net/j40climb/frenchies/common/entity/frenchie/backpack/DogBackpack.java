@@ -10,7 +10,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -30,8 +29,12 @@ public final class DogBackpack {
         return worn.get();
     }
 
-    public static ItemDisplayContext displayContext() {
-        return DogBackpackIntegration.displayContext();
+    public record Colors(int main, int accent) {
+        static final Colors LEATHER = new Colors(0xFF86502C, 0xFFBE854C);
+    }
+
+    public static Colors colors(ItemStack stack) {
+        return DogBackpackIntegration.isBackpack(stack) ? DogBackpackIntegration.colors(stack) : Colors.LEATHER;
     }
 
     public String menuKey() {

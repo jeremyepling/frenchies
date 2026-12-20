@@ -39,9 +39,9 @@ final class AdventureContext {
         }
 
         // Keep the outfit briefly after leaving the water, but give normal buoyancy back immediately.
-        boolean deep = together && dog.distanceToSqr(owner) <= 24 * 24 && deepWater(owner, scubaUntil > now ? 1 : 2);
+        boolean deep = together && dog.distanceToSqr(owner) <= 24 * 24 && AdventureOutfit.deepWater(owner, scubaUntil > now ? 1 : 2);
         boolean fetching = dog.toyPlay().swimmingForToy();
-        boolean fetchDive = fetching && deepWater(dog, 1);
+        boolean fetchDive = fetching && AdventureOutfit.deepWater(dog, 1);
         boolean canDive = !fetching && deep && dog.isInWater() && !dog.isPassenger();
         if (canDive) scubaUntil = now + 30;
         wantsDive = deep && !dog.isPassenger() && !dog.isOrderedToSit();
@@ -87,12 +87,6 @@ final class AdventureContext {
                 nextDuck = now + 340 + dog.getRandom().nextInt(180);
             }
         }
-    }
-
-    static boolean deepWater(LivingEntity entity, int overhead) {
-        if (!entity.isEyeInFluid(FluidTags.WATER)) return false;
-        BlockPos eyes = BlockPos.containing(entity.getEyePosition());
-        return entity.level().getFluidState(eyes.above(overhead)).is(FluidTags.WATER);
     }
 
     private static boolean lavaNear(ServerLevel level, BlockPos center, int radius) {

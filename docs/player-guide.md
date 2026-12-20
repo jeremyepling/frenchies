@@ -56,13 +56,13 @@ In falling snow, a dusting spreads across your Frenchie's head and back over abo
 
 ## Adventure outfits
 
-Frenchies automatically dress for the trip. The captain wears a cap and life jacket at the bow. When you dive with enough water overhead, a following Frenchie can enter from a nearby bank and swim to you in a clear rectangular helmet, four flippers, and a small air tank. It returns to surface swimming when you come up.
+Frenchies automatically dress for the trip. The captain wears a cap and life jacket at the bow. When you dive with enough water overhead, a following Frenchie can enter from a nearby bank and swim to you in a clear rectangular helmet, four flippers, and a small air tank. It returns to surface swimming when you come up. In a front pack, your Frenchie wears just the clear helmet once you have water two blocks above your eyes. The helmet comes off as you rise into shallow water.
 
 In an Overworld cave, stay within 18 blocks of your Frenchie. The hard hat comes on after about two seconds when block light at its eyes is 7 or lower, skylight is 4 or lower, and the surface overhead is at least four blocks above its eyes. The hat stays on through block light 10. The dog keeps close and sometimes looks at ore or watches you use a pickaxe. For the lamp to illuminate nearby terrain, install the matching [LambDynamicLights](https://modrinth.com/mod/lambdynamiclights) client mod on Fabric or NeoForge. The server needs only Frenchies. The lamp provides constant level-11 point light and makes no changes to world blocks.
 
 A snowy biome brings out boots and a scarf wrapped around the shoulders. Exposed snowfall gradually collects on the coat and melts under cover or in warmer surroundings. Frenchies sometimes shake off snow or rain, and a nearby thunderclap can send them back to their owner with a soft whimper. A dog asked to stay keeps its place.
 
-In the Nether, Frenchies pant silently, even in a front pack. The tongue moves while the muzzle stays still. The backpack fan speeds up near lava, and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A dog carried in a front pack wears its aviator outfit while gliding with elytra or riding a Happy Ghast on 26.x and keeps its goggles on for a moment after landing.
+In the Nether, Frenchies pant silently, even in a front pack. The tongue moves while the muzzle stays still. The backpack fan speeds up near lava, and a following dog waits if you venture too close to a lava edge. In the End, a Frenchie wears a white-and-gray spacesuit with red stripes, a life-support pack, and a clear-visored helmet. It ducks when a flying dragon passes overhead. A passenger in the front pack wears just the visor helmet in the End and just the goggles in the Nether. Flight takes priority. Your dog wears its aviator outfit while gliding with elytra or riding a Happy Ghast on 26.x and keeps its goggles on for a moment after landing.
 
 ![A Frenchie in a white spacesuit stands on the End island with obsidian towers and Endermen behind it.](images/frenchie-astronaut.png)
 
@@ -94,7 +94,7 @@ Your passenger stays awake on nighttime walks and can still warn you about nearb
 
 ## Let your Frenchie wear a backpack
 
-With [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) and [Sophisticated Core](https://modrinth.com/mod/sophisticated-core) installed on NeoForge, use a backpack on your tamed Frenchie. It wears a miniature of that exact tier and color. The contents and installed upgrades travel with the backpack.
+With [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks) and [Sophisticated Core](https://modrinth.com/mod/sophisticated-core) installed on NeoForge, use a backpack on your tamed Frenchie. Two small saddlebags sit on its sides, with the main dye on the pouches and the accent dye on the flaps. The contents and installed upgrades travel with the backpack.
 
 - Crouch and right-click your dog with your main hand empty. Choose **Open Backpack** to access the Sophisticated Backpacks screen, even while wearing your own front pack.
 - Choose **Remove Backpack** in the same menu to return the equipped pack and its contents to your inventory.

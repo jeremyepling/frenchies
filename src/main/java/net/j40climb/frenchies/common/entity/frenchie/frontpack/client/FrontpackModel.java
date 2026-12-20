@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.common.entity.frenchie.frontpack.client;
 
 import net.j40climb.frenchies.Frenchies;
+import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieTravelGesture;
 //? if >=26.1 {
@@ -36,7 +37,7 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
     private static final float POUCH_PROJECTION = 4.0F;
     private static final float POUCH_TEXTURE_WIDTH = 7.0F;
     private static final float POUCH_WORN_WIDTH = 7.3F;
-    private static final float POUCH_GLIDE_WIDTH = 7.2F;
+    private static final float BELLY_CLEARANCE = 0.35F;
     // Restore some of the packed pose's 0.6 depth scale along the player's front-to-back axis.
     private static final float DOG_DEPTH_SCALE = 0.8F / 0.6F;
 
@@ -101,15 +102,16 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
         PartDefinition head = body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 29).addBox(-2.983F, -3.3875F, -3.875F, 6.0F, 6.0F, 4.0F, new CubeDeformation(0.0F))
                 .texOffs(30, 21).addBox(-1.983F, -0.3875F, -4.875F, 4.0F, 3.0F, 1.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.483F, 1.2582F, -4.2464F, 1.0908F, 0.0F, 0.0F));
 
-        PartDefinition earR = head.addOrReplaceChild("earR", CubeListBuilder.create(), PartPose.offset(-2.733F, -3.0498F, -5.8337F));
+        // Pivot at the ear base so folding it back cannot swing it through the lenses.
+        PartDefinition earR = head.addOrReplaceChild("earR", CubeListBuilder.create(), PartPose.offset(-2.733F, -3.0498F, -2.875F));
 
-        earR.addOrReplaceChild("earR_behind_r1", CubeListBuilder.create().texOffs(1, 21).mirror().addBox(-1.0F, -2.8377F, 2.9587F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F)).mirror(false)
-                .texOffs(1, 24).mirror().addBox(-1.0F, -2.8377F, 2.9087F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.2618F));
+        earR.addOrReplaceChild("earR_behind_r1", CubeListBuilder.create().texOffs(1, 21).mirror().addBox(-1.0F, -2.8377F, 0.0F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F)).mirror(false)
+                .texOffs(1, 24).mirror().addBox(-1.0F, -2.8377F, -0.05F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F)).mirror(false), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, -0.2618F));
 
-        PartDefinition earL = head.addOrReplaceChild("earL", CubeListBuilder.create(), PartPose.offset(0.767F, -3.3498F, -5.8337F));
+        PartDefinition earL = head.addOrReplaceChild("earL", CubeListBuilder.create(), PartPose.offset(0.767F, -3.3498F, -2.875F));
 
-        earL.addOrReplaceChild("earL_behind_r1", CubeListBuilder.create().texOffs(1, 21).addBox(0.0F, -2.8377F, 2.9587F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F))
-                .texOffs(1, 24).addBox(0.0F, -2.8377F, 2.9087F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.2618F));
+        earL.addOrReplaceChild("earL_behind_r1", CubeListBuilder.create().texOffs(1, 21).addBox(0.0F, -2.8377F, 0.0F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F))
+                .texOffs(1, 24).addBox(0.0F, -2.8377F, -0.05F, 3.0F, 3.0F, 0.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.2618F));
 
         FrenchieTravelGesture.addMouthParts(head);
 
@@ -167,15 +169,10 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
 
         float glide = renderState.isFallFlying ? renderState.fallFlyingScale() : 0F;
         float airborne = renderState.isFallFlying ? glide : pack.flying() ? 0.75F : 0F;
-        if (airborne > 0F) {
-            // Keep the pouch close to the carrier, with the hem above the rear paws.
-            var pouch = carrier.getChild("pouch");
-            pouch.xScale += (POUCH_GLIDE_WIDTH - POUCH_WORN_WIDTH) / POUCH_TEXTURE_WIDTH * airborne;
-            pouch.y += 0.45F * airborne;
-            pouch.yScale -= 0.46F * airborne;
-            pouch.zScale -= 0.4F * airborne;
-            dog.z -= 0.95F * airborne;
-        }
+        // Extend the front panel with the passenger. Keep its back anchored to the straps.
+        float reach = 0.95F * airborne;
+        dog.z -= reach;
+        carrier.getChild("pouch").zScale += (BELLY_CLEARANCE + reach) / 3F;
         if (fabricOnly) return;
         this.idlingAnimation.apply(this.idleAnimationState, renderState.ageInTicks, 1.0F);
         // The dog is upright in the pouch, so moving along its Y axis brings the muzzle forward.
@@ -204,6 +201,7 @@ public class FrontpackModel extends EntityModel<AvatarRenderState> {
             head.getChild("earL").zRot += 0.2F;
         }
         if (pack.flying()) FrenchieTravelGesture.flattenEars(head, 1F);
+        if (pack.headwear() == AdventureOutfit.SCUBA || pack.headwear() == AdventureOutfit.ASTRONAUT) tongue.visible = false;
     }
 
     void translateToHead(PoseStack pose) {

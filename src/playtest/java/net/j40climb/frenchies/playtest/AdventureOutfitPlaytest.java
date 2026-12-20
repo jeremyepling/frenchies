@@ -2,17 +2,23 @@ package net.j40climb.frenchies.playtest;
 
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
+import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfitPreview;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderState;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
+import net.j40climb.frenchies.common.entity.frenchie.frontpack.client.FrontpackAppearance;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
+import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -31,21 +37,28 @@ import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 import net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.MapItem;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.phys.Vec3;
 
 import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /** Real client captures of adventure gear following the server's normal context checks. */
 final class AdventureOutfitPlaytest {
     private static final BlockPos CAVE = new BlockPos(5, -52, 5);
     private static final BlockPos POOL = new BlockPos(5, 198, 5);
+    private static final BlockPos POOL_DECK = POOL.offset(0, 7, 1);
     private static final BlockPos SNOW = new BlockPos(5, 210, 5);
     private static final BlockPos NETHER = new BlockPos(5, 39, 5);
     private static final BlockPos END = new BlockPos(5, 180, 5);
@@ -58,6 +71,8 @@ final class AdventureOutfitPlaytest {
         var settle = new int[1];
         mine(test, dogId, settle);
         dive(test, dogId);
+        saddlebagsPortrait(test, dogId);
+        hatPortraits(test, dogId);
         snow(test, dogId);
         visitNether(test, dogId);
         visitEnd(test, dogId);
@@ -86,16 +101,7 @@ final class AdventureOutfitPlaytest {
             teleport(player, level, FLIGHT_PAD.south(2));
             level.getServer().setWeatherParameters(6000, 0, false, false);
             platform(level, FLIGHT_PAD, 4, Blocks.SMOOTH_STONE);
-            player.setGameMode(GameType.CREATIVE);
-            FrontpackAttachments.setPack(player, FrontpackData.DEFAULT);
-            player.getInventory().clearContent();
-            player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(FrenchieRegistry.FRONT_PACK.get()));
-            var dog = spawn(player, FLIGHT_PAD);
-            player.setShiftKeyDown(true);
-            OwnerMenu.perform(player, dog, OwnerMenu.Action.CARRY);
-            player.setShiftKeyDown(false);
-            Playtest.require(FrontpackAttachments.pack(player).hasCarriedFrenchie(),
-                    "The fixture carrier could not pick up its dog");
+            pickUpFixtureDog(player);
         });
         test.awaitClient("Confirm the tracked player wears the pack with its dog", mc ->
                 FrontpackAttachments.pack(mc.player).hasCarriedFrenchie());
@@ -123,7 +129,7 @@ final class AdventureOutfitPlaytest {
         test.awaitClient("Observe the packed dog aboard the airborne Happy Ghast", mc ->
                 mc.player.getVehicle() instanceof HappyGhast ghast && AdventureOutfit.isGhastFlying(ghast));
         carrierPortrait(test, "aviator-happy-ghast", 8);
-        restoreCamera(test);
+        test.client("Restore the carrier's normal camera", FrontpackCloseups::restoreCamera);
         test.server("Dismount the carrier on the landing pad", player -> {
             player.stopRiding();
             teleport(player, PlaytestLevel.of(player), FLIGHT_PAD.south(2));
@@ -133,28 +139,166 @@ final class AdventureOutfitPlaytest {
                         && FrontpackAttachments.pack(mc.player).hasCarriedFrenchie());
         carrierPortrait(test, "aviator-happy-ghast-landed", 5);
         carrierPortrait(test, "aviator-happy-ghast-rested", 55);
-        restoreCamera(test);
+        test.client("Restore the carrier's normal camera", FrontpackCloseups::restoreCamera);
+        carriedDive(test);
+    }
+
+    private static void carriedDive(Playtest test) {
+        test.server("Enter the deep pool with the Frenchie still packed", player -> {
+            deepPool(PlaytestLevel.of(player));
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200, 0, false, false));
+            teleport(player, PlaytestLevel.of(player), POOL);
+        });
+        test.awaitClient("Observe the carrier underwater with water two blocks above their eyes", mc ->
+                mc.player.isEyeInFluid(FluidTags.WATER) && mc.level.getFluidState(
+                        BlockPos.containing(mc.player.getEyePosition()).above(2)).is(FluidTags.WATER));
+        test.client("Check the carried Frenchie's scuba helmet is selected in deep water",
+                mc -> checkCarriedScuba(mc, true));
+        carrierPortrait(test, "frontpack-scuba-deep-dive", 8);
+        test.client("Restore the carrier's normal camera", FrontpackCloseups::restoreCamera);
+        test.server("Surface onto the dry deck with the Frenchie still packed", player -> {
+            var deck = POOL.above(7);
+            platform(PlaytestLevel.of(player), deck, 3, Blocks.PRISMARINE_BRICKS);
+            teleport(player, PlaytestLevel.of(player), deck);
+        });
+        test.awaitClient("Observe the carrier above water on the deck", mc ->
+                mc.player.blockPosition().equals(POOL.above(7)) && !mc.player.isEyeInFluid(FluidTags.WATER));
+        test.client("Check the carried Frenchie's scuba helmet clears on the deck",
+                mc -> checkCarriedScuba(mc, false));
+        carrierPortrait(test, "frontpack-scuba-surfaced", 8);
+        test.client("Restore the carrier's normal camera", FrontpackCloseups::restoreCamera);
+    }
+
+    private static void checkCarriedScuba(Minecraft mc, boolean expected) {
+        var pack = FrontpackAttachments.pack(mc.player);
+        Playtest.require(pack.hasCarriedFrenchie(), "The Frenchie left the pack during the dive");
+        Playtest.require((FrontpackAppearance.headwear(mc.player, pack) == AdventureOutfit.SCUBA) == expected,
+                expected ? "The packed Frenchie did not equip its scuba helmet in deep water"
+                        : "The packed Frenchie kept its scuba helmet after surfacing");
     }
     //?}
 
-    private static void carrierPortrait(Playtest test, String name, int wait) {
-        var ready = new int[1];
-        test.client("Position the flight portrait camera for " + name, mc -> {
-            aimAtCarrier(mc);
-            ready[0] = mc.player.tickCount + wait;
+    static void carriedHeadwear(Playtest test, int phase) {
+        Playtest.require(phase == 1, "The carried headwear case runs in one client session");
+        var pickup = new long[1];
+        test.server("Pick up the fixture Frenchie in the red front pack", player -> {
+            var level = PlaytestLevel.of(player).getServer().overworld();
+            teleport(player, level, FLIGHT_PAD.south(2));
+            platform(level, FLIGHT_PAD, 4, Blocks.SMOOTH_STONE);
+            pickUpFixtureDog(player);
+            pickup[0] = FrontpackAttachments.pack(player).pickupTimestamp();
         });
-        test.awaitClient("Settle the flight portrait camera for " + name, mc -> {
-            aimAtCarrier(mc);
-            return mc.player.tickCount >= ready[0];
+        test.server("Take the packed Frenchie into a lit Nether alcove", player -> {
+            var level = PlaytestLevel.of(player).getServer().getLevel(Level.NETHER);
+            Playtest.require(level != null, "Missing Nether dimension");
+            teleport(player, level, NETHER);
+            prepareNetherAlcove(level);
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200, 0, false, false));
         });
-        test.screenshot(name, AdventureOutfitPlaytest::aimAtCarrier);
+        verifyCarriedHeadwear(test, Level.NETHER, Blocks.POLISHED_BLACKSTONE, NETHER, pickup, AdventureOutfit.NETHER);
+        carrierPortrait(test, "frontpack-nether-goggles-front", 8, 0);
+        carrierPortrait(test, "frontpack-nether-goggles-quarter", 5, 0.55);
+        test.client("Restore the carrier's normal camera", FrontpackCloseups::restoreCamera);
+        test.server("Take the same packed Frenchie onto a platform in the End", player -> {
+            var level = PlaytestLevel.of(player).getServer().getLevel(Level.END);
+            Playtest.require(level != null, "Missing End dimension");
+            teleport(player, level, END);
+            platform(level, END, 4, Blocks.END_STONE_BRICKS);
+        });
+        verifyCarriedHeadwear(test, Level.END, Blocks.END_STONE_BRICKS, END, pickup, AdventureOutfit.ASTRONAUT);
+        carrierPortrait(test, "frontpack-end-space-helmet-front", 8, 0);
+        carrierPortrait(test, "frontpack-end-space-helmet-quarter", 5, 0.55);
+        test.client("Restore the carrier's normal camera", FrontpackCloseups::restoreCamera);
+        test.server("Bring the same packed Frenchie back to the Overworld", player ->
+                teleport(player, PlaytestLevel.of(player).getServer().overworld(), FLIGHT_PAD.south(2)));
+        verifyCarriedHeadwear(test, Level.OVERWORLD, Blocks.SMOOTH_STONE, FLIGHT_PAD.south(2), pickup, AdventureOutfit.NONE);
+        carrierPortrait(test, "frontpack-overworld-after-dimension-travel", 8, 0);
+        test.client("Restore the carrier's normal camera", FrontpackCloseups::restoreCamera);
     }
 
-    private static void aimAtCarrier(Minecraft mc) {
+    private static void pickUpFixtureDog(ServerPlayer player) {
+        player.setGameMode(GameType.CREATIVE);
+        FrontpackAttachments.setPack(player, FrontpackData.DEFAULT);
+        player.getInventory().clearContent();
+        var pack = new ItemStack(FrenchieRegistry.FRONT_PACK.get());
+        pack.set(DataComponents.DYED_COLOR, new DyedItemColor(DyeColor.RED.getTextureDiffuseColor() & 0xFFFFFF));
+        player.setItemSlot(EquipmentSlot.CHEST, pack);
+        var dog = spawn(player, FLIGHT_PAD);
+        player.setShiftKeyDown(true);
+        OwnerMenu.perform(player, dog, OwnerMenu.Action.CARRY);
+        player.setShiftKeyDown(false);
+        Playtest.require(FrontpackAttachments.pack(player).hasCarriedFrenchie(),
+                "The fixture carrier could not pick up its dog");
+    }
+
+    private static void verifyCarriedHeadwear(Playtest test, ResourceKey<Level> dimension, Block floor, BlockPos feet,
+                                              long[] pickup, AdventureOutfit expected) {
+        test.awaitClient("Observe the carrier on the " + dimension + " stage", mc ->
+                mc.screen == null && mc.level.dimension().equals(dimension) && mc.player.blockPosition().equals(feet)
+                        && mc.level.getBlockState(feet.below()).is(floor));
+        test.awaitClient("Observe the red pack with the same carried Frenchie in " + dimension, mc -> {
+            var pack = FrontpackAttachments.pack(mc.player);
+            var worn = mc.player.getItemBySlot(EquipmentSlot.CHEST);
+            return pack.hasCarriedFrenchie() && pack.pickupTimestamp() == pickup[0]
+                    && worn.is(FrenchieRegistry.FRONT_PACK.get()) && worn.has(DataComponents.DYED_COLOR);
+        });
+        test.client("Check the carried " + expected + " headwear in " + dimension, mc -> {
+            var actual = FrontpackAppearance.headwear(mc.player, FrontpackAttachments.pack(mc.player));
+            Playtest.require(actual == expected, "Expected " + expected + " headwear in " + dimension + ", got " + actual);
+        });
+    }
+
+    private static void carrierPortrait(Playtest test, String name, int wait) {
+        carrierPortrait(test, name, wait, mc -> aimAtCarrier(mc, 0, 0.38));
+    }
+
+    private static void carrierPortrait(Playtest test, String name, int wait, double azimuth) {
+        carrierPortrait(test, name, wait, mc -> aimAtCarrier(mc, azimuth, 0));
+    }
+
+    private static void carrierPortrait(Playtest test, String name, int wait, Consumer<Minecraft> aim) {
+        var ready = new int[1];
+        test.client("Position the carrier portrait camera for " + name, mc -> {
+            aim.accept(mc);
+            ready[0] = mc.player.tickCount + wait;
+        });
+        test.awaitClient("Settle the carrier portrait camera for " + name, mc -> {
+            aim.accept(mc);
+            return mc.player.tickCount >= ready[0];
+        });
+        test.screenshot(name, aim);
+        test.awaitClient("See the carrier's red pack in " + name, mc ->
+                carrierVisible(mc.gameDirectory.toPath().resolve("screenshots").resolve(name + ".png")));
+    }
+
+    private static void aimAtCarrier(Minecraft mc, double azimuth, double flightOffsetX) {
         var player = mc.player;
         var front = Vec3.directionFromRotation(0, player.yBodyRot);
-        var target = player.position().add(0, 0.95, 0).add(front.scale(0.35));
-        camera(mc, target.add(front.scale(1.75)).add(0.38, 0.2, 0), target);
+        var targetOffset = new Vec3(0, 0.95, 0).add(front.scale(0.35));
+        var right = new Vec3(-front.z, 0, front.x);
+        var view = front.scale(Math.cos(azimuth)).add(right.scale(Math.sin(azimuth)));
+        FrontpackCloseups.positionCamera(mc, targetOffset.add(view.scale(1.75)).add(flightOffsetX, 0.2, 0), targetOffset);
+    }
+
+    private static boolean carrierVisible(Path frame) {
+        try {
+            var image = ImageIO.read(frame.toFile());
+            if (image == null) return false;
+            int height = image.getHeight(), center = image.getWidth() / 2, red = 0;
+            for (int y = height * 44 / 100; y < height * 72 / 100; y++) {
+                for (int x = center - height / 6; x < center + height / 6; x++) {
+                    int color = image.getRGB(x, y);
+                    int r = color >> 16 & 255, g = color >> 8 & 255, b = color & 255;
+                    // Exclude the brown Happy Ghast harness beneath the player.
+                    if (r > g + 18 && r > b + 12 && g <= b + 8) red++;
+                }
+            }
+            Playtest.require(red > height * height / 1500,
+                    "The carrier's red pack is missing from " + frame.getFileName() + ": red pixels=" + red);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     private static void mine(Playtest test, int[] dogId, int[] settle) {
@@ -255,11 +399,7 @@ final class AdventureOutfitPlaytest {
     private static void dive(Playtest test, int[] dogId) {
         test.server("Build a deep clear pool and have the owner enter it", player -> {
             var level = PlaytestLevel.of(player);
-            for (BlockPos pos : BlockPos.betweenClosed(POOL.offset(-4, -1, -4), POOL.offset(4, 5, 4))) {
-                boolean wall = pos.getY() == POOL.getY() - 1 || Math.abs(pos.getX() - POOL.getX()) == 4
-                        || Math.abs(pos.getZ() - POOL.getZ()) == 4;
-                level.setBlock(pos, wall ? Blocks.PRISMARINE.defaultBlockState() : Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
-            }
+            deepPool(level);
             teleport(player, level, POOL.south(2));
             dogId[0] = spawn(player, POOL).getId();
         });
@@ -267,13 +407,103 @@ final class AdventureOutfitPlaytest {
         portrait(test, dogId, AdventureOutfit.SCUBA, "scuba-underwater-flippers", new Vec3(1.6, 0.6, -1.1));
         restoreCamera(test);
         test.server("Move the owner and Frenchie to the dry pool deck", player -> {
-            var deck = POOL.offset(0, 7, 1);
-            platform(PlaytestLevel.of(player), deck, 3, Blocks.PRISMARINE_BRICKS);
-            teleport(player, PlaytestLevel.of(player), deck.south());
-            dog(player, dogId[0]).snapTo(Vec3.atBottomCenterOf(deck), 0, 0);
+            platform(PlaytestLevel.of(player), POOL_DECK, 3, Blocks.PRISMARINE_BRICKS);
+            teleport(player, PlaytestLevel.of(player), POOL_DECK.south());
+            dog(player, dogId[0]).snapTo(Vec3.atBottomCenterOf(POOL_DECK), 0, 0);
         });
         portrait(test, dogId, AdventureOutfit.NONE, "scuba-surfaced", new Vec3(1.4, 0.8, 1.65));
         restoreCamera(test);
+    }
+
+    private static void deepPool(ServerLevel level) {
+        for (BlockPos pos : BlockPos.betweenClosed(POOL.offset(-4, -1, -4), POOL.offset(4, 5, 4))) {
+            boolean wall = pos.getY() == POOL.getY() - 1 || Math.abs(pos.getX() - POOL.getX()) == 4
+                    || Math.abs(pos.getZ() - POOL.getZ()) == 4;
+            level.setBlock(pos, wall ? Blocks.PRISMARINE.defaultBlockState() : Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+        }
+    }
+
+    private static void saddlebagsPortrait(Playtest test, int[] dogId) {
+        var offset = new Vec3(1.65, 0.65, -0.75);
+        test.awaitClient("Set the client-only saddlebags preview on the dry dog", mc -> {
+            var dog = dog(mc, dogId[0], AdventureOutfit.NONE);
+            if (dog == null) return false;
+            dog.syncBackpack(new ItemStack(Items.LEATHER));
+            Playtest.require(renderState(mc, dog).hasBackpack, "The renderer did not accept the saddlebags preview");
+            return true;
+        });
+        portrait(test, dogId, AdventureOutfit.NONE, "saddlebags-visual-preview", offset);
+        restoreCamera(test);
+        test.awaitClient("Clear the saddlebags preview and verify the renderer state", mc -> {
+            var dog = dog(mc, dogId[0], AdventureOutfit.NONE);
+            if (dog == null) return false;
+            dog.syncBackpack(ItemStack.EMPTY);
+            Playtest.require(!renderState(mc, dog).hasBackpack, "The renderer kept the saddlebags after clearing the preview");
+            return true;
+        });
+    }
+
+    private static void hatPortraits(Playtest test, int[] dogId) {
+        var activeMap = new ItemStack[1];
+        test.server("Keep the Frenchie in one position for the hat portraits", player -> {
+            var dog = dog(player, dogId[0]);
+            dog.setNoAi(true);
+            dog.snapTo(Vec3.atBottomCenterOf(POOL_DECK), 0, 0);
+        });
+        hatPortrait(test, dogId, "captain-hat-fit", AdventureOutfit.CAPTAIN, ExplorerOutfit.NONE, false);
+        test.server("Show the Frenchie a treasure map", player ->
+                activeMap[0] = showPortraitMap(player, dog(player, dogId[0]), ExplorerOutfit.PIRATE));
+        hatPortrait(test, dogId, "pirate-hat-fit", AdventureOutfit.NONE, ExplorerOutfit.PIRATE, false);
+        test.server("Show the Frenchie a village map", player ->
+                activeMap[0] = showPortraitMap(player, dog(player, dogId[0]), ExplorerOutfit.EXPLORER));
+        hatPortrait(test, dogId, "explorer-hat-fit", AdventureOutfit.NONE, ExplorerOutfit.EXPLORER, false);
+        hatPortrait(test, dogId, "winter-explorer-fit", AdventureOutfit.WINTER, ExplorerOutfit.EXPLORER, false);
+        test.server("Show the same village map again to clear its route", player ->
+                showPortraitMap(player, dog(player, dogId[0]), activeMap[0]));
+        hatPortrait(test, dogId, "engineer-cap-fit", AdventureOutfit.NONE, ExplorerOutfit.NONE, true);
+        hatPortrait(test, dogId, "engineer-scuba-override", AdventureOutfit.SCUBA, ExplorerOutfit.NONE, true);
+        test.client("Clear the client-only hat and engineer previews", mc -> {
+            if (mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog) {
+                AdventureOutfitPreview.apply(dog, AdventureOutfit.NONE);
+                dog.syncLogistics(false, false, ItemStack.EMPTY);
+            }
+        });
+        restoreCamera(test);
+    }
+
+    private static ItemStack showPortraitMap(ServerPlayer player, FrenchieEntity dog, ExplorerOutfit outfit) {
+        BlockPos marker = POOL_DECK.north(24);
+        var map = MapItem.create(PlaytestLevel.of(player), marker.getX(), marker.getZ(), (byte) 2, true, true);
+        MapItemSavedData.addTargetDecoration(map, marker, "+", outfit == ExplorerOutfit.PIRATE
+                ? MapDecorationTypes.RED_X : MapDecorationTypes.PLAINS_VILLAGE);
+        showPortraitMap(player, dog, map);
+        return map;
+    }
+
+    private static void showPortraitMap(ServerPlayer player, FrenchieEntity dog, ItemStack map) {
+        var held = player.getMainHandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, map);
+        var result = dog.mobInteract(player, InteractionHand.MAIN_HAND);
+        player.setItemInHand(InteractionHand.MAIN_HAND, held);
+        Playtest.require(result.consumesAction(), "The Frenchie rejected the portrait map");
+    }
+
+    private static void hatPortrait(Playtest test, int[] dogId, String name, AdventureOutfit outfit,
+                                    ExplorerOutfit map, boolean engineer) {
+        test.awaitClient("Prepare the Frenchie and camera for " + name, mc -> {
+            if (!(mc.level.getEntity(dogId[0]) instanceof FrenchieEntity dog) || dog.explorerOutfit() != map
+                    || !dog.blockPosition().equals(POOL_DECK)) return false;
+            AdventureOutfitPreview.apply(dog, outfit);
+            dog.syncLogistics(engineer, false, ItemStack.EMPTY);
+            var state = renderState(mc, dog);
+            Playtest.require(state.outfit == outfit && state.explorerOutfit == map && state.logisticsAssigned == engineer,
+                    "The renderer did not receive the intended outfit for " + name);
+            Vec3 target = Vec3.atBottomCenterOf(POOL_DECK).add(0, 0.5, 0);
+            camera(mc, target.add(1.15, 0.62, 1.65), target);
+            return true;
+        });
+        test.settleFrames(3);
+        test.screenshot(name);
     }
 
     private static void snow(Playtest test, int[] dogId) {

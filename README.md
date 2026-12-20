@@ -56,7 +56,7 @@ Send a bundle across dimensions with a four-legged courier. Your Frenchie can si
 
 ## A little help around the base
 
-- With **Sophisticated Backpacks**, your Frenchie wears a miniature version of your pack, right down to its tier and dye color. Open it from your dog’s menu to grab supplies on the trail.
+- With **Sophisticated Backpacks**, your Frenchie carries your pack as two small saddlebags in its dye colors. Open it from your dog’s menu to grab supplies on the trail.
 - With **Farmer’s Delight**, bake homemade dog biscuits, prepare chicken training treats, or cook hearty dog stew. You’ll get a happy reaction even when your dog is at full health.
 - **Create** puts those short legs to work. Power a shaft with an exercise wheel, mark a delivery route with a wrench, or hand your conductor a train schedule.
 

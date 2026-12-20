@@ -63,7 +63,6 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         addLayer(new SnowCoatLayer(this));
         addLayer(new FlotationVestLayer(this));
         addLayer(new AdventureOutfitLayer(this));
-        addLayer(new DogBackpackLayer(this));
         //? if >=26.1 {
         itemResolver = context.getItemModelResolver();
         //?}
@@ -157,7 +156,13 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
     *///?}
         reusedState.extraRunPhase = entity.extraRunStride.position(partialTick);
         reusedState.wheelRpm = entity.runningOnWheel() ? entity.exerciseRpm() : 0;
-        reusedState.hasBackpack = !entity.backpackAppearance().isEmpty();
+        var backpack = entity.backpackAppearance();
+        reusedState.hasBackpack = !backpack.isEmpty();
+        if (reusedState.hasBackpack) {
+            var colors = DogBackpack.colors(backpack);
+            reusedState.bagColor = colors.main();
+            reusedState.flapColor = colors.accent();
+        }
         reusedState.captain = false;
         reusedState.logisticsAssigned = entity.hasLogisticsAssignment() && !entity.isPassenger();
         reusedState.turnLean = 0F;
@@ -180,8 +185,6 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         //? if >=26.1 {
         itemResolver.updateForLiving(reusedState.mouthItem, entity.getMouthItem(),
                 ItemDisplayContext.GROUND, entity);
-        itemResolver.updateForLiving(reusedState.backpack, entity.backpackAppearance(),
-                DogBackpack.displayContext(), entity);
         //?} else {
         /*reusedState.mouthItem = entity.getMouthItem();
         *///?}

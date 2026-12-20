@@ -33,6 +33,8 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     }
 
     public boolean hasBackpack;
+    public int bagColor;
+    public int flapColor;
     public float wheelRpm;
     public float extraRunPhase;
 
@@ -61,7 +63,6 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public float turnLean;
     //? if >=26.1 {
     public final ItemStackRenderState mouthItem = new ItemStackRenderState();
-    public final ItemStackRenderState backpack = new ItemStackRenderState();
     //?} else {
     /*public net.minecraft.world.item.ItemStack mouthItem;
     *///?}

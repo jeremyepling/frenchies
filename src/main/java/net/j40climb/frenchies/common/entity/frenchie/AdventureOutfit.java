@@ -1,6 +1,9 @@
 package net.j40climb.frenchies.common.entity.frenchie;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 //? if >=26.1 {
 import net.minecraft.world.entity.animal.happyghast.HappyGhast;
 //?}
@@ -11,6 +14,12 @@ public enum AdventureOutfit {
 
     public boolean hasHeadwear() {
         return this != NONE && this != WINTER;
+    }
+
+    public static boolean deepWater(LivingEntity entity, int overhead) {
+        if (!entity.isEyeInFluid(FluidTags.WATER)) return false;
+        BlockPos eyes = BlockPos.containing(entity.getEyePosition());
+        return entity.level().getFluidState(eyes.above(overhead)).is(FluidTags.WATER);
     }
 
     public static boolean isGhastFlying(Entity mount) {

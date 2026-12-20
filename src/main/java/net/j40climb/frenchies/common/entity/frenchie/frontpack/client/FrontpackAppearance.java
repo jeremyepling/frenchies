@@ -28,7 +28,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Snapshot used by the pack layer, its model, and the carried dog's status label. */
 public record FrontpackAppearance(@Nullable FrenchieVariant coat, @Nullable Integer tint,
-                                 @Nullable Float alertYaw, @Nullable Component label, boolean aviator,
+                                 @Nullable Float alertYaw, @Nullable Component label, AdventureOutfit headwear,
                                  boolean flying, boolean inNether) {
     private static final Map<LivingEntity, Flight> RECENT_FLIGHT = new WeakHashMap<>();
 
@@ -43,23 +43,40 @@ public record FrontpackAppearance(@Nullable FrenchieVariant coat, @Nullable Inte
         var warning = FrontpackAttachments.warningOrNull(avatar);
         boolean alert = warning != null && warning.visible(avatar.level().getGameTime());
         Float yaw = alert ? Math.clamp(Mth.wrapDegrees(warning.bearing() - state.bodyRot), -60F, 60F) : null;
-        Flight flight = flight(avatar, data);
+        AdventureOutfit headwear = headwear(avatar, data);
+        Flight flight = RECENT_FLIGHT.get(avatar);
         FrontpackRenderData.set(state, new FrontpackAppearance(data == null ? null : data.carriedCoat(),
                 FrontpackTint.dyedFabric(worn), yaw, statusLabel(data, state, alert),
-                flight != null,
-                flight != null && flight.lastTick == avatar.tickCount, avatar.level().dimension() == Level.NETHER));
+                headwear, flight != null && flight.lastTick == avatar.tickCount,
+                avatar.level().dimension() == Level.NETHER));
     }
 
-    private static @Nullable Flight flight(LivingEntity avatar, @Nullable FrontpackData data) {
-        //? if >=26.1 {
-        if (data == null || !data.hasCarriedFrenchie() || !data.frenchieNBT().getBooleanOr("AutomaticAdventureOutfits", true)) {
-        //?} else {
-        /*if (data == null || !data.hasCarriedFrenchie() || (data.frenchieNBT().contains("AutomaticAdventureOutfits")
-                && !data.frenchieNBT().getBoolean("AutomaticAdventureOutfits"))) {
-        *///?}
+    public static AdventureOutfit headwear(LivingEntity avatar, @Nullable FrontpackData data) {
+        if (data == null || !outfitsEnabled(data)) {
             RECENT_FLIGHT.remove(avatar);
-            return null;
+            return AdventureOutfit.NONE;
         }
+        if (AdventureOutfit.deepWater(avatar, 2)) {
+            RECENT_FLIGHT.remove(avatar);
+            return AdventureOutfit.SCUBA;
+        }
+        if (flight(avatar, data) != null) return AdventureOutfit.AVIATOR;
+        if (avatar.level().dimension() == Level.NETHER) return AdventureOutfit.NETHER;
+        if (avatar.level().dimension() == Level.END) return AdventureOutfit.ASTRONAUT;
+        return AdventureOutfit.NONE;
+    }
+
+    private static boolean outfitsEnabled(FrontpackData data) {
+        if (!data.hasCarriedFrenchie()) return false;
+        //? if >=26.1 {
+        return data.frenchieNBT().getBooleanOr("AutomaticAdventureOutfits", true);
+        //?} else {
+        /*return !data.frenchieNBT().contains("AutomaticAdventureOutfits")
+                || data.frenchieNBT().getBoolean("AutomaticAdventureOutfits");
+        *///?}
+    }
+
+    private static @Nullable Flight flight(LivingEntity avatar, FrontpackData data) {
         Flight flight = RECENT_FLIGHT.get(avatar);
         if (avatar.isFallFlying() || AdventureOutfit.isGhastFlying(avatar.getVehicle())) {
             if (flight == null || flight.pickup != data.pickupTimestamp()) {

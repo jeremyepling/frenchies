@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
+import net.p3pp3rf1y.sophisticatedcore.init.ModCoreDataComponents;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.IContextAwareContainer;
@@ -34,6 +35,13 @@ final class SophisticatedDogBackpack {
 
     static boolean isBackpack(ItemStack stack) {
         return stack.getItem() instanceof BackpackItem;
+    }
+
+    static DogBackpack.Colors colors(ItemStack stack) {
+        // Read the synced dyes directly. Rendering needs no access to the pack's storage.
+        int main = stack.getOrDefault(ModCoreDataComponents.MAIN_COLOR.get(), DogBackpack.Colors.LEATHER.main());
+        int accent = stack.getOrDefault(ModCoreDataComponents.ACCENT_COLOR.get(), DogBackpack.Colors.LEATHER.accent());
+        return new DogBackpack.Colors(0xFF000000 | main, 0xFF000000 | accent);
     }
 
     static void open(ServerPlayer owner, FrenchieEntity dog) {
