@@ -1,5 +1,30 @@
 # Verifying Frenchies
 
+## Packaged dedicated servers
+
+The Build workflow reads the targets from `.github/mod-ci.json` and development pins from each target's properties. It starts each packaged jar on loopback twice. The first process summons a tagged dog, reads its UUID and flushes the save. The second must find exactly one matching dog with that UUID. Both verify game and loader versions, Fabric API where applicable, and clean shutdown. The workflow uploads a JSON receipt per successful target. See [pack testing](modpack-integration.md) and the [separate performance runner](../scripts/benchmark/README.md).
+
+For a local repeat, use Python 3.11+, the target's Java on PATH and the exact jar from the clean Full build. The runner uses a disposable directory and the existing test server EULA setting. Supply `--runtime` to reuse an initialized matching runtime with its libraries and launcher. Otherwise the script fetches the official loader and Fabric API when required. It never copies saves or unrelated mods.
+
+```powershell
+python -B scripts/test_packaged_server.py --matrix
+$revision = git rev-parse HEAD
+$target = '26.3-fabric'
+$version = (ConvertFrom-StringData (Get-Content gradle.properties -Raw)).mod_version
+$jar = Get-Item "versions/$target/build/libs/frenchies-$target-$version.jar" -ErrorAction Stop
+$out = "$env:TEMP/frenchies-$revision/$target/server.json"
+& 'C:/code/minecraft/workspace/Invoke-MinecraftCheck.ps1' -Checkout $PWD -Kind Headless -Run {
+    python -B scripts/test_packaged_server.py $jar.FullName --target $target --revision $revision --report $out
+    if ($LASTEXITCODE) { throw 'Server check failed' }
+}
+```
+
+Use a new report directory for each replay. From the installed workspace, import the exact revision's reports with `python -B tools/workbench.py server-record frenchies @receipts`, where `$receipts` is an array of JSON paths. Follow the [release evidence workflow](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/docs/release-readiness.md#packaged-server-restart). Preserve the failed log if a later run succeeds.
+
+For a Nether regression, filter to `frenchies:frenchie_delivery_cross_dimension`. The recipient stands on a chunk boundary. The test prepares terrain around both sides and leaves the actual trip and handoff to the game. It checks the marked parcel, off-hand interaction, original dog and return. A forced active destination does not exercise an unloaded recipient.
+
+## Gameplay checks
+
 Start with 26.3 Fabric on JDK 25. In the Minecraft workspace, run `./Invoke-MinecraftParity.ps1 -Checkout <feature-checkout>` to test, assemble and compile scripted fixtures on every supported version and loader. Use Invoke-MinecraftCheck with Build for Gradle checks, Headless for server tests and ScriptedClient for the in-game fixtures. Use a private game directory and check the input guard.
 
 The singleplayer runner accepts `-Target` and `-Loader` for both loaders. Use `-Target 26.3 -Loader fabric` for integration. The multiplayer runners use NeoForge server and input events. Provider cases need the corresponding provider.

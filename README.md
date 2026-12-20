@@ -72,6 +72,8 @@ These integrations are optional. Dog backpacks require NeoForge. The Frenchies i
 
 **Minecraft Java Edition** · Fabric and NeoForge · **1.21.1, 26.1.2, 26.3, 26.4.1**
 
-Install the matching Frenchies jar on the client and server. Fabric also requires Fabric API.
+Install the same Frenchies jar on each client and the dedicated server. Fabric also requires Fabric API.
+
+**For pack authors** · You can include Frenchies in your modpack. The core companion works without the optional integrations. See the [modpack integration guide](docs/modpack-integration.md) for loader requirements, progression, server settings and tested pack combinations.
 
 [Player guide](docs/player-guide.md) · [Developer guide](DEVELOPMENT.md)
