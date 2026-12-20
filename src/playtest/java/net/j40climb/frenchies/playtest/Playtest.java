@@ -68,6 +68,9 @@ public final class Playtest {
         }
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
+            //? if fabric {
+            /*case "outfitreview" -> OutfitReviewPlaytest.steps(this);
+            *///?}
             case "adventurecarried" -> AdventureOutfitPlaytest.carriedHeadwear(this, phase);
             //? if neoforge {
             case "backpack" -> BackpackPlaytest.steps(this, phase);

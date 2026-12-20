@@ -7,7 +7,7 @@ param(
     [ValidateSet('fabric', 'neoforge')][string]$Loader = 'fabric',
     [switch]$PrepareOnly,
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
@@ -30,6 +30,9 @@ if (!$PSBoundParameters.ContainsKey('Loader') -and ($AccessoryJar -or 'curios' -
     $Loader = 'neoforge'
 }
 $Loader = $Loader.ToLowerInvariant()
+if ('outfitreview' -in $Scenario -and ($Target -ne '26.3' -or $Loader -ne 'fabric')) {
+    throw 'The outfit review scenario uses Minecraft 26.3 Fabric.'
+}
 if ($AccessoryProvider -and 'frontpack' -notin $Scenario) { throw 'Select frontpack to test accessory providers.' }
 function Get-ScenarioProviders([string]$Name, [string[]]$Jars) {
     $arguments = @()
@@ -158,7 +161,7 @@ try {
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
-        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'toycharge', 'ownermenu', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
+        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
         $scenarioOptions = @($options) + $plans[$name].flags
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."

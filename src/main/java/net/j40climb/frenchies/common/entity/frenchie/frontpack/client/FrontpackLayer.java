@@ -110,8 +110,15 @@ public class FrontpackLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             frontpackModel.setupAnim(renderState);
             int overlay = LivingEntityRenderer.getOverlayCoords(renderState, 0);
             frontpackModel.translateToHead(poseStack);
-            clothes.submitHeadwear(pack.headwear(), poseStack, nodeCollector, packedLight, overlay,
-                    renderState.ageInTicks, pack.flying());
+            clothes.submitHeadwear(pack.headwear(), poseStack, nodeCollector, packedLight, overlay);
+            if (pack.headwear() == AdventureOutfit.AVIATOR) {
+                // Only the head pivot is exposed above the pouch. Fit the collar around its base.
+                poseStack.translate(0, 0.80F / 16, 4.85F / 16);
+                poseStack.scale(0.91F, 0.60F, 1);
+                var solid = nodeCollector.order(2);
+                clothes.submitScarf(poseStack, solid, packedLight, overlay,
+                        renderState.ageInTicks, pack.flying());
+            }
         }
         poseStack.popPose();
     }

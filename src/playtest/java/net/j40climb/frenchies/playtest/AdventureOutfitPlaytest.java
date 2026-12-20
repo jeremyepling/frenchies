@@ -530,6 +530,9 @@ final class AdventureOutfitPlaytest {
             var state = renderState(mc, dog);
             Playtest.require(state.outfit == outfit && state.explorerOutfit == map && state.logisticsAssigned == engineer,
                     "The renderer did not receive the intended outfit for " + name);
+            if (map == ExplorerOutfit.EXPLORER) {
+                Playtest.require(dog.getMouthItem().isEmpty(), "The Explorer portrait needs a free mouth for the map roll");
+            }
             Vec3 target = Vec3.atBottomCenterOf(POOL_DECK).add(0, 0.5, 0);
             camera(mc, target.add(1.15, 0.62, 1.65), target);
             return true;

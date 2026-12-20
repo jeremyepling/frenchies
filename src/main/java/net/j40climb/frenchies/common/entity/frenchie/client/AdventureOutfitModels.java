@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import org.joml.Vector3f;
 
 /** Small pieces in Frenchie model pixels. Both dog models use the same head geometry and anchors. */
 public final class AdventureOutfitModels {
@@ -32,7 +33,7 @@ public final class AdventureOutfitModels {
     private static final float ASTRONAUT_VISOR_Z = -5.24F;
     // Ears sit farther forward on the upright passenger than on the walking dog.
     private static final float EAR_FRONT = -3.24F, EAR_BACK = -0.50F, BRIDGE = 0.55F;
-    private static final float FAN_SIDE_X = 3.62F, FAN_CENTER_Y = -7.36F, FAN_CENTER_Z = 1.95F;
+    private static final float FAN_SIDE_X = 4.42F, FAN_CENTER_Y = -1.12F, FAN_CENTER_Z = 0.8F;
     private static final Point[] SCUBA_CORNERS = {
             new Point(-SCUBA_HALF_WIDTH, SCUBA_TOP, SCUBA_FRONT),
             new Point(SCUBA_HALF_WIDTH, SCUBA_TOP, SCUBA_FRONT),
@@ -47,20 +48,26 @@ public final class AdventureOutfitModels {
     private final ModelPart astronaut = bakeAstronaut();
 
     private static ModelPart bake() {
-        // Keep the ear line behind each crown, on the normal (unstretched) head.
+        // The ear planes sit at z=-0.9. Split each brim around them, with a bridge between the ears.
         Shape captain = new Shape()
-                .box(INK, -3.52F, -3.86F, -5.02F, 7.04F, 0.56F, 2.22F)
-                .box(INK, -3.20F, -4.01F, -3.95F, 6.40F, 0.69F, 2.82F)
-                .box(IVORY, -3.10F, -5.54F, -4.07F, 6.20F, 1.63F, 2.86F)
-                .box(WHITE, -2.68F, -5.82F, -3.73F, 5.36F, 0.37F, 2.16F)
-                .box(GOLD, -0.43F, -5.38F, -4.22F, 0.86F, 0.88F, 0.17F);
+                .box(INK, -3.52F, -3.22F, -5.02F, 7.04F, 0.56F, 2.22F)
+                .box(INK, -3.20F, -3.52F, -3.95F, 6.40F, 0.82F, 2.78F)
+                .box(IVORY, -3.10F, -4.90F, -4.07F, 6.20F, 1.42F, 2.86F)
+                .box(WHITE, -2.68F, -5.18F, -3.73F, 5.36F, 0.37F, 2.38F)
+                .box(GOLD, -0.43F, -4.77F, -4.22F, 0.86F, 0.88F, 0.17F)
+                .box(IVORY, -0.54F, -4.83F, -1.21F, 1.08F, 1.48F, 1.47F)
+                .box(IVORY, -3.10F, -4.77F, -0.59F, 6.20F, 1.29F, 0.86F)
+                .box(INK, -3.20F, -3.52F, -0.59F, 6.40F, 0.82F, 0.95F);
         Shape mining = new Shape()
-                .box(ORANGE, -3.48F, -3.8F, -4.7F, 6.96F, 0.6F, 3.58F)
-                .box(GOLD, -2.94F, -5.32F, -3.65F, 5.88F, 1.52F, 2.48F)
-                .box(GOLD, -2.2F, -5.86F, -3.05F, 4.4F, 0.54F, 1.76F)
-                .box(INK, -1.35F, -5.55F, -4.85F, 2.7F, 1.9F, 1.3F)
-                .box(SILVER, -0.96F, -5.22F, -5.05F, 1.92F, 1.24F, 0.3F)
-                .box(IVORY, -0.64F, -5.03F, -5.15F, 1.28F, 0.84F, 0.18F);
+                .box(ORANGE, -3.48F, -3.45F, -4.7F, 6.96F, 0.65F, 3.54F)
+                .box(GOLD, -3.06F, -4.72F, -3.96F, 6.12F, 1.35F, 2.79F)
+                .box(GOLD, -2.2F, -5.26F, -3.05F, 4.4F, 0.54F, 1.76F)
+                .box(INK, -1.35F, -4.95F, -4.85F, 2.7F, 1.9F, 1.3F)
+                .box(SILVER, -0.96F, -4.62F, -5.05F, 1.92F, 1.24F, 0.3F)
+                .box(IVORY, -0.64F, -4.43F, -5.15F, 1.28F, 0.84F, 0.18F)
+                .box(GOLD, -0.54F, -4.71F, -1.17F, 1.08F, 1.35F, 1.44F)
+                .box(GOLD, -3.06F, -4.58F, -0.59F, 6.12F, 1.19F, 0.89F)
+                .box(ORANGE, -3.48F, -3.45F, -0.59F, 6.96F, 0.65F, 1.10F);
         Shape scuba = scubaFrame();
         Shape aviatorCap = new Shape()
                 .box(LEATHER, -3.15F, -4.35F, -3.9F, 6.3F, 1.5F, 4.0F)
@@ -74,26 +81,28 @@ public final class AdventureOutfitModels {
                 .box(INK, -3.18F, -2.33F, -4.25F, 6.40F, 2.06F, 4.48F)
                 .box(LENS, -2.86F, -2.05F, -4.43F, 2.42F, 1.48F, 0.27F)
                 .box(LENS, 0.48F, -2.05F, -4.43F, 2.42F, 1.48F, 0.27F);
-        Shape fanStrap = new Shape().box(LEATHER, -3.60F, -4.38F, -0.12F, 7.20F, 7.20F, 1.18F);
-        Shape fanPack = new Shape()
-                .box(SILVER, -3.50F, -10.10F, -1.18F, 7.00F, 5.68F, 6.32F)
-                .box(INK, -3.55F, -9.64F, -0.36F, 7.10F, 4.56F, 4.62F)
-                .box(BLUE, -3.67F, -4.48F, 0.52F, 7.34F, 1.38F, 2.86F)
-                .box(AQUA, -3.68F, -4.34F, 0.61F, 7.36F, 0.45F, 2.68F);
+        Shape coolingVest = new Shape()
+                .box(BLUE, -3.63F, -4.47F, -1.97F, 7.26F, 0.40F, 5.54F)
+                .box(AQUA, -3.68F, -4.53F, -1.79F, 7.36F, 0.23F, 0.37F)
+                .box(AQUA, -3.68F, -4.53F, 3.02F, 7.36F, 0.23F, 0.37F);
+        for (int side : new int[]{-1, 1}) {
+            coolingVest.side(BLUE, side, 3.43F, -4.46F, -1.97F, 0.35F, 6.28F, 5.54F)
+                    .side(SILVER, side, 3.74F, -3.40F, -1.48F, 0.48F, 4.56F, 4.56F)
+                    .side(INK, side, 4.20F, -3.12F, -1.20F, 0.12F, 4.0F, 4.0F)
+                    .side(AQUA, side, 3.75F, -4.14F, -1.47F, 0.14F, 0.35F, 4.54F);
+        }
         Shape fan = new Shape()
-                .box(AQUA, -0.16F, -2.12F, -0.43F, 0.32F, 4.24F, 0.86F)
-                .box(AQUA, -0.16F, -0.43F, -2.12F, 0.32F, 0.86F, 4.24F)
-                .box(SILVER, -0.23F, -0.46F, -0.46F, 0.46F, 0.92F, 0.92F);
+                .box(AQUA, -0.09F, -1.72F, -0.32F, 0.18F, 3.44F, 0.64F)
+                .box(AQUA, -0.09F, -0.32F, -1.72F, 0.18F, 0.64F, 3.44F)
+                .box(SILVER, -0.18F, -0.43F, -0.43F, 0.36F, 0.86F, 0.86F);
         Shape boot = new Shape()
                 .box(BLUE, -1.2F, 1.38F, -1.4F, 2.4F, 1.49F, 2.55F)
                 .box(INK, -1.21F, 2.72F, -1.56F, 2.42F, 0.31F, 2.77F)
                 .box(IVORY, -1.25F, 1.13F, -1.23F, 2.5F, 0.48F, 2.47F);
         Shape flipper = new Shape()
-                .box(TEAL, -1.22F, 0.86F, -1.24F, 2.44F, 2.25F, 2.48F)
-                .box(AQUA, -1.28F, 0.84F, -1.29F, 2.56F, 0.47F, 2.58F)
-                .box(TEAL, -1.17F, 2.29F, -1.94F, 2.34F, 0.82F, 1.28F)
-                .box(AQUA, -1.5F, 2.62F, -3.1F, 3.0F, 0.48F, 1.4F)
-                .box(TEAL, -1.22F, 2.69F, -3.65F, 2.44F, 0.34F, 0.68F);
+                .box(TEAL, -1.14F, 1.72F, -1.13F, 2.28F, 1.34F, 2.28F)
+                .box(AQUA, -1.34F, 2.60F, -3.23F, 2.68F, 0.46F, 2.32F);
+        Shape hose = new Shape().box(INK, -0.17F, -0.17F, 0, 0.34F, 0.34F, 1);
         Shape airTank = new Shape()
                 .box(TEAL, -1.62F, -4.60F, -1.02F, 3.24F, 0.44F, 5.33F)
                 .box(GOLD, -1.28F, -6.38F, -0.68F, 2.56F, 1.86F, 4.63F)
@@ -116,20 +125,35 @@ public final class AdventureOutfitModels {
                 .box(RED, -4.20F, -2.92F, -5.10F, 0.65F, 1.17F, 1.35F)
                 .box(RED, -4.10F, -0.98F, -4.84F, 0.58F, 1.95F, 1.06F, new CubeDeformation(0, 1, 0))
                 .box(IVORY, -4.11F, 1.64F, -4.86F, 0.60F, 0.31F, 1.10F);
-        Shape scarfKnot = new Shape()
-                .box(RED, 2.87F, 1.25F, -3.15F, 0.53F, 0.78F, 2.12F)
-                .box(RED, 2.99F, 1.00F, -1.24F, 1.22F, 1.44F, 1.48F)
-                .box(IVORY, 3.96F, 1.17F, -1.29F, 0.28F, 0.94F, 0.27F);
-        Shape scarfTail = new Shape().box(RED, -0.6F, -0.2F, -0.15F, 1.2F, 0.45F, 4.7F)
-                .box(IVORY, -0.61F, -0.24F, 3.68F, 1.22F, 0.53F, 0.55F);
-        Shape explorer = new Shape().box(LEATHER, -3.6F, -4.0F, -4.95F, 7.2F, 0.65F, 3.80F)
-                .box(GREEN, -2.8F, -5.6F, -3.9F, 5.6F, 1.6F, 2.70F)
-                .box(SUEDE, -2.88F, -4.42F, -4F, 5.76F, 0.42F, 2.84F);
-        Shape pirate = new Shape().box(INK, -3.15F, -4.8F, -3.6F, 6.3F, 2.1F, 2.45F)
-                .box(INK, -3.75F, -4.05F, -4.15F, 7.5F, 1.15F, 0.7F)
-                .box(GOLD, -3.75F, -4.21F, -4.2F, 7.5F, 0.26F, 0.75F)
-                .box(IVORY, -0.64F, -4.02F, -4.33F, 1.28F, 0.83F, 0.18F)
-                .box(INK, -2.81F, -1.72F, -4.18F, 1.96F, 1.8F, 0.31F);
+        Shape aviatorScarf = new Shape()
+                .box(RED, -3.72F, -4.52F, -5.71F, 7.44F, 5.25F, 1.67F)
+                .box(IVORY, -3.76F, -4.56F, -4.60F, 7.52F, 5.34F, 0.26F)
+                .box(RED, 3.61F, -3.65F, -5.46F, 1.10F, 1.42F, 1.35F);
+        Shape scarfTail = new Shape().box(RED, -0.34F, -0.6F, -0.15F, 0.68F, 1.2F, 4.7F)
+                .box(IVORY, -0.36F, -0.62F, 3.68F, 0.72F, 1.24F, 0.55F);
+        Shape explorer = new Shape()
+                .box(SUEDE, -3.70F, -3.39F, -5.10F, 7.40F, 0.48F, 3.94F)
+                .box(SUEDE, -3.70F, -3.39F, -0.59F, 7.40F, 0.48F, 1.27F)
+                .box(LEATHER, -3.08F, -3.94F, -4.02F, 6.16F, 0.57F, 2.85F)
+                .box(LEATHER, -3.08F, -3.94F, -0.59F, 6.16F, 0.57F, 0.89F)
+                .box(SUEDE, -2.83F, -4.92F, -3.82F, 5.66F, 1.02F, 2.65F)
+                .box(SUEDE, -2.83F, -4.92F, -0.59F, 5.66F, 1.02F, 0.81F)
+                .box(SUEDE, -0.54F, -4.91F, -1.17F, 1.08F, 1.58F, 1.18F)
+                .box(SUEDE, -2.62F, -5.22F, -3.51F, 1.78F, 0.34F, 2.16F)
+                .box(SUEDE, 0.84F, -5.22F, -3.51F, 1.78F, 0.34F, 2.16F);
+        Shape mouthMap = new Shape()
+                .box(IVORY, -2.73F, 1.79F, -5.83F, 5.46F, 1.18F, 1.15F)
+                .box(RED, -0.38F, 1.71F, -5.90F, 0.76F, 1.34F, 1.29F)
+                .box(SUEDE, -2.76F, 2.08F, -5.55F, 5.52F, 0.60F, 0.58F)
+                .box(IVORY, -2.78F, 2.24F, -5.40F, 5.56F, 0.28F, 0.28F);
+        Shape pirate = new Shape().box(INK, -3.15F, -4.34F, -3.98F, 6.3F, 2.1F, 2.82F)
+                .box(INK, -3.75F, -3.65F, -4.15F, 7.5F, 1.15F, 0.7F)
+                .box(GOLD, -3.75F, -3.81F, -4.2F, 7.5F, 0.26F, 0.75F)
+                .box(IVORY, -0.64F, -3.62F, -4.33F, 1.28F, 0.83F, 0.18F)
+                .box(INK, -2.81F, -1.72F, -4.18F, 1.96F, 1.8F, 0.31F)
+                .box(INK, -0.54F, -4.33F, -1.16F, 1.08F, 1.05F, 1.38F)
+                .box(INK, -3.15F, -4.29F, -0.59F, 6.30F, 2.05F, 0.90F)
+                .box(GOLD, -3.17F, -3.81F, 0.29F, 6.34F, 0.26F, 0.08F);
         Shape satchel = new Shape()
                 .box(LEATHER, 2.92F, -1.55F, -0.45F, 1.42F, 3.4F, 3.38F)
                 .box(SUEDE, 3.03F, -1.76F, -0.59F, 1.48F, 1.18F, 3.62F)
@@ -165,14 +189,15 @@ public final class AdventureOutfitModels {
         scuba.add(mesh, "scuba");
         aviatorCap.add(mesh, "aviator");
         netherGoggles.add(mesh, "goggles");
-        fanStrap.add(mesh, "fan_strap");
-        fanPack.add(mesh, "fan_pack");
+        coolingVest.add(mesh, "cooling_vest");
         fan.add(mesh, "fan");
         boot.add(mesh, "boot");
+        hose.add(mesh, "hose");
+        mouthMap.add(mesh, "mouth_map");
         flipper.add(mesh, "flipper");
         airTank.add(mesh, "air_tank");
         winterScarf.add(mesh, "winter_scarf");
-        scarfKnot.add(mesh, "scarf_knot");
+        aviatorScarf.add(mesh, "aviator_scarf");
         scarfTail.add(mesh, "scarf_tail");
         explorer.add(mesh, "explorer");
         pirate.add(mesh, "pirate");
@@ -184,9 +209,9 @@ public final class AdventureOutfitModels {
         MeshDefinition mesh = new MeshDefinition();
         // A low brow and a narrow bridge leave a slot on each side of the crown.
         mesh.getRoot().addOrReplaceChild("helmet", CubeListBuilder.create()
-                .texOffs(0, 20).addBox(-3.94F, -4.12F, -5.32F, 7.88F, 0.62F, EAR_FRONT + 5.32F)
-                .texOffs(0, 20).addBox(-3.94F, -4.12F, EAR_BACK, 7.88F, 0.62F, 0.92F)
-                .texOffs(0, 20).addBox(-BRIDGE, -4.12F, EAR_FRONT, 2 * BRIDGE, 0.62F, EAR_BACK - EAR_FRONT)
+                .texOffs(0, 20).addBox(-3.94F, -3.80F, -5.32F, 7.88F, 0.30F, EAR_FRONT + 5.32F)
+                .texOffs(0, 20).addBox(-3.94F, -3.80F, EAR_BACK, 7.88F, 0.30F, 0.92F)
+                .texOffs(0, 20).addBox(-BRIDGE, -3.80F, EAR_FRONT, 2 * BRIDGE, 0.30F, EAR_BACK - EAR_FRONT)
                 .texOffs(0, 28).addBox(-3.94F, 2.78F, -5.32F, 7.88F, 0.46F, 5.74F)
                 .texOffs(34, 20).addBox(-3.94F, -3.50F, -5.32F, 0.53F, 6.28F, 5.74F)
                 .texOffs(34, 20).addBox(3.41F, -3.50F, -5.32F, 0.53F, 6.28F, 5.74F)
@@ -291,13 +316,7 @@ public final class AdventureOutfitModels {
     }
 
     void submitCoolingPack(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay, float angle) {
-        submit("fan_strap", pose, collector, light, overlay);
-        pose.pushPose();
-        // Shorten the housing and keep rotating blades circular, anchored to the coat.
-        pose.translate(0, -4.25F / 16, 1.95F / 16);
-        pose.scale(1, 0.70F, 0.70F);
-        pose.translate(0, 4.25F / 16, -1.95F / 16);
-        submit("fan_pack", pose, collector, light, overlay);
+        submit("cooling_vest", pose, collector, light, overlay);
         for (int side = -1; side <= 1; side += 2) {
             pose.pushPose();
             pose.translate(side * FAN_SIDE_X / 16, FAN_CENTER_Y / 16, FAN_CENTER_Z / 16);
@@ -305,11 +324,10 @@ public final class AdventureOutfitModels {
             submit("fan", pose, collector, light, overlay);
             pose.popPose();
         }
-        pose.popPose();
     }
 
     public void submitHeadwear(AdventureOutfit outfit, PoseStack poses, SubmitNodeCollector collector,
-                               int light, int overlay, float age, boolean flying) {
+                               int light, int overlay) {
         var solid = collector.order(2);
         switch (outfit) {
             case CAPTAIN -> submit("captain", poses, solid, light, overlay);
@@ -317,7 +335,12 @@ public final class AdventureOutfitModels {
             case NETHER -> submit("goggles", poses, solid, light, overlay);
             case SCUBA -> submitScuba(poses, collector, light, overlay);
             case ASTRONAUT -> submitSpaceHelmet(poses, collector, light, overlay);
-            case AVIATOR -> submitAviator(poses, solid, light, overlay, age, flying);
+            case AVIATOR -> {
+                poses.pushPose();
+                poses.translate(0, 1F / 16, 0);
+                submit("aviator", poses, solid, light, overlay);
+                poses.popPose();
+            }
             case NONE, WINTER -> {}
         }
     }
@@ -395,17 +418,38 @@ public final class AdventureOutfitModels {
 
     private record Point(float x, float y, float z) {}
 
-    private void submitAviator(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay,
-                       float age, boolean flying) {
+    public void submitScarf(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay,
+                            float age, boolean flying) {
+        submit("aviator_scarf", pose, collector, light, overlay);
         pose.pushPose();
-        pose.translate(0, 1F / 16, 0);
-        submit("aviator", pose, collector, light, overlay);
-        pose.popPose();
-        submit("scarf_knot", pose, collector, light, overlay);
-        pose.translate(3.91 / 16, 1.75 / 16, -0.48 / 16);
-        rotateY(pose, flying ? 0.38F : 0.18F);
-        rotateX(pose, flying ? -0.19F + 0.16F * Mth.sin(age * 0.41F) : -1.22F);
+        pose.translate(4.15F / 16, -2.96F / 16, -4.40F / 16);
+        rotateY(pose, flying ? 0.31F : 0.10F);
+        rotateX(pose, flying ? -0.12F + 0.16F * Mth.sin(age * 0.41F) : -0.55F);
         submit("scarf_tail", pose, collector, light, overlay);
+        pose.popPose();
+    }
+
+    void submitHose(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay, Vector3f port) {
+        // Start at the tank valve, arc over the shoulder and follow the moving helmet fitting.
+        Vector3f valve = new Vector3f(0, -5.52F, -1.58F);
+        Vector3f elbow = new Vector3f(3.25F, -5.40F, -2.10F);
+        Vector3f bend = new Vector3f(Math.max(4.34F, port.x + 0.18F), -3.71F, -3.85F);
+        hoseSection(pose, collector, light, overlay, valve, elbow);
+        hoseSection(pose, collector, light, overlay, elbow, bend);
+        hoseSection(pose, collector, light, overlay, bend, port);
+    }
+
+    private void hoseSection(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay,
+                             Vector3f from, Vector3f to) {
+        float x = to.x - from.x, y = to.y - from.y, z = to.z - from.z;
+        pose.pushPose();
+        pose.translate(from.x / 16, from.y / 16, from.z / 16);
+        rotateY(pose, (float) Math.atan2(x, z));
+        rotateX(pose, (float) Math.atan2(-y, Math.hypot(x, z)));
+        pose.translate(0, 0, -0.11F / 16);
+        pose.scale(1, 1, from.distance(to) + 0.22F);
+        submit("hose", pose, collector, light, overlay);
+        pose.popPose();
     }
 
     static void rotateX(PoseStack pose, float radians) {

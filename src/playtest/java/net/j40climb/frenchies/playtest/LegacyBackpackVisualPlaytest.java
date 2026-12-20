@@ -32,6 +32,7 @@ final class LegacyBackpackVisualPlaytest {
     private static final BlockPos WHEEL = new BlockPos(-45, 64, 26);
     private static final float STATIONARY_SPEED = 0.01F;
     private static final Vec3 REAR = new Vec3(1.42, 0.63, 1.15);
+    private static final Vec3 EXPLORER_VIEW = new Vec3(1.35, 0.55, 1.60);
     private static final Identifier ATLAS = Identifier.fromNamespaceAndPath("frenchies",
             "textures/entity/frenchie/adventure_outfits.png");
 
@@ -58,27 +59,63 @@ final class LegacyBackpackVisualPlaytest {
             if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
                     || dog.explorerOutfit() != ExplorerOutfit.EXPLORER || dog.adventureOutfit() != AdventureOutfit.NONE
                     || dog.backpackAppearance().isEmpty()) return false;
-            var outfit = render(mc, dog).outfit;
-            Playtest.require(outfit.hat > 0 && outfit.saddlebags > 0 && outfit.satchel == 0,
-                    "Expected the Explorer hat and saddlebags with no map satchel: " + outfit);
+            verifyExplorerGear(mc, dog, true);
+            BackpackPlaytest.frame(mc, id[0], EXPLORER_VIEW);
+            return true;
+        });
+        t.settleFrames(2);
+        t.screenshot("legacy-explorer-with-backpack", mc -> BackpackPlaytest.frame(mc, id[0], EXPLORER_VIEW));
+        t.server("Remove Pip's backpack while keeping the active village map",
+                owner -> ((FrenchieEntity) owner.level().getEntity(id[0])).backpack().remove(owner));
+        t.awaitClient("Verify Explorer keeps the hat and mouth map after backpack removal", mc -> {
+            if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
+                    || !dog.backpackAppearance().isEmpty() || dog.explorerOutfit() != ExplorerOutfit.EXPLORER
+                    || dog.adventureOutfit() != AdventureOutfit.NONE) return false;
+            verifyExplorerGear(mc, dog, false);
+            return true;
+        });
+        t.settleFrames(2);
+        t.screenshot("legacy-explorer-with-mouth-map", mc -> BackpackPlaytest.frame(mc, id[0], EXPLORER_VIEW));
+        t.server("Give Pip a treasure map to select Pirate gear", owner -> {
+            var map = MapItem.create(owner.serverLevel(), 0, 0, (byte) 2, true, true);
+            MapItemSavedData.addTargetDecoration(map, new BlockPos(47, 64, 81), "+", MapDecorationTypes.RED_X);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, map);
+            var dog = (FrenchieEntity) owner.level().getEntity(id[0]);
+            Playtest.require(dog.mobInteract(owner, InteractionHand.MAIN_HAND).consumesAction(), "Pip rejected the treasure map");
+            owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        });
+        t.awaitClient("Verify Pirate kept the satchel independently of the mouth", mc -> {
+            if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
+                    || dog.explorerOutfit() != ExplorerOutfit.PIRATE || dog.adventureOutfit() != AdventureOutfit.NONE) return false;
+            var outfit = renderWithBundle(mc, dog);
+            Playtest.require(outfit.redDetail > 0 && outfit.saddlebags == 0,
+                    "Expected the Pirate satchel with a bundle in the mouth and no saddlebags: " + outfit);
             BackpackPlaytest.frame(mc, id[0], REAR);
             return true;
         });
         t.settleFrames(2);
-        t.screenshot("legacy-explorer-with-backpack", mc -> BackpackPlaytest.frame(mc, id[0], REAR));
-        t.server("Remove Pip's backpack while keeping the active village map",
-                owner -> ((FrenchieEntity) owner.level().getEntity(id[0])).backpack().remove(owner));
-        t.awaitClient("Verify the map satchel returns only with the backpack removed", mc -> {
-            if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
-                    || !dog.backpackAppearance().isEmpty() || dog.explorerOutfit() != ExplorerOutfit.EXPLORER
-                    || dog.adventureOutfit() != AdventureOutfit.NONE) return false;
-            var outfit = render(mc, dog).outfit;
-            Playtest.require(outfit.hat > 0 && outfit.satchel > 0 && outfit.saddlebags == 0,
-                    "Expected the Explorer hat and map satchel with no saddlebags: " + outfit);
-            return true;
-        });
-        t.settleFrames(2);
-        t.screenshot("legacy-explorer-with-satchel", mc -> BackpackPlaytest.frame(mc, id[0], REAR));
+        t.screenshot("legacy-pirate-with-satchel", mc -> BackpackPlaytest.frame(mc, id[0], REAR));
+    }
+
+    private static void verifyExplorerGear(Minecraft mc, FrenchieEntity dog, boolean backpack) {
+        var emptyMouth = render(mc, dog).outfit;
+        var occupiedMouth = renderWithBundle(mc, dog);
+        Playtest.require(emptyMouth.hat > 0 && occupiedMouth.hat == emptyMouth.hat,
+                "Expected the brown Explorer hat with either mouth state: " + emptyMouth + " / " + occupiedMouth);
+        Playtest.require(emptyMouth.redDetail > 0 && occupiedMouth.redDetail == 0,
+                "Expected only a mouth map band, with no Explorer satchel: " + emptyMouth + " / " + occupiedMouth);
+        Playtest.require((emptyMouth.saddlebags > 0) == backpack && occupiedMouth.saddlebags == emptyMouth.saddlebags,
+                "Saddlebags did not match backpack equipment: " + emptyMouth + " / " + occupiedMouth);
+    }
+
+    private static Outfit renderWithBundle(Minecraft mc, FrenchieEntity dog) {
+        Playtest.require(dog.getMouthItem().isEmpty(), "The portrait needs an empty mouth for its control");
+        dog.syncParcel(new ItemStack(Items.BUNDLE));
+        try {
+            return render(mc, dog).outfit;
+        } finally {
+            dog.syncParcel(ItemStack.EMPTY);
+        }
     }
 
     private static void wheel(Playtest t, int[] id) {
@@ -152,23 +189,24 @@ final class LegacyBackpackVisualPlaytest {
         renderer.render(dog, dog.getYRot(), 0.5F, new PoseStack(),
                 type -> type == outfitType ? outfit : other, 0xF000F0);
         var leg = renderer.getModel().root().getChild("root").getChild("body").getChild("leg_front_left");
-        return new Frame(leg.xRot, new Outfit(outfit.hat, outfit.satchel, outfit.saddlebags));
+        return new Frame(leg.xRot, new Outfit(outfit.hat, outfit.redDetail, outfit.saddlebags));
     }
 
     private record Frame(float frontLegPitch, Outfit outfit) {}
 
-    private record Outfit(int hat, int satchel, int saddlebags) {}
+    private record Outfit(int hat, int redDetail, int saddlebags) {}
 
     private static final class OutfitVertices implements VertexConsumer {
-        private int hat, satchel, saddlebags;
+        private int hat, redDetail, saddlebags;
 
         @Override public VertexConsumer addVertex(float x, float y, float z) { return this; }
         @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
         @Override public VertexConsumer setUv(float u, float v) {
-            // The crown uses green and the satchel uses red. The white saddlebag cubes extend
-            // past x=100 in the white swatch, beyond the narrow white detail on the map satchel.
-            if (u >= 0.50F && u < 0.75F && v >= 0.75F) hat++;
-            if (u >= 0.75F && v >= 0.25F && v < 0.50F) satchel++;
+            // The Explorer brim reaches farther across the suede swatch than the mouth roll.
+            // Red detects the roll's band or the Pirate satchel.
+            // The white saddlebag cubes extend farther across the white swatch than the satchel.
+            if (u >= 45F / 128 && u < 0.50F && v >= 0.50F && v < 0.75F) hat++;
+            if (u >= 0.75F && v >= 0.25F && v < 0.50F) redDetail++;
             if (u >= 100F / 128 && v >= 0.75F) saddlebags++;
             return this;
         }

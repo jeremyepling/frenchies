@@ -1,4 +1,5 @@
 {
   "model_part": "root/body/head",
-  "offset": [0.0, 1.25, -1.5]
+  "offset": [0.0, 2.1, -2.1],
+  "scale": 0.82
 }

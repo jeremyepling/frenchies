@@ -22,12 +22,12 @@ final class FlotationVestLayer extends RenderLayer<FrenchieRenderState, Frenchie
         super(parent);
         MeshDefinition mesh = new MeshDefinition();
         mesh.getRoot().addOrReplaceChild("jacket", CubeListBuilder.create().texOffs(0, 0)
-                .addBox(-3.5F, -4.25F, -4.5F, 7, 7, 7, new CubeDeformation(0.32F)), PartPose.ZERO);
+                .addBox(-3.5F, -4.25F, -4.5F, 7, 7, 7, new CubeDeformation(0.20F)), PartPose.ZERO);
         vest = LayerDefinition.create(mesh, 32, 16).bakeRoot();
-        // Fit the existing jacket panels from the shoulder to just ahead of the tail.
+        // Fit the existing jacket panels across the ribs, leaving the rump clear.
         ModelPart jacket = vest.getChild("jacket");
-        jacket.zScale = 10.0F / 7.0F;
-        jacket.z = -5.5F + 4.5F * jacket.zScale;
+        jacket.zScale = 8.30F / 7.0F;
+        jacket.z = -5.10F + 4.5F * jacket.zScale;
     }
 
     //? if >=26.1 {

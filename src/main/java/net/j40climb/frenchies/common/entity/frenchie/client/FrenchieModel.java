@@ -6,6 +6,7 @@ import net.j40climb.frenchies.common.entity.frenchie.reaction.DangerReaction;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.j40climb.frenchies.Frenchies;
+import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 //? if >=26.1 {
 import net.minecraft.client.animation.KeyframeAnimation;
 //?}
@@ -303,6 +304,10 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
     }
 
     private void applyAdventurePose(FrenchieRenderState state) {
+        if (state.outfit == AdventureOutfit.ASTRONAUT) {
+            head.getChild("earL").yScale = 1.15F;
+            head.getChild("earR").yScale = 1.15F;
+        }
         if (state.adventureFlying) FrenchieTravelGesture.flattenEars(head, 1F);
         if (state.dragonDuckTime > 0 && !state.isSleeping && !state.isSwimming) {
             float duck = Math.clamp(Math.min(22F - state.dragonDuckTime, state.dragonDuckTime) / 4F, 0F, 1F);
