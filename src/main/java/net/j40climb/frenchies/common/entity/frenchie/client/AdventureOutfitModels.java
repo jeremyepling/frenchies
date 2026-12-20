@@ -114,18 +114,7 @@ public final class AdventureOutfitModels {
                 .box(INK, -1.32F, -6.42F, 1.88F, 2.64F, 1.92F, 0.54F)
                 .box(INK, -0.94F, -6.76F, 1.88F, 1.88F, 0.40F, 0.54F)
                 .box(SILVER, -0.27F, -6.87F, 1.81F, 0.54F, 0.20F, 0.68F);
-        CubeDeformation scarfSideDrape = new CubeDeformation(0, 1.50F, 0);
-        Shape winterScarf = new Shape()
-                .box(RED, -3.76F, -4.78F, -4.98F, 7.52F, 0.67F, 2.30F)
-                .box(IVORY, -3.77F, -4.81F, -3.12F, 7.54F, 0.20F, 0.38F)
-                .box(RED, -3.86F, -3.10F, -4.98F, 0.46F, 2.20F, 2.30F, scarfSideDrape)
-                .box(RED, 3.40F, -3.10F, -4.98F, 0.46F, 2.20F, 2.30F, scarfSideDrape)
-                .box(IVORY, -3.90F, -3.11F, -3.12F, 0.16F, 2.20F, 0.38F, scarfSideDrape)
-                .box(IVORY, 3.74F, -3.11F, -3.12F, 0.16F, 2.20F, 0.38F, scarfSideDrape)
-                .box(RED, -4.20F, -2.92F, -5.10F, 0.65F, 1.17F, 1.35F)
-                .box(RED, -4.10F, -0.98F, -4.84F, 0.58F, 1.95F, 1.06F, new CubeDeformation(0, 1, 0))
-                .box(IVORY, -4.11F, 1.64F, -4.86F, 0.60F, 0.31F, 1.10F);
-        Shape aviatorScarf = new Shape()
+        Shape scarf = new Shape()
                 .box(RED, -3.72F, -4.52F, -5.71F, 7.44F, 5.25F, 1.67F)
                 .box(IVORY, -3.76F, -4.56F, -4.60F, 7.52F, 5.34F, 0.26F)
                 .box(RED, 3.61F, -3.65F, -5.46F, 1.10F, 1.42F, 1.35F);
@@ -154,15 +143,6 @@ public final class AdventureOutfitModels {
                 .box(INK, -0.54F, -4.33F, -1.16F, 1.08F, 1.05F, 1.38F)
                 .box(INK, -3.15F, -4.29F, -0.59F, 6.30F, 2.05F, 0.90F)
                 .box(GOLD, -3.17F, -3.81F, 0.29F, 6.34F, 0.26F, 0.08F);
-        Shape satchel = new Shape()
-                .box(LEATHER, 2.92F, -1.55F, -0.45F, 1.42F, 3.4F, 3.38F)
-                .box(SUEDE, 3.03F, -1.76F, -0.59F, 1.48F, 1.18F, 3.62F)
-                .box(IVORY, 3.18F, -2.82F, -0.48F, 1.12F, 1.12F, 3.55F)
-                .box(RED, 3.12F, -2.88F, 0.87F, 1.24F, 1.24F, 0.36F)
-                .box(LEATHER, 3.07F, -1.9F, -2.40F, 0.64F, 0.55F, 2.48F)
-                .box(GOLD, 3.36F, -1.49F, -2.18F, 0.52F, 1.32F, 1.3F)
-                .box(WHITE, 3.78F, -1.27F, -1.98F, 0.16F, 0.88F, 0.9F)
-                .box(RED, 3.91F, -1.10F, -1.64F, 0.1F, 0.6F, 0.25F);
         // A narrow leather bridge joins the two bags behind the shoulders.
         Shape harness = new Shape()
                 .box(LEATHER, -3.78F, -4.74F, 0.54F, 7.56F, 0.54F, 1.16F);
@@ -196,12 +176,10 @@ public final class AdventureOutfitModels {
         mouthMap.add(mesh, "mouth_map");
         flipper.add(mesh, "flipper");
         airTank.add(mesh, "air_tank");
-        winterScarf.add(mesh, "winter_scarf");
-        aviatorScarf.add(mesh, "aviator_scarf");
+        scarf.add(mesh, "scarf");
         scarfTail.add(mesh, "scarf_tail");
         explorer.add(mesh, "explorer");
         pirate.add(mesh, "pirate");
-        satchel.add(mesh, "satchel");
         return LayerDefinition.create(mesh, 128, 128).bakeRoot();
     }
 
@@ -237,7 +215,6 @@ public final class AdventureOutfitModels {
 
     private static Shape scubaFrame() {
         float rail = 0.16F;
-        float corner = 0.5F;
         float width = SCUBA_HALF_WIDTH * 2;
         float height = SCUBA_BOTTOM - SCUBA_TOP;
         float depth = SCUBA_BACK - SCUBA_FRONT;
@@ -248,9 +225,6 @@ public final class AdventureOutfitModels {
         for (float x : sides) {
             for (float y : levels) {
                 frame.box(LENS, x - rail / 2, y - rail / 2, SCUBA_FRONT, rail, rail, depth);
-                for (float z : ends) {
-                    frame.box(AQUA, x - corner / 2, y - corner / 2, z - corner / 2, corner, corner, corner);
-                }
             }
             for (float z : ends) {
                 frame.box(LENS, x - rail / 2, SCUBA_TOP, z - rail / 2, rail, height, rail);
@@ -275,7 +249,7 @@ public final class AdventureOutfitModels {
                     .box(AQUA, ventX, 1.63F, -2.09F, 0.12F, 0.28F, 1.52F)
                     .box(METAL, ventX, 2.15F, -2.09F, 0.12F, 0.24F, 1.52F);
         }
-        return frame.box(GOLD, 2.65F, 2.81F, SCUBA_FRONT - 0.16F, 0.63F, 0.5F, 0.3F);
+        return frame;
     }
 
     private static Shape goggles(Shape shape, int rim, int glass) {
@@ -418,9 +392,19 @@ public final class AdventureOutfitModels {
 
     private record Point(float x, float y, float z) {}
 
+    void submitWinterScarf(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay) {
+        // Thicken the same wrap around the neck without moving the front edge over the muzzle.
+        pose.pushPose();
+        pose.translate(0, -1.9F / 16, -4.9F / 16);
+        pose.scale(1.04F, 1.12F, 1.26F);
+        pose.translate(0, 1.9F / 16, 4.9F / 16);
+        submitScarf(pose, collector, light, overlay, 0, false);
+        pose.popPose();
+    }
+
     public void submitScarf(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay,
                             float age, boolean flying) {
-        submit("aviator_scarf", pose, collector, light, overlay);
+        submit("scarf", pose, collector, light, overlay);
         pose.pushPose();
         pose.translate(4.15F / 16, -2.96F / 16, -4.40F / 16);
         rotateY(pose, flying ? 0.31F : 0.10F);
@@ -476,12 +460,7 @@ public final class AdventureOutfitModels {
         }
 
         Shape box(int swatch, float x, float y, float z, float width, float height, float depth) {
-            return box(swatch, x, y, z, width, height, depth, CubeDeformation.NONE);
-        }
-
-        Shape box(int swatch, float x, float y, float z, float width, float height, float depth,
-                  CubeDeformation deformation) {
-            cubes.texOffs(32 * (swatch % 4), 32 * (swatch / 4)).addBox(x, y, z, width, height, depth, deformation);
+            cubes.texOffs(32 * (swatch % 4), 32 * (swatch / 4)).addBox(x, y, z, width, height, depth);
             return this;
         }
 

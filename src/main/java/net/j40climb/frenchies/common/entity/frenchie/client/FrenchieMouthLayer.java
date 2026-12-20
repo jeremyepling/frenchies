@@ -40,12 +40,19 @@ final class FrenchieMouthLayer extends RenderLayer<FrenchieRenderState, Frenchie
             pose.last().pose().setTranslation(center);
             PlayBubbleRenderer.submitFilm(pose, collector, light, state.isBaby ? 0.04F : 0.08F);
         } else {
+            if (state.carryingParcel) {
+                // Grip the cinch at the lower jaw and let the bundle hang away from the chest.
+                pose.translate(0, 1.45F / 16, 0.22F / 16);
+                AdventureOutfitModels.rotateX(pose, -0.23F);
+            }
             //? if <26.3 {
             pose.mulPose(Axis.ZP.rotationDegrees(180));
             //?} else {
             /*pose.rotateDegrees(Axis.ZP, 180F);
             *///?}
-            if (state.toyStick) {
+            if (state.carryingParcel) {
+                pose.scale(0.46F, 0.46F, 0.46F);
+            } else if (state.toyStick) {
                 // Present the reusable prop crosswise so it reads as a stick, not a dot at the muzzle.
                 //? if <26.3 {
                 pose.mulPose(Axis.YP.rotationDegrees(90));

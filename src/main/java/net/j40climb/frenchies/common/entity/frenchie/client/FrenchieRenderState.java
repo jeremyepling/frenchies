@@ -71,6 +71,7 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     //?} else {
     /*public net.minecraft.world.item.ItemStack mouthItem;
     *///?}
+    public boolean carryingParcel;
     public boolean toyStick;
     public boolean presenting;
     public float toyEarLift;

@@ -4,6 +4,7 @@
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
+import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfitPreview;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
 import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform;
@@ -84,26 +85,41 @@ final class LegacyBackpackVisualPlaytest {
             Playtest.require(dog.mobInteract(owner, InteractionHand.MAIN_HAND).consumesAction(), "Pip rejected the treasure map");
             owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         });
-        t.awaitClient("Verify Pirate kept the satchel independently of the mouth", mc -> {
+        t.awaitClient("Verify Pirate keeps its black hat and patch and trades the satchel for a mouth map", mc -> {
             if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
                     || dog.explorerOutfit() != ExplorerOutfit.PIRATE || dog.adventureOutfit() != AdventureOutfit.NONE) return false;
-            var outfit = renderWithBundle(mc, dog);
-            Playtest.require(outfit.redDetail > 0 && outfit.saddlebags == 0,
-                    "Expected the Pirate satchel with a bundle in the mouth and no saddlebags: " + outfit);
-            BackpackPlaytest.frame(mc, id[0], REAR);
+            var emptyMouth = render(mc, dog).outfit;
+            var occupiedMouth = renderWithBundle(mc, dog);
+            Playtest.require(emptyMouth.ink > 0 && occupiedMouth.ink == emptyMouth.ink && emptyMouth.hat == 0,
+                    "Expected black Pirate headwear instead of the brown Explorer brim: " + emptyMouth + " / " + occupiedMouth);
+            verifyMouthMap(emptyMouth, occupiedMouth, false);
+            BackpackPlaytest.frame(mc, id[0], EXPLORER_VIEW);
             return true;
         });
         t.settleFrames(2);
-        t.screenshot("legacy-pirate-with-satchel", mc -> BackpackPlaytest.frame(mc, id[0], REAR));
+        t.screenshot("legacy-pirate-with-mouth-map", mc -> BackpackPlaytest.frame(mc, id[0], EXPLORER_VIEW));
+        t.client("Verify the Pirate route map survives a Captain hat while the mouth is free", mc -> {
+            var dog = (FrenchieEntity) mc.level.getEntity(id[0]);
+            AdventureOutfitPreview.apply(dog, AdventureOutfit.CAPTAIN);
+            try {
+                verifyMouthMap(render(mc, dog).outfit, renderWithBundle(mc, dog), false);
+            } finally {
+                AdventureOutfitPreview.apply(dog, AdventureOutfit.NONE);
+            }
+        });
     }
 
     private static void verifyExplorerGear(Minecraft mc, FrenchieEntity dog, boolean backpack) {
         var emptyMouth = render(mc, dog).outfit;
         var occupiedMouth = renderWithBundle(mc, dog);
-        Playtest.require(emptyMouth.hat > 0 && occupiedMouth.hat == emptyMouth.hat,
+        Playtest.require(emptyMouth.hat > 0 && occupiedMouth.hat == emptyMouth.hat && emptyMouth.ink == 0,
                 "Expected the brown Explorer hat with either mouth state: " + emptyMouth + " / " + occupiedMouth);
+        verifyMouthMap(emptyMouth, occupiedMouth, backpack);
+    }
+
+    private static void verifyMouthMap(Outfit emptyMouth, Outfit occupiedMouth, boolean backpack) {
         Playtest.require(emptyMouth.redDetail > 0 && occupiedMouth.redDetail == 0,
-                "Expected only a mouth map band, with no Explorer satchel: " + emptyMouth + " / " + occupiedMouth);
+                "Expected the map band only with a free mouth and no satchel: " + emptyMouth + " / " + occupiedMouth);
         Playtest.require((emptyMouth.saddlebags > 0) == backpack && occupiedMouth.saddlebags == emptyMouth.saddlebags,
                 "Saddlebags did not match backpack equipment: " + emptyMouth + " / " + occupiedMouth);
     }
@@ -189,25 +205,27 @@ final class LegacyBackpackVisualPlaytest {
         renderer.render(dog, dog.getYRot(), 0.5F, new PoseStack(),
                 type -> type == outfitType ? outfit : other, 0xF000F0);
         var leg = renderer.getModel().root().getChild("root").getChild("body").getChild("leg_front_left");
-        return new Frame(leg.xRot, new Outfit(outfit.hat, outfit.redDetail, outfit.saddlebags));
+        return new Frame(leg.xRot, new Outfit(outfit.hat, outfit.ink, outfit.redDetail, outfit.saddlebags));
     }
 
     private record Frame(float frontLegPitch, Outfit outfit) {}
 
-    private record Outfit(int hat, int redDetail, int saddlebags) {}
+    private record Outfit(int hat, int ink, int redDetail, int saddlebags) {}
 
     private static final class OutfitVertices implements VertexConsumer {
-        private int hat, redDetail, saddlebags;
+        private int hat, ink, redDetail, saddlebags;
 
         @Override public VertexConsumer addVertex(float x, float y, float z) { return this; }
         @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
         @Override public VertexConsumer setUv(float u, float v) {
             // The Explorer brim reaches farther across the suede swatch than the mouth roll.
-            // Red detects the roll's band or the Pirate satchel.
-            // The white saddlebag cubes extend farther across the white swatch than the satchel.
+            // Ink identifies the Pirate headwear. Red detects the map band and any old satchel.
+            // Saddlebag cube UVs extend at least four pixels down the white swatch.
+            // The Captain crown and former satchel details use only the top of that swatch.
             if (u >= 45F / 128 && u < 0.50F && v >= 0.50F && v < 0.75F) hat++;
+            if (u < 0.25F && v < 0.25F) ink++;
             if (u >= 0.75F && v >= 0.25F && v < 0.50F) redDetail++;
-            if (u >= 100F / 128 && v >= 0.75F) saddlebags++;
+            if (u >= 100F / 128 && v >= 100F / 128) saddlebags++;
             return this;
         }
         @Override public VertexConsumer setUv1(int u, int v) { return this; }

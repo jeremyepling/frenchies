@@ -5,28 +5,37 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpack;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderState;
+import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
 import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
+//? if >=26.3 {
+/*import net.minecraft.world.entity.EntityTypes;
+*///?}
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.Set;
 
 public final class OutfitReviewPlaytest {
     private static final BlockPos FEET = new BlockPos(0, 235, 0);
     private static final Vec3 TARGET = Vec3.atBottomCenterOf(FEET).add(0, 0.40, 0);
     private static final View FRONT_QUARTER = new View("front-quarter", 42, 0.27);
+    private static final View SIDE = new View("side", 90, 0);
     private static final View[] VIEWS = {
             new View("front", 0, 0),
             FRONT_QUARTER,
-            new View("side", 90, 0),
+            SIDE,
             new View("rear-quarter", 140, 0.27),
             new View("opposite-rear-quarter", -140, 0.27)
     };
@@ -46,6 +55,14 @@ public final class OutfitReviewPlaytest {
             new Look("saddlebags", AdventureOutfit.NONE, ExplorerOutfit.NONE, false, false, true)
     };
     private static final Look COURIER = new Look("courier", AdventureOutfit.NONE);
+    private static final Look COURIER_ON_ROUTE = new Look("courier-map-route",
+            AdventureOutfit.NONE, ExplorerOutfit.EXPLORER, false, false, false);
+    private static final Look CAPTAIN_ON_ROUTE = new Look("captain-map-route",
+            AdventureOutfit.CAPTAIN, ExplorerOutfit.PIRATE, false, true, false);
+    private static final Look SCUBA_ON_ROUTE = new Look("scuba-map-route",
+            AdventureOutfit.SCUBA, ExplorerOutfit.EXPLORER, false, false, false);
+    private static final Look ASTRONAUT_ON_ROUTE = new Look("astronaut-map-route",
+            AdventureOutfit.ASTRONAUT, ExplorerOutfit.EXPLORER, false, false, false);
     private static DogBackpack.Colors bagColors;
     private static int portraitDog = -1;
     private static Look portraitLook;
@@ -80,37 +97,99 @@ public final class OutfitReviewPlaytest {
         test.client("Resolve the leather saddlebag colors after joining", mc ->
                 bagColors = DogBackpack.colors(new ItemStack(Items.LEATHER)));
         for (Look look : LOOKS) {
-            capture(test, id, look);
+            capture(test, id, look, VIEWS);
         }
-        capture(test, id, COURIER);
+        for (Look look : LOOKS) {
+            if (look == LOOKS[0] || look.engineer || look.bags || look.outfit == AdventureOutfit.MINING
+                    || look.outfit == AdventureOutfit.WINTER && look.map != ExplorerOutfit.NONE) continue;
+            capture(test, id, look.withBags(), VIEWS);
+        }
+        capture(test, id, CAPTAIN_ON_ROUTE, FRONT_QUARTER, SIDE);
+        capture(test, id, SCUBA_ON_ROUTE, FRONT_QUARTER, SIDE);
+        capture(test, id, ASTRONAUT_ON_ROUTE, FRONT_QUARTER, SIDE);
+        capture(test, id, COURIER, VIEWS);
+        capture(test, id, COURIER_ON_ROUTE, SIDE);
+        test.awaitClient("Compare the actual bundle, the active route, and the free-mouth Captain",
+                mc -> verifyMouthPortraits(mc.gameDirectory.toPath().resolve("screenshots")));
         test.client("Restore the observer camera and clear the portrait state", mc -> {
             if (mc.level.getEntity(id[0]) instanceof FrenchieEntity dog) dog.syncParcel(ItemStack.EMPTY);
             portraitDog = -1;
             portraitLook = null;
             mc.setCameraEntity(mc.player);
         });
+        //? if >=26.3 {
+        /*captureFloatingCaptain(test, id);
+        *///?}
     }
 
-    private static void capture(Playtest test, int[] id, Look look) {
+    private static boolean verifyMouthPortraits(Path screenshots) {
+        try {
+            var bare = sidePortrait(screenshots, "bare");
+            var gift = sidePortrait(screenshots, "courier");
+            var routedGift = sidePortrait(screenshots, "courier-map-route");
+            var captain = sidePortrait(screenshots, "captain-vest");
+            var routedCaptain = sidePortrait(screenshots, "captain-map-route");
+            if (bare == null || gift == null || routedGift == null || captain == null || routedCaptain == null) return false;
+            int areaScale = gift.getHeight() * gift.getHeight();
+            int giftPixels = mouthDifference(bare, gift);
+            int routePixels = mouthDifference(gift, routedGift);
+            int captainMapPixels = mouthDifference(captain, routedCaptain);
+            Playtest.require(giftPixels > areaScale / 1000, "The filled bundle was missing from the mouth: " + giftPixels);
+            Playtest.require(routePixels < areaScale / 3500,
+                    "The map route changed the rendered bundle or added a mouth map: " + routePixels);
+            Playtest.require(captainMapPixels > areaScale / 1200,
+                    "The active route did not put a map in the Captain's free mouth: " + captainMapPixels);
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static BufferedImage sidePortrait(Path screenshots, String name) throws IOException {
+        return ImageIO.read(screenshots.resolve("outfit-review-" + name + "-side.png").toFile());
+    }
+
+    private static int mouthDifference(BufferedImage base, BufferedImage image) {
+        int h = base.getHeight(), center = base.getWidth() / 2, changed = 0;
+        // At the matched profile angle the muzzle projects left of the dog's center.
+        for (int y = h * 48 / 100; y < h * 64 / 100; y++) {
+            for (int x = center - h * 32 / 100; x < center - h * 24 / 100; x++) {
+                int a = base.getRGB(x, y), b = image.getRGB(x, y);
+                int difference = Math.abs((a >> 16 & 255) - (b >> 16 & 255))
+                        + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255));
+                if (difference > 35) changed++;
+            }
+        }
+        return changed;
+    }
+
+    private static void capture(Playtest test, int[] id, Look look, View... views) {
         test.awaitClient("Select the visual outfit " + look.name, mc -> {
             if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)) return false;
             portraitDog = id[0];
             portraitLook = look;
             portraitHeadYaw = 0;
-            if (look == COURIER) {
+            if (look == COURIER || look == COURIER_ON_ROUTE) {
                 var gift = CourierParcel.parcel();
                 dog.syncParcel(gift);
-                Playtest.require(ItemStack.matches(dog.getMouthItem(), gift), "The courier mouth layer did not receive the filled bundle");
+                var renderer = (FrenchieRenderer) mc.getEntityRenderDispatcher().getRenderer(dog);
+                var state = renderer.createRenderState();
+                renderer.extractRenderState(dog, state, 0);
+                Playtest.require(ItemStack.matches(dog.getMouthItem(), gift) && !state.mouthItem.isEmpty(),
+                        "The production mouth layer did not receive the filled bundle");
+                Playtest.require(state.explorerOutfit == look.map, "The courier portrait lost its intended map route state");
+            } else if (look.map != ExplorerOutfit.NONE) {
+                Playtest.require(dog.getMouthItem().isEmpty(), "The route portrait needs a free mouth for the map roll");
             }
             return true;
         });
-        for (View view : VIEWS) {
+        for (View view : views) {
             test.client("Set the " + view.name + " camera for " + look.name,
                     mc -> AdventureOutfitPlaytest.camera(mc, TARGET.add(view.offset()), TARGET));
             test.settleFrames(look == LOOKS[0] && view == VIEWS[0] ? 12 : 3);
             test.screenshot("outfit-review-" + look.name + "-" + view.name);
         }
-        if (look.outfit == AdventureOutfit.SCUBA) {
+        if (look.outfit == AdventureOutfit.SCUBA && look.map == ExplorerOutfit.NONE && !look.bags) {
             test.client("Turn the scuba dog's head toward the quarter camera", mc -> {
                 portraitHeadYaw = -25;
                 AdventureOutfitPlaytest.camera(mc, TARGET.add(FRONT_QUARTER.offset()), TARGET);
@@ -119,6 +198,46 @@ public final class OutfitReviewPlaytest {
             test.screenshot("outfit-review-scuba-head-turn-front-quarter");
         }
     }
+
+    //? if >=26.3 {
+    /*private static void captureFloatingCaptain(Playtest test, int[] id) {
+        var berth = FEET.east(6);
+        test.server("Float an oak boat in a still basin and board the fawn Frenchie", player -> {
+            var level = PlaytestLevel.of(player);
+            for (BlockPos position : BlockPos.betweenClosed(berth.offset(-2, 0, -2), berth.offset(2, 0, 2))) {
+                boolean rim = Math.abs(position.getX() - berth.getX()) == 2 || Math.abs(position.getZ() - berth.getZ()) == 2;
+                level.setBlockAndUpdate(position, (rim ? Blocks.SMOOTH_STONE : Blocks.WATER).defaultBlockState());
+            }
+            var boat = EntityTypes.OAK_BOAT.create(level, EntitySpawnReason.COMMAND);
+            Playtest.require(boat != null, "Could not create the captain's boat");
+            var dock = Vec3.atBottomCenterOf(berth);
+            boat.snapTo(dock.add(0, 0.6, 0), 0, 0);
+            Playtest.require(level.addFreshEntity(boat), "Could not place the captain's boat");
+            var dog = (FrenchieEntity) level.getEntity(id[0]);
+            dog.snapTo(dock.add(0, 1, 0), 0, 0);
+            Playtest.require(dog.startRiding(boat, true, false), "The portrait Frenchie could not board the boat");
+        });
+        test.awaitClient("See the real floating Captain and vest before the close-up", mc -> {
+            if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
+                    || !dog.isPassenger() || !dog.hasFlotationVest() || dog.adventureOutfit() != AdventureOutfit.CAPTAIN) return false;
+            frameFloatingCaptain(mc, dog);
+            return true;
+        });
+        test.settleFrames(12);
+        test.screenshot("outfit-review-captain-floating-boat-front-quarter", mc -> {
+            var dog = (FrenchieEntity) mc.level.getEntity(id[0]);
+            Playtest.require(dog.isPassenger() && dog.hasFlotationVest() && dog.adventureOutfit() == AdventureOutfit.CAPTAIN,
+                    "The Captain left the floating boat before the close-up");
+            frameFloatingCaptain(mc, dog);
+        });
+        test.client("Restore the observer camera after the boat close-up", mc -> mc.setCameraEntity(mc.player));
+    }
+
+    private static void frameFloatingCaptain(net.minecraft.client.Minecraft mc, FrenchieEntity dog) {
+        Vec3 target = dog.position().add(0, 0.32, 0);
+        AdventureOutfitPlaytest.camera(mc, target.add(1.07, 0.47, 1.18), target);
+    }
+    *///?}
 
     public static void applyPortraitPose(FrenchieEntity dog, FrenchieRenderState state) {
         var look = portraitLook;
@@ -143,6 +262,9 @@ public final class OutfitReviewPlaytest {
     private record Look(String name, AdventureOutfit outfit, ExplorerOutfit map, boolean engineer, boolean vest, boolean bags) {
         private Look(String name, AdventureOutfit outfit) {
             this(name, outfit, ExplorerOutfit.NONE, false, false, false);
+        }
+        private Look withBags() {
+            return new Look(name + "-bagged", outfit, map, engineer, vest, true);
         }
     }
 

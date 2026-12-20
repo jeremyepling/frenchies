@@ -36,13 +36,17 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
         dog.setupAnim(state);
 
         Vector3f hosePort = null;
+        poses.pushPose();
+        dog.translateToHead(poses);
+        boolean visor = false;
         if (!state.hasConductorHat()) {
-            poses.pushPose();
-            dog.translateToHead(poses);
             if (state.logisticsAssigned && state.outfit != AdventureOutfit.SCUBA) {
+                poses.pushPose();
                 poses.translate(0, 1F / 16, 0);
                 clothes.submit("engineer", poses, solid, light, overlay);
+                poses.popPose();
             } else if (state.outfit.hasHeadwear()) {
+                visor = state.outfit == AdventureOutfit.SCUBA || state.outfit == AdventureOutfit.ASTRONAUT;
                 clothes.submitHeadwear(state.outfit, poses, collector, light, overlay);
                 if (state.outfit == AdventureOutfit.SCUBA && !state.hasBackpack) {
                     hosePort = poses.last().pose().transformPosition(new Vector3f(4.15F, 1.62F, -0.51F).div(16));
@@ -50,37 +54,42 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
             } else if (!state.hideExplorerHeadwear && state.explorerOutfit != ExplorerOutfit.NONE) {
                 clothes.submit(state.explorerOutfit == ExplorerOutfit.PIRATE ? "pirate" : "explorer",
                         poses, solid, light, overlay);
-                // A route marker is decorative. A parcel, toy, or other held item always takes priority.
-                if (state.explorerOutfit == ExplorerOutfit.EXPLORER && state.mouthItem.isEmpty()
-                        && state.noseBubbleFacing == null) {
-                    clothes.submit("mouth_map", poses, solid, light, overlay);
-                }
             }
-            poses.popPose();
         }
+        // A route can outlast a hat change. Actual mouth items always take priority.
+        if (state.explorerOutfit != ExplorerOutfit.NONE && state.mouthItem.isEmpty() && state.noseBubbleFacing == null) {
+            if (visor) {
+                // Tuck a smaller roll between the muzzle and glass, just above the chin rail.
+                poses.translate(0, 2.22F / 16, -4.94F / 16);
+                poses.scale(0.9F, 0.72F, 0.38F);
+                poses.translate(0, -2.38F / 16, 5.25F / 16);
+            }
+            clothes.submit("mouth_map", poses, solid, light, overlay);
+        }
+        poses.popPose();
 
         poses.pushPose();
         dog.translateToChest(poses);
-        boolean freeBack = !state.hasBackpack;
-        if (state.hasBackpack) clothes.submitSaddlebags(poses, solid, light, overlay, state);
-        if (freeBack && state.explorerOutfit == ExplorerOutfit.PIRATE) clothes.submit("satchel", poses, solid, light, overlay);
-        if (state.outfit == AdventureOutfit.WINTER) clothes.submit("winter_scarf", poses, solid, light, overlay);
-        if (state.outfit == AdventureOutfit.AVIATOR) {
-            clothes.submitScarf(poses, solid, light, overlay, state.ageInTicks, state.adventureFlying);
-        }
-        if (freeBack && state.outfit == AdventureOutfit.SCUBA) {
-            clothes.submit("air_tank", poses, solid, light, overlay);
-            if (hosePort != null) {
-                new Matrix4f(poses.last().pose()).invert().transformPosition(hosePort);
-                clothes.submitHose(poses, solid, light, overlay, hosePort.mul(16));
+        if (state.hasBackpack) {
+            clothes.submitSaddlebags(poses, solid, light, overlay, state);
+        } else {
+            switch (state.outfit) {
+                case WINTER -> clothes.submitWinterScarf(poses, solid, light, overlay);
+                case AVIATOR -> clothes.submitScarf(poses, solid, light, overlay, state.ageInTicks, state.adventureFlying);
+                case SCUBA -> {
+                    clothes.submit("air_tank", poses, solid, light, overlay);
+                    if (hosePort != null) {
+                        new Matrix4f(poses.last().pose()).invert().transformPosition(hosePort);
+                        clothes.submitHose(poses, solid, light, overlay, hosePort.mul(16));
+                    }
+                }
+                case ASTRONAUT -> {
+                    clothes.submitAstronaut("suit", poses, solid, light, overlay);
+                    clothes.submitAstronaut("life_support", poses, solid, light, overlay);
+                }
+                case NETHER -> clothes.submitCoolingPack(poses, solid, light, overlay, state.fanAngle);
+                default -> {}
             }
-        }
-        if (state.outfit == AdventureOutfit.ASTRONAUT) {
-            clothes.submitAstronaut("suit", poses, solid, light, overlay);
-            if (freeBack) clothes.submitAstronaut("life_support", poses, solid, light, overlay);
-        }
-        if (freeBack && state.outfit == AdventureOutfit.NETHER) {
-            clothes.submitCoolingPack(poses, solid, light, overlay, state.fanAngle);
         }
         poses.popPose();
 

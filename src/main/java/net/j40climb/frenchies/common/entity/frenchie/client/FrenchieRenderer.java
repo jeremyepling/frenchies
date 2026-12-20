@@ -188,6 +188,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         //?} else {
         /*reusedState.mouthItem = entity.getMouthItem();
         *///?}
+        reusedState.carryingParcel = !entity.getParcel().isEmpty();
         reusedState.toyStick = entity.getOffhandItem().is(Items.STICK) || entity.isShowingToyStick();
         reusedState.presenting = entity.handoffPhase() != 0;
         reusedState.toyEarLift = entity.toyEarLift(partialTick);
