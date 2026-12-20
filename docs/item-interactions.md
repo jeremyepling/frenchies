@@ -53,4 +53,4 @@ Use means right-click by default. When crouching, put the item you want to use i
 | Farmer's Delight | Offer a Homemade Dog Biscuit, Chicken Training Treat or Hearty Dog Stew for a happy reaction. Stew returns the bowl. |
 | Waystone | Following dogs can travel with you when pet transport is enabled. Dogs riding separately stay in their vehicles until called. Leashed transport has its own setting. |
 
-See [the main guide](../README.md) for crafting instructions and [optional integrations](optional-integrations.md) for supported versions and loaders.
+See [the player guide](player-guide.md) for crafting instructions and [optional integrations](optional-integrations.md) for supported versions and loaders.
