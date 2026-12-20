@@ -85,7 +85,7 @@ Official Farmer’s Delight is available on 1.21.1 NeoForge. Run the provider-en
 | Official Farmer’s Delight | 1.21.1 NeoForge |
 | Curios | All four NeoForge targets |
 | Official Trinkets | 1.21.1 Fabric |
-| Baubles 2 | 26.1.2 NeoForge |
+| Baubles 2 | 1.21.1 and 26.1.2 NeoForge |
 
 The checked-in runner captures a fresh GameTest report and server log for both provider modes. The native mining lamp has a separate protected client check, `python -B scripts/provider_matrix.py lights <game-loader> --evidence <new-absolute-directory>`. It verifies the effect on a cave wall, a turn without brightness changes, the disabled setting, and the return to the original brightness when the dog leaves. Add `--renderer sodium` to run the same test with the pinned official Sodium release and record its loaded version.
 

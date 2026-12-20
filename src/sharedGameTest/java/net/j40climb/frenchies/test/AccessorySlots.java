@@ -3,9 +3,13 @@ package net.j40climb.frenchies.test;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import java.util.function.BiConsumer;
-//? if neoforge && >=26.1 && <26.3 {
+//? if neoforge && <26.3 {
 import tld.unknown.baubles.api.BaubleType;
+//? if <26.1 {
+/*import tld.unknown.baubles.Registries;
+*///?} else {
 import tld.unknown.baubles.api.Baubles;
+//?}
 //?}
 //? if neoforge {
 import top.theillusivec4.curios.api.CuriosApi;
@@ -31,7 +35,7 @@ public final class AccessorySlots {
         //? if neoforge {
         if (loaded("curios")) add.accept("curios", new CuriosBody());
         //?}
-        //? if neoforge && >=26.1 && <26.3 {
+        //? if neoforge && <26.3 {
         if (loaded("baubles")) add.accept("baubles", new BaublesBody());
         //?}
         //? if fabric && <26.1 {
@@ -78,12 +82,20 @@ public final class AccessorySlots {
 
     //?}
 
-    //? if neoforge && >=26.1 && <26.3 {
+    //? if neoforge && <26.3 {
     private static final class BaublesBody implements Slot {
-        public ItemStack get(Player p) { return Baubles.API.getBaublesInventory(p).getBaubleInSlot(BaubleType.BODY); }
+        private static tld.unknown.baubles.api.IBaublesHolder inventory(Player p) {
+            //? if <26.1 {
+            /*return p.getData(Registries.ATTACHMENT_BAUBLES);
+            *///?} else {
+            return Baubles.API.getBaublesInventory(p);
+            //?}
+        }
+
+        public ItemStack get(Player p) { return inventory(p).getBaubleInSlot(BaubleType.BODY); }
         public void set(Player p, ItemStack stack) {
             require((stack.isEmpty() || BaubleType.BODY.isItemValid(stack))
-                    && Baubles.API.getBaublesInventory(p).setBaubleInSlot(BaubleType.BODY, stack), "Baubles Body rejected the slot change");
+                    && inventory(p).setBaubleInSlot(BaubleType.BODY, stack), "Baubles Body rejected the slot change");
         }
     }
 

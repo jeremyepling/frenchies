@@ -14,7 +14,11 @@ public final class FrontpackAccessorySlots {
             var pack = CuriosSlots.find(entity);
             if (!pack.isEmpty()) return pack;
         }
-        //? if >=26.1 && <26.3 {
+        //? if <26.1 {
+        /*if (entity instanceof net.minecraft.world.entity.player.Player player && ModList.get().isLoaded("baubles")) {
+            return BaublesFrontpack.findEquipped(player);
+        }
+        *///?} else if <26.3 {
         if (entity instanceof net.minecraft.world.entity.Avatar avatar && ModList.get().isLoaded("baubles")) {
             return BaublesFrontpack.findEquipped(avatar);
         }

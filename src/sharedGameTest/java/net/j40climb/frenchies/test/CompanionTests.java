@@ -296,8 +296,14 @@ public record CompanionTests(
         registerStructureTest(defaultEnv, "frenchie_delivery_respawn_preview", yard, 100, FrenchieBedPreviewGameTest::respawnPreview);
         registerStructureTest(defaultEnv, "frenchie_delivery_unloaded_bed",
                 FrenchiePen.STRUCTURE, 4000, FrenchieDeliveryGameTests::unloadedHomeBed);
-        AccessorySlots.installed((id, slot) -> registerStructureTest(defaultEnv,
+        var accessories = new java.util.LinkedHashMap<String, AccessorySlots.Slot>();
+        AccessorySlots.installed(accessories::put);
+        accessories.forEach((id, slot) -> registerStructureTest(defaultEnv,
                 "frenchie_frontpack_" + id, yard, 100, h -> AccessoryFrontpackGameTest.carry(h, slot)));
+        if (accessories.containsKey("curios") && accessories.containsKey("baubles")) {
+            registerStructureTest(defaultEnv, "frenchie_frontpack_curios_baubles", yard, 100,
+                    h -> AccessoryFrontpackGameTest.carry(h, accessories.get("baubles"), accessories.get("curios")));
+        }
         registerStructureTest(defaultEnv, "frenchie_frontpack_respawn_release", yard, 100, FrenchieGameTests::frontpackRespawnRelease);
         registerStructureTest(defaultEnv, "frenchie_frontpack_safe_release", yard, 100, FrenchieGameTests::frontpackSafeRelease);
         registerStructureTest(defaultEnv, "frenchie_frontpack_blocked_release", yard, 100,
