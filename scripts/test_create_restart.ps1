@@ -2,10 +2,12 @@
 # Reopen one disposable, isolated 1.21.1 NeoForge world. No clients or desktop input.
 param(
     [switch]$Offline,
-    [ValidateRange(200, 72000)][int]$EnduranceTicks
+    [ValidateRange(200, 72000)][int]$EnduranceTicks,
+    [switch]$ExerciseCatchUp
 )
 
 $ErrorActionPreference = 'Stop'
+if ($ExerciseCatchUp -and !$EnduranceTicks) { throw '-ExerciseCatchUp requires -EnduranceTicks' }
 $checkout = Split-Path $PSScriptRoot -Parent
 $runId = [guid]::NewGuid().ToString('N')
 $root = Join-Path $checkout "versions/1.21.1-neoforge/.tmp/cargo-multiplayer/$runId"
@@ -50,6 +52,7 @@ try {
         }
         $options += '-PwithSophisticatedBackpacks=true', '-PwithWaystones=true', '-PfarmersDelight=true'
         Set-Content -LiteralPath "$root/endurance-ticks" -Value $EnduranceTicks
+        if ($ExerciseCatchUp) { Set-Content -LiteralPath "$root/exercise-catch-up" -Value 1 }
         Set-Content -LiteralPath "$root/create-sha512" -Value $target.createSha512
         Write-Host "Field Day $($recipe.installedJars) with Frenchies replaced by checkout sources, $EnduranceTicks ticks per phase"
     }

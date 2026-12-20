@@ -4,6 +4,7 @@
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction;
+import net.j40climb.frenchies.common.entity.frenchie.recall.FieldDayRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -53,11 +54,16 @@ final class FieldDayEndurance {
     private final Team first, second;
     private int ticks, deadline = 600, issued, started, lastDelivery, followDeadline, reunions;
     private boolean interrupt, reopening;
+    private final boolean exerciseCatchUp;
+    private int recoveryDeadline;
+    private Vec3 returnPoint;
+    private boolean exercised;
 
     FieldDayEndurance(ServerLevel level, Path root, int phase) throws IOException {
         this.level = level;
         this.root = root;
         this.phase = phase;
+        exerciseCatchUp = phase == 2 && Files.exists(root.resolve("exercise-catch-up"));
         duration = Integer.parseInt(Files.readString(root.resolve("endurance-ticks")).trim());
         samples = root.resolve("phase-" + phase + ".csv");
         Files.writeString(samples, "tick,issued,entities,chunks,forced,tickets,mean_ms,p95_ms,max_ms\n");
@@ -118,8 +124,15 @@ final class FieldDayEndurance {
             }
         }
         var follower = (FrenchieEntity) level.getEntity(second.companion);
-        // Catch-up temporarily stores just the departing follower in the roster.
-        boolean inTransit = follower == null && followDeadline != 0 && ticks <= followDeadline;
+        boolean inTransit = follower == null;
+        verifyFollowerCustody(inTransit);
+        if (inTransit && reopening && recoveryDeadline == 0) {
+            recoveryDeadline = ticks + 200;
+            System.out.println("Field Day catch-up would fail previous check: Unexpected owned dog count " + dogs
+                    + " at tick " + ticks + " dog=" + second.companion);
+        }
+        check(!inTransit || reopening || followDeadline != 0 && ticks <= followDeadline,
+                "Unexpected follower absence at tick " + ticks);
         check(dogs == (inTransit ? 3 : 4), "Unexpected owned dog count " + dogs + " at tick " + ticks);
         int a = first.verify(false), b = second.verify(inTransit);
         check(a + looseA == issued && b + looseB == issued, "Missing or duplicated copper in batch " + issued);
@@ -129,6 +142,7 @@ final class FieldDayEndurance {
                 second.toggle(first);
             }
             check(first.carrying(), "Paused route delivered early");
+            if (!restartFollowerReady(follower)) return null;
             if (b != issued || second.carrying() || ticks - started < 60) return null;
             first.toggle(first);
             reopening = false;
@@ -183,6 +197,53 @@ final class FieldDayEndurance {
         first.drop();
         second.drop();
         return null;
+    }
+
+    private void verifyFollowerCustody(boolean absent) {
+        var dogs = FieldDayRoster.dogs(level);
+        var id = second.companion;
+        var entry = dogs.getCompound(id.toString());
+        var saved = entry.getCompound("dog");
+        for (var key : dogs.getAllKeys()) {
+            var other = dogs.getCompound(key).getCompound("dog");
+            check(key.equals(id.toString()) || !other.hasUUID("UUID") || !id.equals(other.getUUID("UUID")),
+                    "Duplicate saved follower " + id + " under " + key);
+        }
+        if (absent) {
+            check(CourierTrips.findLoaded(level, id) == null && "CATCHING_UP".equals(entry.getString("state"))
+                    && second.owner.getUUID().equals(entry.getUUID("owner")) && id.equals(saved.getUUID("UUID"))
+                    && second.owner.getUUID().equals(saved.getUUID("Owner")),
+                    "Missing or invalid catch-up custody for " + id + " at tick " + ticks);
+        } else {
+            check(!entry.contains("dog"), "Live follower also saved " + id + " at tick " + ticks);
+        }
+    }
+
+    private boolean restartFollowerReady(FrenchieEntity follower) {
+        if (returnPoint != null) {
+            // Both listeners run on ServerTickEvent.Post. The roster may still be about to scan this tick.
+            if (follower != null && level.getGameTime() % 40 == 0) return false;
+            check(follower == null, "Controlled departure did not exercise roster catch-up");
+            second.owner.moveTo(returnPoint, 0, 0);
+            returnPoint = null;
+            exercised = true;
+        }
+        if (recoveryDeadline != 0) {
+            check(ticks <= recoveryDeadline, "Restart follower stalled " + second.companion + " at tick " + ticks);
+            if (follower == null || follower.distanceTo(second.owner) > 7) return false;
+            recoveryDeadline = 0;
+            System.out.println((exercised ? "Field Day exercised catch-up reunion " : "Field Day automatic reunion ")
+                    + second.companion + " at tick " + ticks);
+        }
+        if (exerciseCatchUp && !exercised) {
+            // Step beyond the two-chunk follow radius for one roster scan. Never touch the dog or its record.
+            if (level.getGameTime() % 40 == 39) {
+                returnPoint = second.owner.position();
+                second.owner.moveTo(follower.position().add(64, 0, 0), 0, 0);
+            }
+            return false;
+        }
+        return true;
     }
 
     private String followState(FrenchieEntity dog) {
