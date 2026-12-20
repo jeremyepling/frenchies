@@ -33,12 +33,15 @@ final class ProviderRuntimeGameTest {
         var server = helper.getLevel().getServer();
         //? if >=26.4 {
         /*var source = net.minecraft.commands.ParseContext.of(server.createCommandSourceStack(helper.getLevel()));
-        var dispatcher = server.getCommands().parseBox().parse("", source).getParseResults().getContext().getDispatcher();
+        var box = server.getCommands().parseBox();
+        var children = box.getSmartUsage(box.parse("frenchie", source), source).keySet();
         *///?} else {
         var source = server.createCommandSourceStack();
-        var dispatcher = server.getCommands().getDispatcher();
+        var children = server.getCommands().getDispatcher().getRoot().getChild("frenchie").getChildren();
         //?}
-        var dog = dispatcher.findNode(List.of("frenchie", "owner", "dog"));
+        var owner = children.stream().filter(node -> node.getName().equals("owner")).findFirst().orElseThrow();
+        var logistics = children.stream().filter(node -> node.getName().equals("logistics")).findFirst().orElse(null);
+        var dog = owner.getChild("dog");
         helper.assertTrue(dog != null && dog.canUse(source) && dog.getChild("follow") != null,
                 "Missing base Frenchie owner commands");
         for (String action : List.of("open_backpack", "remove_backpack", "pause_job", "resume_job")) {
@@ -48,19 +51,19 @@ final class ProviderRuntimeGameTest {
                     "Unexpected /frenchie owner <dog> " + action + " registration, expected available=" + available);
         }
         if (create) {
-            var ownerClear = dispatcher.findNode(List.of("frenchie", "owner", "dog", "clear_route", "route"));
-            var logisticsClear = dispatcher.findNode(List.of("frenchie", "logistics", "clear", "dog", "route"));
+            var ownerClear = dog.getChild("clear_route").getChild("route");
+            var logisticsClear = logistics.getChild("clear").getChild("dog").getChild("route");
             helper.assertTrue(ownerClear != null && ownerClear.getCommand() != null
                             && dog.getChild("clear_route").canUse(source)
                             && logisticsClear != null && logisticsClear.getCommand() != null
-                            && dispatcher.findNode(List.of("frenchie", "logistics")).canUse(source),
+                            && logistics.canUse(source),
                     "Create must expose both Frenchie route clearing commands");
             helper.assertTrue(dog.getChild("recover") == null, "Retired cargo command visible with Create");
         } else {
             helper.assertTrue(dog.getChild("clear_route") == null
-                            && dispatcher.findNode(List.of("frenchie", "logistics")) == null,
+                            && logistics == null,
                     "Create route commands visible without Create");
-            var recover = dispatcher.findNode(List.of("frenchie", "owner", "dog", "recover", "route"));
+            var recover = dog.getChild("recover").getChild("route");
             helper.assertTrue(recover != null && recover.getCommand() != null && dog.getChild("recover").canUse(source),
                     "Missing generic owner recovery command for retired cargo");
         }
