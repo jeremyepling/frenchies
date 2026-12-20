@@ -8,7 +8,7 @@ JARs use `frenchies-<minecraft-version>-<loader>-<mod-version>.jar`, for example
 
 | Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested |
 | --- | --- | --- | --- |
-| 1.21.1 | 1.21.1 | 21.1.243 | 0.116.12+1.21.1 |
+| 1.21.1 | 1.21.1 | 21.1.234 | 0.116.12+1.21.1 |
 | 26.1.2 | 26.1.2 | 26.1.2.130 | 0.155.3+26.1.2 |
 | 26.3 | 26.3 | 26.3.0.101 | 0.165.2+26.3 |
 | 26.4.1 | 26.4.1 | 26.4.1.3-beta | 0.170.0+26.4.1 |

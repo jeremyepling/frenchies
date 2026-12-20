@@ -26,6 +26,10 @@ Open and save the editable `.bbmodel` files directly in the Frenchies checkout. 
 
 ### Building and testing
 
+Each target in `versions/` declares development pins separately from player requirements. Update `neo_version`, `fabric_loader_version` and `fabric_api_version` for normal development. The packaged requirements come from `neo_version_range` (inclusive lower bound), `fabric_loader_min_version` and `fabric_api_min_version`. Keep those stable when refreshing pins unless gameplay requires a newer dependency.
+
+Run the target's build and GameTests again with `-PtestMinimumDependencies=true` to exercise the declared minimum. For example, use `./gradlew :1.21.1-neoforge:build :1.21.1-neoforge:runGameTestServer -PtestMinimumDependencies=true -PskipPlaytestSync`. Check the actual versions in the log, inspect the packaged manifest and record successful runs with their revision in Workbench. Test current compatible releases separately before changing pins. Update the player guide whenever requirements change.
+
 `FrenchieEntity` connects Minecraft interactions, goal priorities and synchronized entity state. The packages beneath `common.entity.frenchie` group the code by feature.
 
 | Package | What lives there |

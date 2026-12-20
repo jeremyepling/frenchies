@@ -11,7 +11,9 @@ apply from: rootProject.file('gradle/shared.gradle')
 if (minecraft_version == '1.21.1') {
     repositories { maven { url = 'https://maven.ladysnake.org/releases'; content { includeGroup 'org.ladysnake.cardinal-components-api' } } }
 }
-def fabricLoaderVersion = findProperty('fabric_loader_version') ?: '0.19.5'
+def useMinimums = providers.gradleProperty('testMinimumDependencies').getOrElse('false').toBoolean()
+def fabricLoaderVersion = useMinimums ? fabric_loader_min_version : fabric_loader_version
+def fabricApiVersion = useMinimums ? fabric_api_min_version : fabric_api_version
 dependencies {
     minecraft "com.mojang:minecraft:${minecraft_version}"
     def fabricDependency = minecraft_version == '1.21.1' ? 'modImplementation' : 'implementation'
@@ -19,7 +21,7 @@ dependencies {
         mappings loom.officialMojangMappings()
     }
     add fabricDependency, "net.fabricmc:fabric-loader:${fabricLoaderVersion}"
-    add fabricDependency, "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    add fabricDependency, "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 }
 
 def gameTests = sourceSets.create('gametest') {
@@ -93,8 +95,8 @@ loom {
 processResources {
     def metadata = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version,
                     mod_description: mod_description, mod_authors: mod_authors, mod_license: mod_license,
-                    minecraft_version_range: minecraft_version_range, fabric_loader_version: fabricLoaderVersion,
-                    fabric_api_version: fabric_api_version, java_version: java.toolchain.languageVersion.get().asInt()]
+                    minecraft_version_range: minecraft_version_range, fabric_loader_min_version: fabric_loader_min_version,
+                    fabric_api_min_version: fabric_api_min_version, java_version: java.toolchain.languageVersion.get().asInt()]
     inputs.properties metadata
     filesMatching('fabric.mod.json') { expand metadata }
 }

@@ -38,7 +38,10 @@ if (deliveryTestId != null && (!(deliveryTestId ==~ /[0-9a-f]{32}/) || !(deliver
 }
 
 neoForge {
-    version = project.neo_version
+    // Each supported interval starts with an inclusive, explicit minimum.
+    version = providers.gradleProperty('testMinimumDependencies').getOrElse('false').toBoolean()
+            ? project.neo_version_range.substring(1, project.neo_version_range.indexOf(','))
+            : project.neo_version
 
     runs {
         if (deliveryTestId != null) {

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- On Minecraft 1.21.1, Frenchies now supports NeoForge 21.1.234 and later 21.1 builds.
+
 - Frenchies take quicker, smoother steps as they walk beside you. Their travel speed stays the same.
 - Carry your Frenchie on deep dives and into the End with a fitted helmet that leaves both ears free. In the Nether, your passenger wears goggles. The pouch keeps the shoulders tucked in and the paws visible during flight.
 - Refitted the captain, mining, explorer, pirate, winter and aviator outfits. The clear scuba helmet takes priority over engineer goggles underwater.
