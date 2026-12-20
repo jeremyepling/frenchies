@@ -143,6 +143,16 @@ tasks.named('check') {
     dependsOn tasks.named('compilePlaytestJava')
 }
 
+def rendererFiles = configurations.findByName('playtestRenderer')
+if (rendererFiles != null) {
+    def destination = file(".tmp/world-playtests/${playtestId}/${playtestScenario}/mods")
+    def installRenderer = tasks.register('installPlaytestRenderer', Copy) {
+        from rendererFiles
+        into destination
+    }
+    tasks.matching { it.name == 'runWorldPlaytest' }.configureEach { dependsOn installRenderer }
+}
+
 tasks.matching { it.name == 'runWorldPlaytest' }.configureEach {
     timeout = Duration.ofMinutes(4)
 }

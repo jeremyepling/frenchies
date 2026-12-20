@@ -16,7 +16,18 @@ matrix.providers.each { id, spec ->
     if (spec.clientOnly && clientProviderTarget != null && clientProviderTarget != "${minecraft_version}-${loader}") requested = false
     if ((suite && jars && !spec.clientOnly) || requested) {
         if (jars) {
-            jars.each { dependencies.add(runtime, it) }
+            // The 1.21.1 Sodium distribution uses a service locator to load its nested renderer.
+            // FML skips that service when the outer jar is on the development classpath.
+            if (id == 'sodium' && loader == 'neoforge' && minecraft_version == '1.21.1'
+                    && providers.gradleProperty('playtestId').isPresent()) {
+                def renderer = configurations.create('playtestRenderer') {
+                    canBeConsumed = false
+                    transitive = false
+                }
+                jars.each { dependencies.add(renderer.name, it) }
+            } else {
+                jars.each { dependencies.add(runtime, it) }
+            }
         } else if (!matrix.providers.any { other, meta -> meta.flag == spec.flag && (target[other]?.get(loader) || target[other]?.both) }) {
             // Gradle configures every target. Reject only resolution of the requested runtime.
             def message = "No pinned ${id} runtime on ${minecraft_version} ${loader}. Remove -P${spec.flag}."
