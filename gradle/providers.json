@@ -68,19 +68,16 @@
         "frenchie_frontpack_trinkets"
       ]
     },
-    "trinkets_updated": {
-      "flag": "withTrinkets",
-      "accessory": true,
-      "tests": [
-        "frenchie_frontpack_trinkets_updated"
-      ]
-    },
     "baubles": {
       "flag": "withBaubles",
       "accessory": true,
       "tests": [
         "frenchie_frontpack_baubles"
       ]
+    },
+    "sodium": {
+      "flag": "withSodium",
+      "clientOnly": true
     }
   },
   "versions": {
@@ -96,9 +93,6 @@
         ]
       },
       "farmersdelight": {
-        "fabric": [
-          "maven.modrinth:7vxePowz:wbVXT4Ua"
-        ],
         "neoforge": [
           "maven.modrinth:farmers-delight:XTVZDOol"
         ]
@@ -125,6 +119,14 @@
           "org.ladysnake.cardinal-components-api:cardinal-components-base:6.1.0",
           "org.ladysnake.cardinal-components-api:cardinal-components-entity:6.1.0"
         ]
+      },
+      "sodium": {
+        "fabric": [
+          "maven.modrinth:AANobbMI:P6SEPTir"
+        ],
+        "neoforge": [
+          "maven.modrinth:AANobbMI:npJ9iftz"
+        ]
       }
     },
     "26.1.2": {
@@ -145,14 +147,6 @@
           "net.blay09.mods:shogi-api:26.1.2.12"
         ]
       },
-      "farmersdelight": {
-        "fabric": [
-          "maven.modrinth:7vxePowz:3s3vr72P"
-        ],
-        "neoforge": [
-          "curse.maven:farmers-delight-neoforged-1782500:9526832"
-        ]
-      },
       "sophisticatedbackpacks": {
         "neoforge": [
           "maven.modrinth:TyCTlI4b:np2yTZmW",
@@ -164,14 +158,17 @@
           "top.theillusivec4.curios:curios-neoforge:15.0.0-beta.1+26.1"
         ]
       },
-      "trinkets_updated": {
-        "both": [
-          "maven.modrinth:XaT8sLP6:XkGsalta"
-        ]
-      },
       "baubles": {
         "neoforge": [
           "maven.modrinth:DHpbnc1G:t4UkCgZP"
+        ]
+      },
+      "sodium": {
+        "fabric": [
+          "maven.modrinth:AANobbMI:PpYtWuMk"
+        ],
+        "neoforge": [
+          "maven.modrinth:AANobbMI:STlXiM1W"
         ]
       }
     },
@@ -193,14 +190,6 @@
           "net.blay09.mods:shogi-api:26.3.0.3"
         ]
       },
-      "farmersdelight": {
-        "fabric": [
-          "maven.modrinth:7vxePowz:dRScyUeE"
-        ],
-        "neoforge": [
-          "curse.maven:farmers-delight-neoforged-1782500:9526885"
-        ]
-      },
       "sophisticatedbackpacks": {
         "neoforge": [
           "maven.modrinth:TyCTlI4b:876hPUgq",
@@ -212,9 +201,12 @@
           "top.theillusivec4.curios:curios-neoforge:17.0.1+26.3"
         ]
       },
-      "trinkets_updated": {
-        "both": [
-          "maven.modrinth:XaT8sLP6:lVR1OKgV"
+      "sodium": {
+        "fabric": [
+          "maven.modrinth:AANobbMI:WpLMZKBh"
+        ],
+        "neoforge": [
+          "maven.modrinth:AANobbMI:oDyChBjA"
         ]
       }
     },
@@ -236,11 +228,6 @@
           "net.blay09.mods:shogi-api:26.4.0.2"
         ]
       },
-      "farmersdelight": {
-        "fabric": [
-          "maven.modrinth:7vxePowz:TdhT3zvl"
-        ]
-      },
       "sophisticatedbackpacks": {
         "compileFrom": "26.3"
       },
@@ -249,9 +236,12 @@
           "top.theillusivec4.curios:curios-neoforge:18.0.0-beta.2+26.4"
         ]
       },
-      "trinkets_updated": {
-        "both": [
-          "maven.modrinth:XaT8sLP6:vL6jFN3i"
+      "sodium": {
+        "fabric": [
+          "maven.modrinth:AANobbMI:Q5eO2uNw"
+        ],
+        "neoforge": [
+          "maven.modrinth:AANobbMI:dlZOrj9H"
         ]
       }
     }

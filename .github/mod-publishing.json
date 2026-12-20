@@ -13,29 +13,11 @@
     "26.3-neoforge": {
       "modrinth": [
         {
-          "project_id": "XaT8sLP6",
-          "dependency_type": "optional"
-        },
-        {
-          "project_id": "yBW8D80W",
-          "dependency_type": "optional"
-        },
-        {
           "project_id": "vvuO3ImH",
           "dependency_type": "optional"
         }
       ],
       "curseforge": [
-        {
-          "slug": "trinkets-updated",
-          "type": "optionalDependency",
-          "projectID": "1509777"
-        },
-        {
-          "slug": "lambdynamiclights",
-          "type": "optionalDependency",
-          "projectID": "393442"
-        },
         {
           "slug": "curios",
           "type": "optionalDependency",
@@ -48,14 +30,6 @@
         {
           "project_id": "P7dR8mSH",
           "dependency_type": "required"
-        },
-        {
-          "project_id": "XaT8sLP6",
-          "dependency_type": "optional"
-        },
-        {
-          "project_id": "yBW8D80W",
-          "dependency_type": "optional"
         }
       ],
       "curseforge": [
@@ -63,16 +37,6 @@
           "slug": "fabric-api",
           "type": "requiredDependency",
           "projectID": "306612"
-        },
-        {
-          "slug": "trinkets-updated",
-          "type": "optionalDependency",
-          "projectID": "1509777"
-        },
-        {
-          "slug": "lambdynamiclights",
-          "type": "optionalDependency",
-          "projectID": "393442"
         }
       ]
     },
@@ -100,14 +64,6 @@
         {
           "project_id": "P7dR8mSH",
           "dependency_type": "required"
-        },
-        {
-          "project_id": "XaT8sLP6",
-          "dependency_type": "optional"
-        },
-        {
-          "project_id": "yBW8D80W",
-          "dependency_type": "optional"
         }
       ],
       "curseforge": [
@@ -115,29 +71,11 @@
           "slug": "fabric-api",
           "type": "requiredDependency",
           "projectID": "306612"
-        },
-        {
-          "slug": "trinkets-updated",
-          "type": "optionalDependency",
-          "projectID": "1509777"
-        },
-        {
-          "slug": "lambdynamiclights",
-          "type": "optionalDependency",
-          "projectID": "393442"
         }
       ]
     },
     "26.1.2-neoforge": {
       "modrinth": [
-        {
-          "project_id": "XaT8sLP6",
-          "dependency_type": "optional"
-        },
-        {
-          "project_id": "yBW8D80W",
-          "dependency_type": "optional"
-        },
         {
           "project_id": "vvuO3ImH",
           "dependency_type": "optional"
@@ -148,16 +86,6 @@
         }
       ],
       "curseforge": [
-        {
-          "slug": "trinkets-updated",
-          "type": "optionalDependency",
-          "projectID": "1509777"
-        },
-        {
-          "slug": "lambdynamiclights",
-          "type": "optionalDependency",
-          "projectID": "393442"
-        },
         {
           "slug": "curios",
           "type": "optionalDependency",

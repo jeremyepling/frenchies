@@ -14,12 +14,6 @@ public final class FrontpackAccessorySlots {
             var pack = CuriosSlots.find(entity);
             if (!pack.isEmpty()) return pack;
         }
-        //? if >=26.1 {
-        if (ModList.get().isLoaded("trinkets_updated")) {
-            var pack = TrinketSlots.find(entity);
-            if (!pack.isEmpty()) return pack;
-        }
-        //?}
         //? if >=26.1 && <26.3 {
         if (entity instanceof net.minecraft.world.entity.Avatar avatar && ModList.get().isLoaded("baubles")) {
             return BaublesFrontpack.findEquipped(avatar);

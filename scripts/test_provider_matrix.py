@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -18,7 +19,8 @@ class ProviderTests(unittest.TestCase):
             self.assertEqual("frenchies:create_exercise_wheel" in expected, key == "1.21.1-neoforge")
             self.assertEqual("frenchies:sophisticated_backpack_menu" in expected,
                              key in ("1.21.1-neoforge", "26.1.2-neoforge", "26.3-neoforge"))
-            self.assertTrue(any(case.startswith("frenchies:frenchie_frontpack_") for case in expected))
+            self.assertEqual(any(case.startswith("frenchies:frenchie_frontpack_") for case in expected),
+                             target["loader"] == "neoforge" or key == "1.21.1-fabric")
 
     def test_client_requires_actual_provider_step(self):
         plan = matrix.client("1.21.1", "fabric", "frontpack", ["trinkets"], set())
@@ -73,3 +75,35 @@ class ProviderTests(unittest.TestCase):
                 report.write_text(f'<testsuite><testcase name="actual">{body}</testcase></testsuite>')
                 with self.assertRaises(ValueError):
                     matrix.verify(report, {"actual" if body else "missing"})
+    def test_evidence_records_both_runtime_modes(self):
+        target = matrix.TARGETS["26.3-fabric"]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(matrix, "ROOT", Path(tmp)), \
+                patch.object(matrix.subprocess, "run") as gradle:
+            report = Path(tmp) / target["server_report"]
+            log = Path(tmp) / next(p for p in target["diagnostics"] if p.endswith("/logs/latest.log"))
+            report.parent.mkdir(parents=True)
+            log.parent.mkdir(parents=True)
+
+            def write_evidence(command, *, cwd, env, check):
+                present = "-PproviderSuite=true" in command
+                self.assertIn("--offline", command)
+                providers = {name: "test-version" for name, installed in
+                             json.loads(env["FRENCHIES_PROVIDER_EXPECTATIONS"]).items() if installed}
+                names = matrix.expectations(target) if present else matrix.LIFECYCLE_CASES | {
+                    "frenchies:dog_treat_registration", "frenchies:frenchie_frontpack_right_click_equip",
+                    "frenchies:frenchie_unavailable_death",
+                }
+                names = names | {"frenchies:provider_runtime"}
+                cases = "".join(f'<testcase name="{name}"/>' for name in sorted(names))
+                report.write_text(f"<testsuite>{cases}</testsuite>")
+                log.write_text(f"Frenchies optional provider runtime: {json.dumps(providers)}\n")
+
+            gradle.side_effect = write_evidence
+            evidence = Path(tmp) / "evidence"
+            matrix.capture(target, evidence, offline=True)
+            result = json.loads((evidence / "result.json").read_text())
+            self.assertEqual(result["providers"], {"waystones": "test-version"})
+            self.assertIn("companion_waystones", result["tests"])
+            self.assertNotIn("companion_waystones", result["absentTests"])
+            self.assertTrue((evidence / "present/gametest.xml").is_file())
+            self.assertTrue((evidence / "absent/latest.log").is_file())

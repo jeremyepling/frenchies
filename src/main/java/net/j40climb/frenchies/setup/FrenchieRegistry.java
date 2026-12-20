@@ -84,10 +84,10 @@ public final class FrenchieRegistry extends FrenchieRegistries {
 
     private static List<Supplier<DogTreatItem>> dogTreats() {
         // Registration is conditional as well as recipes; ordinary Frenchies has no dependency.
-        //? if fabric {
-        /*boolean present = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("farmersdelight");
+        //? if neoforge && <26.1 {
+        /*boolean present = net.neoforged.fml.ModList.get().isLoaded("farmersdelight");
         *///?} else {
-        boolean present = net.neoforged.fml.ModList.get().isLoaded("farmersdelight");
+        boolean present = false;
         //?}
         if (!present) return List.of();
         return List.of(

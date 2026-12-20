@@ -11,7 +11,7 @@ matrix.providers.each { id, spec ->
     def jars = row?.get(loader) ?: row?.both
     if (jars) pins[id] = jars
     def flag = providers.gradleProperty(spec.flag).orNull
-    if ((suite && jars) || (flag != null && flag != 'false')) {
+    if ((suite && jars && !spec.clientOnly) || (flag != null && flag != 'false')) {
         if (jars) {
             jars.each { dependencies.add(runtime, it) }
         } else if (!matrix.providers.any { other, meta -> meta.flag == spec.flag && (target[other]?.get(loader) || target[other]?.both) }) {
@@ -28,7 +28,6 @@ dependencies {
     } else {
         pins.waystones.each { add(legacyFabric ? 'modCompileOnly' : 'compileOnly', it) }
     }
-    if (pins.trinkets_updated) compileOnly pins.trinkets_updated.first()
     if (legacyFabric) {
         modCompileOnly pins.trinkets.first()
         modCompileOnly pins.trinkets[1]

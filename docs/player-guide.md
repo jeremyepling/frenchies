@@ -57,7 +57,7 @@ In falling snow, a dusting spreads across your Frenchie's head and back over abo
 
 Frenchies automatically dress for the trip. The captain wears a cap and a short life jacket with a grab handle at the bow. When you dive with enough water overhead, a following Frenchie can enter from a nearby bank and swim to you in a clear rectangular helmet, four flippers, and a small air tank connected to the helmet by a hose. It returns to surface swimming when you come up. In a front pack, your Frenchie wears just the clear helmet once you have water two blocks above your eyes. The helmet comes off as you rise into shallow water.
 
-In an Overworld cave, stay within 18 blocks of your Frenchie. The hard hat comes on after about two seconds when block light at its eyes is 7 or lower, skylight is 4 or lower, and the surface overhead is at least four blocks above its eyes. The hat stays on through block light 10. The dog keeps close and sometimes looks at ore or watches you use a pickaxe. For the lamp to illuminate nearby terrain, install the matching [LambDynamicLights](https://modrinth.com/mod/lambdynamiclights) client mod on Fabric or NeoForge. The server needs only Frenchies. The lamp provides constant level-11 point light and makes no changes to world blocks.
+In an Overworld cave, stay within 18 blocks of your Frenchie. The hard hat comes on after about two seconds when block light at its eyes is 7 or lower, skylight is 4 or lower, and the surface overhead is at least four blocks above its eyes. The hat stays on through block light 10. The dog keeps close and sometimes looks at ore or watches you use a pickaxe. The lamp provides level-11 light on nearby terrain on the client. It leaves world blocks and server light unchanged.
 
 A snowy biome brings out boots and a thick scarf around the neck. Exposed snowfall gradually collects on the coat and melts under cover or in warmer surroundings. Frenchies sometimes shake off snow or rain, and a nearby thunderclap can send them back to their owner with a soft whimper. A dog asked to stay keeps its place.
 
@@ -89,7 +89,7 @@ Your passenger stays awake on nighttime walks and can still warn you about nearb
 
 **Give it wings.** Combine a front pack and an elytra anywhere in the crafting grid. Wear the winged pack on your chest to glide with your dog's head peeking out in front. The recipe keeps the dye, remaining wing durability, and enchantments from both items, taking the higher level for matching enchantments. You can still dye the pouch and repair the wings with a phantom membrane at an anvil.
 
-**Wear it with armor.** On Fabric 1.21.1 a regular pack fits the **Cape** slot in Trinkets. On 26.x it fits the same slot in Trinkets Updated. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1.2. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby.
+**Wear it with armor.** On Fabric 1.21.1 a regular pack fits the **Cape** slot in Trinkets. On NeoForge it also fits the **Body** slot in Curios, or in Baubles 2 on Minecraft 26.1.2. If you wear two, the chest-slot pack supplies the visible color. Removing the last pack releases your dog when there's safe ground and room nearby.
 
 ## Let your Frenchie wear a backpack
 
@@ -105,7 +105,7 @@ On NeoForge the integration targets Sophisticated Backpacks 3.26.23 with Sophist
 
 ## Cook a reward
 
-With Farmer's Delight installed, bake bone-shaped Homemade Dog Biscuits from wheat, egg and carrot, prepare Chicken Training Treats from cooked chicken cuts and carrot, or cook Hearty Dog Stew from cooked beef, carrot and potato in a heated Cooking Pot. Serve the stew into a bowl.
+On 1.21.1 NeoForge with Farmer's Delight installed, bake bone-shaped Homemade Dog Biscuits from wheat, egg and carrot, prepare Chicken Training Treats from cooked chicken cuts and carrot, or cook Hearty Dog Stew from cooked beef, carrot and potato in a heated Cooking Pot. Serve the stew into a bowl.
 
 Use a treat on your own tamed Frenchie for a happy reaction, even at full health. Stew returns its bowl. These are rewards, with no new hunger or training system.
 
@@ -138,7 +138,7 @@ Fabric and NeoForge generate `config/frenchies.properties` on startup. The setti
 | Option | Controls |
 | --- | --- |
 | `automaticAdventureOutfits` | Show automatic adventure outfits |
-| `miningHelmetDynamicLight` | Illuminate nearby terrain when the hard hat is active and the client has LambDynamicLights |
+| `miningHelmetDynamicLight` | Illuminate nearby terrain when the hard hat is active |
 | `snowAccumulation` | Let exposed snowfall collect on the coat and build up enough for a snow shake |
 | `weatherReactions` | Rain and snow exposure, precipitation shakes, and thunder reactions |
 | `visibleSnow` | Draw the accumulated snow on the coat |

@@ -3,9 +3,6 @@ package net.j40climb.frenchies.test;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import java.util.function.BiConsumer;
-//? if >=26.1 {
-import eu.pb4.trinkets.api.TrinketsApi;
-//?}
 //? if neoforge && >=26.1 && <26.3 {
 import tld.unknown.baubles.api.BaubleType;
 import tld.unknown.baubles.api.Baubles;
@@ -37,9 +34,7 @@ public final class AccessorySlots {
         //? if neoforge && >=26.1 && <26.3 {
         if (loaded("baubles")) add.accept("baubles", new BaublesBody());
         //?}
-        //? if >=26.1 {
-        if (loaded("trinkets_updated")) add.accept("trinkets_updated", new TrinketsCape());
-        //?} else if fabric {
+        //? if fabric && <26.1 {
         /*if (loaded("trinkets")) add.accept("trinkets", new LegacyCape());
         *///?}
     }
@@ -92,16 +87,5 @@ public final class AccessorySlots {
         }
     }
 
-    //?}
-
-    //? if >=26.1 {
-    private static final class TrinketsCape implements Slot {
-        public ItemStack get(Player p) { return TrinketsApi.getAttachment(p).getSlotAccess("chest/cape", 0).get(); }
-        public void set(Player p, ItemStack stack) {
-            var slot = TrinketsApi.getAttachment(p).getSlotAccess("chest/cape", 0);
-            require(slot.isValid() && (stack.isEmpty() || slot.slotType().validatorCheck(stack, slot, p))
-                    && slot.set(stack), "Trinkets cape rejected the slot change");
-        }
-    }
     //?}
 }

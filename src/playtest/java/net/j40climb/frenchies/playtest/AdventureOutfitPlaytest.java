@@ -334,7 +334,23 @@ final class AdventureOutfitPlaytest {
         }
     }
 
+    static void miningLight(Playtest test) {
+        String renderer = System.getenv("FRENCHIES_TEST_RENDERER");
+        if (renderer != null) {
+            test.client("Confirm that the requested renderer is loaded", mc -> {
+                String version = PlaytestPlatform.loadedVersion(renderer);
+                Playtest.require(version != null, "Missing renderer " + renderer);
+                com.mojang.logging.LogUtils.getLogger().info("Frenchies mining-light renderer {}: {}", renderer, version);
+            });
+        }
+        mine(test, new int[1], new int[1], true);
+    }
+
     private static void mine(Playtest test, int[] dogId, int[] settle) {
+        mine(test, dogId, settle, false);
+    }
+
+    private static void mine(Playtest test, int[] dogId, int[] settle, boolean checkConfig) {
         test.server("Build a dark closed stone room below the Overworld surface", player -> {
             ServerLevel level = PlaytestLevel.of(player).getServer().overworld();
             prepareObserver(player);
@@ -361,12 +377,17 @@ final class AdventureOutfitPlaytest {
                 dog(mc, dogId[0], AdventureOutfit.MINING) != null);
         fixedCaveCamera(test, settle);
         test.screenshot("mining-cave-with-dog");
-        test.client("Check that the optional provider illuminates the wall behind the dog", mc -> {
-            if (!PlaytestPlatform.isLoaded("lambdynlights")) return;
+        test.client("Check that the helmet illuminates the wall behind the dog", mc -> {
             Path frames = mc.gameDirectory.toPath().resolve("screenshots");
             double before = wallBrightness(frames.resolve("mining-cave-before-dog.png"));
             double after = wallBrightness(frames.resolve("mining-cave-with-dog.png"));
             Playtest.require(after > before + 5, "The rear cave wall did not brighten: " + before + " -> " + after);
+        });
+        test.server("Confirm the lamp did not alter blocks or server light", player -> {
+            var level = PlaytestLevel.of(player);
+            Playtest.require(level.getBlockState(CAVE).isAir() &&
+                            level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, CAVE) == 0,
+                    "The mining lamp changed the server world");
         });
         test.server("Turn the stationary Frenchie around", player -> {
             var dog = dog(player, dogId[0]);
@@ -375,13 +396,38 @@ final class AdventureOutfitPlaytest {
         fixedCaveCamera(test, settle);
         test.screenshot("mining-cave-after-turn");
         test.client("Check that a turn does not change the brightness of the wall", mc -> {
-            if (!PlaytestPlatform.isLoaded("lambdynlights")) return;
             Path frames = mc.gameDirectory.toPath().resolve("screenshots");
             double facing = wallBrightness(frames.resolve("mining-cave-with-dog.png"));
             double turned = wallBrightness(frames.resolve("mining-cave-after-turn.png"));
             Playtest.require(Math.abs(facing - turned) <= 3, "The rear cave wall changed brightness: " + facing + " -> " + turned);
         });
-        test.server("Place a torch for a clear hat portrait on clients without the provider", player ->
+        if (checkConfig) {
+            test.server("Disable the mining light in the disposable client's Frenchies config", player ->
+                    miningLightSetting(false));
+            test.awaitServer("Confirm the helmet stays equipped while its lamp turns off", player -> {
+                var dog = dog(player, dogId[0]);
+                return dog.adventureOutfit() == AdventureOutfit.MINING && dog.miningLightLevel() == 0;
+            });
+            fixedCaveCamera(test, settle);
+            test.screenshot("mining-cave-config-off");
+            test.client("Check that disabling the lamp darkens the cave with the dog still present", mc -> {
+                Path frames = mc.gameDirectory.toPath().resolve("screenshots");
+                double before = wallBrightness(frames.resolve("mining-cave-before-dog.png"));
+                double disabled = wallBrightness(frames.resolve("mining-cave-config-off.png"));
+                Playtest.require(Math.abs(disabled - before) <= 5, "The cave stayed lit with the lamp disabled");
+            });
+            test.server("Restore the mining-light setting", player -> miningLightSetting(true));
+            test.awaitServer("Wait for the dog to emit light again", player -> dog(player, dogId[0]).miningLightLevel() == 11);
+            fixedCaveCamera(test, settle);
+            test.screenshot("mining-cave-config-on");
+            test.client("Check that the cave lights up again after restoring the setting", mc -> {
+                Path frames = mc.gameDirectory.toPath().resolve("screenshots");
+                double before = wallBrightness(frames.resolve("mining-cave-before-dog.png"));
+                double enabled = wallBrightness(frames.resolve("mining-cave-config-on.png"));
+                Playtest.require(enabled > before + 5, "The lamp stayed dark after restoring the setting");
+            });
+        }
+        test.server("Place a torch for a clear hat portrait", player ->
                 PlaytestLevel.of(player).setBlockAndUpdate(CAVE.north(2), Blocks.TORCH.defaultBlockState()));
         portrait(test, dogId, AdventureOutfit.MINING, "mining-hard-hat", new Vec3(1.4, 0.8, 1.65));
         test.server("Remove the dog and the fixture torch from the cave", player -> {
@@ -393,13 +439,23 @@ final class AdventureOutfitPlaytest {
         fixedCaveCamera(test, settle);
         test.screenshot("mining-cave-after-dog");
         test.client("Check that the rear cave wall returns to its initial brightness", mc -> {
-            if (!PlaytestPlatform.isLoaded("lambdynlights")) return;
             Path frames = mc.gameDirectory.toPath().resolve("screenshots");
             double before = wallBrightness(frames.resolve("mining-cave-before-dog.png"));
             double after = wallBrightness(frames.resolve("mining-cave-after-dog.png"));
             Playtest.require(Math.abs(after - before) <= 5, "The rear cave wall stayed lit: " + before + " -> " + after);
         });
         restoreCamera(test);
+    }
+
+    private static void miningLightSetting(boolean enabled) {
+        Path config = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
+        try {
+            java.nio.file.Files.writeString(config.resolve("frenchies.properties"),
+                    "miningHelmetDynamicLight=" + enabled + System.lineSeparator());
+            net.j40climb.frenchies.common.entity.frenchie.CompanionSettings.load(config);
+        } catch (IOException error) {
+            throw new IllegalStateException("Cannot write mining-light fixture settings", error);
+        }
     }
 
     private static void fixedCaveCamera(Playtest test, int[] settle) {

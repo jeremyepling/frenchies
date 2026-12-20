@@ -7,14 +7,16 @@ param(
     [ValidateSet('fabric', 'neoforge')][string]$Loader = 'fabric',
     [switch]$PrepareOnly,
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
     [string]$SourceWorld,
     [Alias('CuriosJar')][string[]]$AccessoryJar,
     [string[]]$AccessoryProvider,
-    [switch]$Offline
+    [switch]$Offline,
+    [switch]$WithSodium,
+    [ValidatePattern('^[a-f0-9]{32}$')][string]$RunId = [guid]::NewGuid().ToString('N')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +32,9 @@ if (!$PSBoundParameters.ContainsKey('Loader') -and ($AccessoryJar -or 'curios' -
     $Loader = 'neoforge'
 }
 $Loader = $Loader.ToLowerInvariant()
+if ($WithSodium -and ($Scenario.Count -ne 1 -or $Scenario[0] -ne 'mininglight')) {
+    throw 'Select only mininglight with -WithSodium.'
+}
 if ('outfitreview' -in $Scenario -and ($Target -ne '26.3' -or $Loader -ne 'fabric')) {
     throw 'The outfit review scenario uses Minecraft 26.3 Fabric.'
 }
@@ -50,7 +55,6 @@ if ($Target -eq '1.21.1') {
 }
 $targetDir = Join-Path $checkout "versions/$Target-$Loader"
 $project = ":$Target-$Loader"
-$runId = [guid]::NewGuid().ToString('N')
 $runRoot = Join-Path $targetDir ".tmp/world-playtests/$runId"
 $base = $null
 if (!$SourceWorld -or $SourceWorld.EndsWith('.zip')) {
@@ -161,8 +165,9 @@ try {
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
-        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen') { @(1) } else { @(1, 2) }
+        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight') { @(1) } else { @(1, 2) }
         $scenarioOptions = @($options) + $plans[$name].flags
+        if ($WithSodium) { $scenarioOptions += '-PwithSodium=true' }
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."
             $log = Join-Path $gameDir "phase-$phase.log"

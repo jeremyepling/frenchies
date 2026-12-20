@@ -68,6 +68,9 @@ public record CompanionTests(
         /*var defaultEnv = Weather.CLEAR;
         *///?}
         var yard = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "companion_yard");
+        if (System.getenv("FRENCHIES_PROVIDER_EXPECTATIONS") != null) {
+            registerTest(defaultEnv, "provider_runtime", ProviderRuntimeGameTest::verify);
+        }
         registerPlayTest(yard, "lifecycle_seeded", SeededLifecycleGameTest.maxTicks(), SeededLifecycleGameTest::run);
         //? if neoforge && <26.1 {
         /*if (net.neoforged.fml.ModList.get().isLoaded("create")) {

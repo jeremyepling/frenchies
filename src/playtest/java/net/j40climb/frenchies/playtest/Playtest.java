@@ -17,6 +17,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -68,6 +69,7 @@ public final class Playtest {
         }
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
+            case "mininglight" -> AdventureOutfitPlaytest.miningLight(this);
             //? if fabric {
             /*case "outfitreview" -> OutfitReviewPlaytest.steps(this);
             *///?}
@@ -142,16 +144,17 @@ public final class Playtest {
 
     void screenshot(String stem, Consumer<Minecraft> prepare) {
         String filename = stem + ".png";
+        var written = new AtomicBoolean();
         client("Capture " + filename, mc -> {
             prepare.accept(mc);
             //? if >=26.3 {
-            /*Screenshot.grab(mc.gameDirectory, filename, mc.gameRenderer.mainRenderTarget(), 1, ignored -> {});
+            /*Screenshot.grab(mc.gameDirectory, filename, mc.gameRenderer.mainRenderTarget(), 1, ignored -> written.set(true));
             *///?} else {
-            Screenshot.grab(mc.gameDirectory, filename, mc.getMainRenderTarget(), 1, ignored -> {});
+            Screenshot.grab(mc.gameDirectory, filename, mc.getMainRenderTarget(), 1, ignored -> written.set(true));
             //?}
         });
         awaitClient("Write " + filename, mc ->
-                Files.isRegularFile(directory.resolve("screenshots").resolve(filename)));
+                written.get() && Files.isRegularFile(directory.resolve("screenshots").resolve(filename)));
     }
 
     void server(String name, Consumer<ServerPlayer> action) {

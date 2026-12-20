@@ -19,6 +19,11 @@ public final class PlaytestPlatform {
 
     static boolean isLoaded(String id) { return ModList.get().isLoaded(id); }
 
+    static String loadedVersion(String id) {
+        return ModList.get().getModContainerById(id)
+                .map(mod -> mod.getModInfo().getVersion().toString()).orElse(null);
+    }
+
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) { Playtest.tick(); }
 

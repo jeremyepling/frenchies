@@ -18,6 +18,11 @@ public final class PlaytestPlatform implements ClientModInitializer {
 
     static boolean isLoaded(String id) { return FabricLoader.getInstance().isModLoaded(id); }
 
+    static String loadedVersion(String id) {
+        return FabricLoader.getInstance().getModContainer(id)
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString()).orElse(null);
+    }
+
     public static void afterFrame() {
         Playtest.afterFrame();
         CompanionIconsPlaytest.afterFrame();

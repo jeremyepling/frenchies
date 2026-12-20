@@ -48,10 +48,10 @@ final class DogTreatGameTests {
     private static final int FIRST_PLAYER_SLOT = 9;
 
     static boolean hasFarmersDelight() {
-        //? if fabric {
-        /*return net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("farmersdelight");
+        //? if neoforge && <26.1 {
+        /*return net.neoforged.fml.ModList.get().isLoaded("farmersdelight");
         *///?} else {
-        return net.neoforged.fml.ModList.get().isLoaded("farmersdelight");
+        return false;
         //?}
     }
 
