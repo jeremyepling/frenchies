@@ -217,11 +217,9 @@ public final class AdventureOutfitModels {
 
     private static ModelPart bakeAstronaut() {
         MeshDefinition mesh = new MeshDefinition();
-        // A low brow and a narrow bridge leave a slot on each side of the crown.
+        // Both the walking and carried ears pass through the continuous white crown.
         mesh.getRoot().addOrReplaceChild("helmet", CubeListBuilder.create()
-                .texOffs(0, 20).addBox(-3.94F, -3.80F, -5.32F, 7.88F, 0.30F, EAR_FRONT + 5.32F)
-                .texOffs(0, 20).addBox(-3.94F, -3.80F, EAR_BACK, 7.88F, 0.30F, 0.92F)
-                .texOffs(0, 20).addBox(-BRIDGE, -3.80F, EAR_FRONT, 2 * BRIDGE, 0.30F, EAR_BACK - EAR_FRONT)
+                .texOffs(0, 20).addBox(-3.94F, -3.80F, -5.32F, 7.88F, 0.30F, 5.74F)
                 .texOffs(0, 28).addBox(-3.94F, 2.78F, -5.32F, 7.88F, 0.46F, 5.74F)
                 .texOffs(34, 20).addBox(-3.94F, -3.50F, -5.32F, 0.53F, 6.28F, 5.74F)
                 .texOffs(34, 20).addBox(3.41F, -3.50F, -5.32F, 0.53F, 6.28F, 5.74F)
