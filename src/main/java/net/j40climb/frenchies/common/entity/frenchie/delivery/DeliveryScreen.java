@@ -4,6 +4,7 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant;
 import net.j40climb.frenchies.common.entity.frenchie.Journal;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
@@ -36,7 +37,8 @@ public final class DeliveryScreen extends Screen {
         super(label(data.preview().isPresent() ? "confirm_title" : "title"));
         this.data = data;
         address = data.preview().map(preview -> {
-            var locale = Locale.forLanguageTag(minecraft.getLanguageManager().getSelected().replace('_', '-'));
+            // On 1.21.1 Screen.minecraft is assigned later, when the screen is initialized.
+            var locale = Locale.forLanguageTag(Minecraft.getInstance().getLanguageManager().getSelected().replace('_', '-'));
             var clock = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale);
             String arrival = clock.format(ZonedDateTime.now().plusSeconds(preview.seconds()));
             var name = preview.destination().label().copy().withStyle(ChatFormatting.BOLD);

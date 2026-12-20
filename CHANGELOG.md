@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Fixed a crash when choosing a delivery destination on Minecraft 1.21.1.
+
 - On Minecraft 1.21.1, Frenchies now supports NeoForge 21.1.234 and later 21.1 builds.
 
 - Frenchies take quicker, smoother steps as they walk beside you. Their travel speed stays the same.
