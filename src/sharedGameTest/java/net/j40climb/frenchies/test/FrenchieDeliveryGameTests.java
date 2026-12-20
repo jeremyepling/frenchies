@@ -6,6 +6,7 @@ import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
+import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackEvents;
 import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -671,17 +672,26 @@ final class FrenchieDeliveryGameTests {
         var level = h.getLevel();
         var nether = level.getServer().getLevel(Level.NETHER);
         h.assertTrue(nether != null, "The test world needs a Nether");
-        var address = BlockPos.containing(dog.getX() / 8, 132, dog.getZ() / 8);
+        // Put the only free footing just across a chunk seam, independent of the GameTest origin.
+        var scaled = BlockPos.containing(dog.getX() / 8, 132, dog.getZ() / 8);
+        var address = new BlockPos(scaled.getX() & ~15, 132, (scaled.getZ() & ~15) + 8);
+        var landing = address.west();
         var chunk = ChunkPos.containing(address);
-        // Generate the full entity-ticking border before the accelerated arrival deadline.
+        var landingChunk = ChunkPos.containing(landing);
+        // Generate both entity-ticking borders before the accelerated clock starts. Only the
+        // recipient gets a fixture ticket. The courier must still activate its own landing chunk.
         for (var nearby : ChunkPos.rangeClosed(chunk, 2).toList()) {
             nether.getChunk(nearby.x(), nearby.z());
         }
-        // Mock players do not acknowledge terrain loading like a game client.
-        nether.getChunkSource().addTicketWithRadius(TicketType.FORCED, chunk, 2);
-        for (var pos : BlockPos.betweenClosed(address.offset(-2, -1, -2), address.offset(2, -1, 2))) {
-            nether.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        for (var nearby : ChunkPos.rangeClosed(landingChunk, 2).toList()) {
+            if (nearby.x() < chunk.x() - 2) nether.getChunk(nearby.x(), nearby.z());
         }
+        nether.getChunkSource().addTicketWithRadius(TicketType.FORCED, chunk, 2);
+        for (var pos : BlockPos.betweenClosed(address.offset(-2, -3, -2), address.offset(2, 3, 2))) {
+            nether.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        }
+        nether.setBlockAndUpdate(address.below(), Blocks.STONE.defaultBlockState());
+        nether.setBlockAndUpdate(landing.below(), Blocks.STONE.defaultBlockState());
         h.assertTrue(recipient.teleportTo(nether, address.getX() + 0.5, address.getY(), address.getZ() + 0.5,
                 Set.of(), 0, 0, true), "The recipient could not enter the Nether");
         // Keep the parcel on the dog at arrival so the original UUID can be observed in both dimensions.
@@ -692,15 +702,28 @@ final class FrenchieDeliveryGameTests {
                 .thenWaitUntil(() -> h.assertTrue(nether.areEntitiesActuallyLoadedAndTicking(chunk),
                         "The recipient did not finish entering the Nether"))
                 .thenExecute(() -> {
+                    h.assertTrue(recipient.level() == nether && recipient.blockPosition().equals(address)
+                                    && recipient.isAlive() && !recipient.isSpectator(),
+                            "Nether recipient was unavailable at the prepared address");
                     confirm(owner, recipient, dog);
-                    h.assertTrue(dog.isDelivering() && owner.getMainHandItem().isEmpty(),
-                            "The chooser did not accept a player in the Nether");
+                    h.assertTrue(dog.isDelivering() && ItemStack.matches(dog.getParcel(), expected)
+                                    && owner.getInventory().countItem(Items.BUNDLE) == 0,
+                            "The chooser did not transfer the marked bundle to the courier");
                 })
-                .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) == null
-                                && nether.getEntity(id) instanceof FrenchieEntity arrived
-                                && arrived.isDelivering() && arrived.distanceToSqr(recipient) < 36,
-                        "The courier never appeared beside its Nether recipient"))
+                .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) == null,
+                        "The courier never departed the Overworld"))
+                .thenWaitUntil(() -> h.assertTrue(nether.getEntity(id) instanceof FrenchieEntity,
+                        "The courier did not enter the Nether. Recipient at " + recipient.blockPosition()
+                                + ", landing chunk ticking=" + CourierTrips.entitiesReady(nether, landingChunk)
+                                + ", back in Overworld=" + (level.getEntity(id) != null)))
                 .thenExecute(() -> {
+                    var arrived = (FrenchieEntity) nether.getEntity(id);
+                    h.assertTrue(level.getEntity(id) == null && arrived.isDelivering()
+                                    && arrived.blockPosition().equals(landing) && arrived.distanceToSqr(recipient) < 36
+                                    && recipient.getUUID().equals(arrived.delivery().waitingRecipient())
+                                    && ItemStack.matches(arrived.getParcel(), expected)
+                                    && recipient.getInventory().countItem(Items.BUNDLE) == 0,
+                            "The original dog must wait across the seam with the intact parcel until acceptance");
                     recipient.getInventory().setItem(7, ItemStack.EMPTY);
                     var held = new ItemStack(Items.GLOW_BERRIES, 3);
                     recipient.setItemInHand(InteractionHand.OFF_HAND, held);
@@ -714,9 +737,16 @@ final class FrenchieDeliveryGameTests {
                                 && returned.isOwnedBy(owner) && returned.distanceToSqr(owner) < 36,
                         "The dog never returned from the Nether"))
                 .thenExecute(() -> {
-                    h.assertTrue(recipient.getInventory().countItem(Items.BUNDLE) == 1
-                                    && owner.getInventory().countItem(Items.BUNDLE) == 0,
-                            "Cross-dimension return duplicated the parcel");
+                    var returned = (FrenchieEntity) level.getEntity(id);
+                    h.assertTrue(ItemStack.matches(recipient.getInventory().getItem(7), expected)
+                                    && recipient.getInventory().countItem(Items.BUNDLE) == 1
+                                    && owner.getInventory().countItem(Items.BUNDLE) == 0
+                                    && !returned.delivery().hasParcel() && !CompanionNbt.save(returned).contains("FrenchieParcel")
+                                    && nether.getEntitiesOfClass(ItemEntity.class, new AABB(address).inflate(6),
+                                            e -> e.getItem().is(Items.BUNDLE)).isEmpty()
+                                    && level.getEntitiesOfClass(ItemEntity.class, owner.getBoundingBox().inflate(6),
+                                            e -> e.getItem().is(Items.BUNDLE)).isEmpty(),
+                            "Cross-dimension return lost, retained or duplicated the marked parcel");
                     nether.getChunkSource().removeTicketWithRadius(TicketType.FORCED, chunk, 2);
                     disconnect(recipient);
                     disconnect(owner);
