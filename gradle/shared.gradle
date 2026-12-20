@@ -30,9 +30,8 @@ repositories {
     }
 }
 
-ext.usesMinecraft26_4Apis = minecraft_version in ['26.4', '26.4.1']
-def compatibilityVersion = usesMinecraft26_4Apis ? '26.4' : minecraft_version
-ext.sharedTarget = rootProject.file("versions/${compatibilityVersion}-${loader}/target")
+ext.usesMinecraft26_4Apis = minecraft_version == '26.4.1'
+ext.sharedTarget = rootProject.file("versions/${minecraft_version}-${loader}/target")
 
 def loaderSources = sourceSets.create(loader)
 stonecutter.constants.put('fabric', loader == 'fabric')
@@ -55,7 +54,7 @@ dependencies {
     if (minecraft_version == '1.21.1') {
         compileOnly 'dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:4.8.11+1.21.1:mojmap'
     } else {
-        def dynamicLightsVersion = ['26.1.2': '4.10.0+26.1', '26.3': '4.13.0+26.3', '26.4': '4.14.0+26.4'][compatibilityVersion]
+        def dynamicLightsVersion = ['26.1.2': '4.10.0+26.1', '26.3': '4.13.0+26.3', '26.4.1': '4.14.0+26.4'][minecraft_version]
         compileOnly "dev.lambdaurora.lambdynamiclights:lambdynamiclights-api:${dynamicLightsVersion}"
     }
     testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'

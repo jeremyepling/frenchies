@@ -21,7 +21,7 @@ All providers are optional and are not bundled.
 
 On 1.21.1, Waystones 21.1.47 with Balm 21.0.67 supports both loaders. On NeoForge, use Sophisticated Backpacks 3.26.23.2263 with Core 1.5.42.2496. Use the corresponding Minecraft build of each mod.
 
-On 26.4 and 26.4.1, the Waystones development runtime uses Waystones 26.4.0.1, Balm 26.4.0.3 and Shogi 26.4.0.2 on both loaders. Use `-PwithCurios=true` on NeoForge for the regular front pack in the Body slot with Curios 18.0.0-beta.2. The dog-worn Sophisticated Backpack requires a separate provider, which has no matching release for these targets.
+On 26.4.1, the Waystones development runtime uses Waystones 26.4.0.1, Balm 26.4.0.3 and Shogi 26.4.0.2 on both loaders. Use `-PwithCurios=true` on NeoForge for the regular front pack in the Body slot with Curios 18.0.0-beta.2. The dog-worn Sophisticated Backpack requires a separate provider, which has no matching release for these targets.
 
 ## Official Create
 
