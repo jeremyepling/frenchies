@@ -55,6 +55,10 @@ class FieldDayPackTest(unittest.TestCase):
                 for title, function in (("TOUR HUB", "tour"), ("DISPATCH", "construct"), ("OPEN YARD", "construct")):
                     text = json.dumps(json.dumps(title) if legacy else title)
                     self.assertIn("messages:[" + text, self.functions[function])
+                self.assertIn("setblock -14 64 -10 frenchies:toy_basket", self.commands)
+                self.assertIn("item replace block -13 64 -7 container.0 with frenchies:bubble_toy", self.commands)
+                self.assertIn("item replace block -15 64 -6 container.2 with frenchies:dog_bed", self.commands)
+                self.assertIn("Watch the nose", self.commands)
                 self.assertIn("container.2 with frenchies:mailbox", self.commands)
                 self.assertIn("minecraft:bundle_contents", self.commands)
                 self.assertNotRegex(self.commands, "OWNER_UUID|BOX_UUID|create:|exercise_wheel|Workshop|"

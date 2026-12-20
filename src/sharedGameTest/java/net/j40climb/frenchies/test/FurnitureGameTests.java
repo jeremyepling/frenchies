@@ -5,7 +5,9 @@ import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityGoal;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
+import net.j40climb.frenchies.common.entity.frenchie.play.PlayBubbleEntity;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
+import net.j40climb.frenchies.common.entity.frenchie.rest.FurnitureVisitGoal;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.block.ToyBasketBlock;
@@ -434,6 +436,14 @@ final class FurnitureGameTests {
     }
 
     static void basketBedPlay(GameTestHelper h) {
+        basketBedPlay(h, false);
+    }
+
+    static void basketRetry(GameTestHelper h) {
+        basketBedPlay(h, true);
+    }
+
+    private static void basketBedPlay(GameTestHelper h, boolean testRetry) {
         var owner = GameTestPlayers.connect(h);
         owner.setGameMode(GameType.SURVIVAL);
         owner.getInventory().clearContent();
@@ -442,19 +452,75 @@ final class FurnitureGameTests {
         h.setBlock(bed, FrenchieRegistry.DOG_BED.get());
         var pos = h.absolutePos(new BlockPos(4, 1, 4));
         var toy = new ItemStack(FrenchieRegistry.BUBBLE_TOY.get());
-        h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
+        toy.set(DataComponents.CUSTOM_NAME, Component.literal("Bedside bubbles"));
+        dog.snapTo(Vec3.atBottomCenterOf(pos.east()), 0, 0);
+        if (testRetry) dog.goalSelector.removeAllGoals(goal -> true);
+        Runnable checkBasket = () -> {
+            h.assertTrue(dog.isStayingAtPetBed() && dog.isWithinHome(dog.blockPosition())
+                            && dog.petBed().pos().equals(h.absolutePos(bed)), "Basket play changed the stay order");
+            h.assertTrue(h.getLevel().getBlockEntity(pos) instanceof ToyBasketBlockEntity basket
+                            && !basket.hasToy(ToyBasketBlockEntity.BALL)
+                            && ItemStack.matches(toy, basket.getToy(ToyBasketBlockEntity.BUBBLES)),
+                    "Basket did not retain exactly the named bottle");
+            h.assertTrue(owner.getInventory().isEmpty() && dog.getOffhandItem().isEmpty()
+                            && h.getLevel().getEntitiesOfClass(ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(4),
+                                    item -> item.getItem().is(toy.getItem())).isEmpty(), "Basket duplicated the bottle");
+        };
+        var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround(), "Dog has not landed"))
                 .thenExecute(() -> {
                     h.assertTrue(dog.stayAtPetBed(owner, h.absolutePos(bed)), "Fixture dog could not stay near its bed");
+                    h.assertTrue(noseBubbles(dog) == 0 && dog.playPose() == PlayPose.NONE, "Dog was already playing");
                     owner.setItemInHand(InteractionHand.MAIN_HAND, toy.copy());
                     useBasket(h, owner, pos, ToyBasketBlockEntity.BUBBLES);
-                }).thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BUBBLE_NOSE, "Dog did not play with its only toy"))
-                .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.NONE, "Basket play failed to finish"))
-                .thenExecute(() -> {
-                    var basket = (ToyBasketBlockEntity) h.getLevel().getBlockEntity(pos);
-                    h.assertTrue(dog.isStayingAtPetBed() && dog.isWithinHome(dog.blockPosition())
-                            && ItemStack.matches(toy, basket.getToy(1)), "Basket play changed the stay order or consumed its toy");
-                    CompanionTravelTests.disconnect(owner);
-                }).thenSucceed();
+                }).thenExecute(checkBasket);
+        if (testRetry) {
+            // Drive one goal across both attempts. The normal bed case keeps the entire AI scheduler.
+            var visit = new FurnitureVisitGoal(dog);
+            sequence.thenWaitUntil(() -> h.assertTrue(visit.canUse(), "Dog never selected the stocked basket"))
+                    .thenExecute(() -> {
+                        var blockers = new PlayBubbleEntity[6];
+                        for (int i = 0; i < blockers.length; i++) {
+                            blockers[i] = h.spawn(FrenchieRegistry.PLAY_BUBBLE.get(), 5, 3, 5);
+                        }
+                        visit.start();
+                        visit.tick();
+                        h.assertTrue(!visit.canContinueToUse() && dog.playPose() == PlayPose.NONE && noseBubbles(dog) == 0,
+                                "Full bubble limit failed to reject the visit");
+                        visit.stop();
+                        for (var blocker : blockers) blocker.discard();
+                        h.assertTrue(!visit.canUse(), "Failed basket visit retried immediately");
+                    }).thenExecute(checkBasket)
+                    .thenExecuteAfter(400, () -> {
+                        h.assertTrue(visit.canUse(), "Failed basket visit charged the full play cooldown");
+                        visit.start();
+                        visit.tick();
+                        assertPlaying(h, dog);
+                        checkBasket.run();
+                    })
+                    .thenExecuteAfter(18, () -> {
+                        visit.tick();
+                        h.assertTrue(!visit.canContinueToUse(), "Recovered visit failed to finish");
+                        visit.stop();
+                    }).thenExecuteAfter(400, () -> h.assertTrue(!visit.canUse(),
+                            "Successful basket play skipped its long cooldown"));
+        } else {
+            sequence.thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.BUBBLE_NOSE,
+                            "Dog did not play with its only toy. " + CompanionPlayTests.playState(h, dog)))
+                    .thenExecute(() -> assertPlaying(h, dog)).thenExecute(checkBasket);
+        }
+        sequence.thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.NONE && noseBubbles(dog) == 0,
+                        "Basket play failed to finish"))
+                .thenExecute(checkBasket).thenExecute(() -> CompanionTravelTests.disconnect(owner)).thenSucceed();
+    }
+
+    private static int noseBubbles(FrenchieEntity dog) {
+        return dog.level().getEntitiesOfClass(PlayBubbleEntity.class, dog.getBoundingBox().inflate(2),
+                bubble -> bubble.noseDogId() == dog.getId()).size();
+    }
+
+    private static void assertPlaying(GameTestHelper h, FrenchieEntity dog) {
+        h.assertTrue(dog.playPose() == PlayPose.BUBBLE_NOSE && noseBubbles(dog) == 1,
+                "Dog did not balance one bubble from the basket");
     }
 
     private static void useBasket(GameTestHelper h, ServerPlayer owner, BlockPos pos, int slot) {

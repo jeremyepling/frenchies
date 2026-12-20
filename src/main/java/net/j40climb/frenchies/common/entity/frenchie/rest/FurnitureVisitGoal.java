@@ -24,6 +24,7 @@ public final class FurnitureVisitGoal extends Goal {
     private Block furniture;
     private Path path;
     private long nextVisit = Long.MIN_VALUE;
+    private long nextVisitOnUse;
     private long deadline;
     private long phaseEnd;
     private Vec3 bowlCenter;
@@ -96,8 +97,9 @@ public final class FurnitureVisitGoal extends Goal {
 
     @Override
     public void start() {
-        nextVisit = dog.level().getGameTime() + 800 + dog.getRandom().nextInt(1000);
-        deadline = dog.level().getGameTime() + 100;
+        long now = dog.level().getGameTime();
+        nextVisitOnUse = now + 800 + dog.getRandom().nextInt(1000);
+        deadline = now + 100;
         if (path != null) dog.getNavigation().moveTo(path, 1.05);
     }
 
@@ -179,6 +181,9 @@ public final class FurnitureVisitGoal extends Goal {
     }
 
     private void show(PlayPose newPose) {
+        // Keep the short scan interval until the dog actually uses the furniture.
+        // A blocked approach or a rejected bubble can end the visit without a pose.
+        if (pose == PlayPose.NONE) nextVisit = nextVisitOnUse;
         pose = newPose;
         dog.setPlayPose(pose);
     }

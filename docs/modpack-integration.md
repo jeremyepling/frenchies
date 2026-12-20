@@ -14,9 +14,10 @@ Frenchies can be included in modpacks under the [MIT license](../LICENSE.txt). I
 Keep the loader on the matching Minecraft line. These are lower bounds. Verify any newer combination with your pack, especially the NeoForge beta. For example, a 1.21.1 NeoForge server and its clients all take `frenchies-1.21.1-neoforge-<version>.jar`.
 
 - **Standalone** · Adoption, owner controls, toys, the chest-slot Front Pack and deliveries work without optional providers.
-- **Sophisticated Backpacks** · Install matching Backpacks and Core releases on supported NeoForge builds. On 1.21.1, Craftoria's 3.26.3.2158 and 1.5.1.2341 pair was tested alongside the newer 3.26.23.2263 and 1.5.42.2496 pair. Equip the dog, crouch and right-click it nearby with an empty main hand, then choose **Open Backpack**. Set down a carried dog first. Automatic upgrades pause on the dog.
+- **Sophisticated Backpacks** · Install matching Backpacks and Core releases on NeoForge 1.21.1, 26.1.2 or 26.3. Leave dog backpacks out of 26.4.1 quests. On 1.21.1, Craftoria's 3.26.3.2158 and 1.5.1.2341 pair was tested alongside the newer 3.26.23.2263 and 1.5.42.2496 pair. Equip the dog, crouch and right-click it nearby with an empty main hand, then choose **Open Backpack**. Set down a carried dog first. Automatic upgrades pause on the dog.
 - **Create** · The wheel, logistics and conductor integration uses official Create on 1.21.1 NeoForge. Train operation needs its own gameplay check.
-- **Other integrations** · Farmer's Delight treats, Waystones travel and accessory slots depend on their providers. Check the [integration guide](optional-integrations.md) and [per-target pins](../gradle/providers.json) before putting one in a quest.
+- **Front Pack slots** · The regular pack fits the Cape slot with Trinkets on 1.21.1 Fabric. On NeoForge, use Curios on any supported version or Baubles 2 on 1.21.1 and 26.1.2.
+- **Treats and travel** · Use Farmer's Delight treats only on 1.21.1 NeoForge. Waystones travel has provider builds for both loaders on all four Minecraft versions. Check the [integration guide](optional-integrations.md) and [per-target pins](../gradle/providers.json) before putting one in a quest.
 
 ## Fit the dog into progression
 
@@ -63,7 +64,7 @@ These are historical checks on specific builds, including development builds thr
 | FTB Evolution 2 1.13.1 | Local join and named dog retained after restart | Server assembled from the manifest needed Euphoria Patcher omitted. Check the official server files first |
 | Best Vanilla World 2 1.2.0 beta | Local join and named dog retained after restart | Core only. Its backpack providers were below the 26.3 integration requirements |
 
-**Nether deliveries** · One 1.21.1 Fabric provider run missed a courier arrival. The local replay passed. A more specific test now forces a landing across a chunk boundary and checks the dog and parcel through return. The original cause remains unconfirmed. Verify your dimension and claim rules before using this as a required quest.
+**Nether deliveries** · One 1.21.1 Fabric provider run missed a courier arrival. The local replay passed. A more specific test forced a landing across a chunk boundary and checked the dog and parcel through return. It [passed on all eight hosted targets](https://github.com/jeremyepling/frenchies/actions/runs/50683855353), including the job with a separate toy basket failure. The original cause remains unconfirmed. Verify your dimension and claim rules before using this as a required quest.
 
 ## If a server fails
 

@@ -254,6 +254,7 @@ public record CompanionTests(
         registerPlayTest(yard, "frenchie_furniture_water_bowl", 900, FurnitureGameTests::waterBowlMoment);
         registerPlayTest(yard, "frenchie_furniture_basket_custody", 100, FurnitureGameTests::basketCustody);
         registerPlayTest(yard, "frenchie_furniture_basket_bed_play", 1600, FurnitureGameTests::basketBedPlay);
+        registerPlayTest(yard, "frenchie_furniture_basket_retry", 1100, FurnitureGameTests::basketRetry);
         registerPlayTest(yard, "frenchie_furniture_basket", 900, FurnitureGameTests::basketMoment);
         registerPlayTest(yard, "frenchie_home_yard_stay_recall", 650, FurnitureGameTests::stayAtBedAndRecall);
         registerPlayTest(yard, "frenchie_home_yard_broken_bed", 180, FurnitureGameTests::brokenStayBed);

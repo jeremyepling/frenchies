@@ -33,7 +33,7 @@ place template frenchies:village/plains/doghouse -21 63 -13
 setblock -18 64 -13 minecraft:air
 setblock -14 64 -10 frenchies:toy_basket
 setblock -18 64 -15 minecraft:spruce_sign[rotation=8]{front_text:{messages:["Bone to adopt","Crouch + whistle","on bed to stay","Blow to follow"],has_glowing_text:1b,color:"white"}}
-setblock -15 64 -5 minecraft:spruce_sign[rotation=0]{front_text:{messages:["Feeding station","and toy basket","Put toys inside","Play near bed"],has_glowing_text:1b,color:"white"}}
+setblock -15 64 -5 minecraft:spruce_sign[rotation=0]{front_text:{messages:["TOY BASKET","Bottle on east","Stay near bed","Watch the nose"],has_glowing_text:1b,color:"white"}}
 setblock -15 64 -6 minecraft:barrel[facing=up]{CustomName:"Furniture and leads"}
 item replace block -15 64 -6 container.0 with minecraft:bone 32
 item replace block -15 64 -6 container.1 with minecraft:lead 6

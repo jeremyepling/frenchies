@@ -1,6 +1,7 @@
 {
   "checks": {
     "welcome-kit": "if items block -2 64 3 container.7 frenchies:squeaky_toy if items block -2 64 3 container.6 frenchies:bubble_toy",
+    "basket-play": "if block -14 64 -10 frenchies:toy_basket if items block -13 64 -7 container.0 frenchies:bubble_toy if items block -15 64 -6 container.2 frenchies:dog_bed",
     "dark-mine": "if block -25 57 -24 minecraft:diamond_ore if items block -43 56 -19 container.0 minecraft:diamond_pickaxe if block -40 56 -22 minecraft:stone_button",
     "mail-kit": "if items block 4 64 8 container.2 frenchies:mailbox",
     "hub": "if block -2 64 -11 minecraft:stone_button if block 5 64 -11 minecraft:stone_button",
