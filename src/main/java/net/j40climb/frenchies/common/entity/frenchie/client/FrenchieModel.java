@@ -241,7 +241,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
 
         // Apply walk animation (swimming uses its own animation state below)
         if (!renderState.isSwimming) {
-            this.walkingAnimation.applyWalk(renderState.gaitPhase(), renderState.gaitSpeed(), 2.5F, 2.5F);
+            this.walkingAnimation.applyWalk(renderState.gaitPhase(), renderState.gaitSpeed(), renderState.gaitRate(), 2.5F);
         }
 
         // Apply swim animation when in water
@@ -434,7 +434,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
                 foreLeft.xRot = foreRight.xRot = -0.25F;
             }
             case PlayStages.Weather.GRASS_APPROACH, PlayStages.Weather.SNOW_APPROACH ->
-                    walkingAnimation.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, 2.5F, 2.5F);
+                    walkingAnimation.applyWalk(state.walkAnimationPos, state.walkAnimationSpeed, state.gaitRate(), 2.5F);
             case PlayStages.Weather.GRASS_SHOULDER -> {
                 root.zRot = 0.9F * Math.min(1, t / 7F);
                 root.y += 2.0F;

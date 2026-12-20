@@ -38,6 +38,10 @@ final class LegacyBackpackVisualPlaytest {
     static void steps(Playtest t, int[] id) {
         if (LogisticsPlatform.available()) wheel(t, id);
         t.server("Return Pip to the pen and prepare a village explorer map", owner -> {
+            // The sleeping portrait left a bed between Pip and the rear camera.
+            var pillow = new BlockPos(-1, 201, 0);
+            owner.serverLevel().removeBlock(pillow, false);
+            owner.serverLevel().removeBlock(pillow.south(), false);
             var dog = (FrenchieEntity) owner.level().getEntity(id[0]);
             dog.setNoAi(true);
             dog.snapTo(0.5, 201, 0.5, 180, 0);
@@ -50,13 +54,13 @@ final class LegacyBackpackVisualPlaytest {
         t.client("Restore the owner's interaction camera", mc -> mc.setCameraEntity(mc.player));
         t.awaitClient("Wait for the explorer map in the owner's hand", mc -> mc.player.getMainHandItem().is(Items.FILLED_MAP));
         BackpackPlaytest.clickDog(t, id, false);
-        int[] packedVertices = new int[1];
         t.awaitClient("Render the explorer outfit with Pip's backpack", mc -> {
             if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
                     || dog.explorerOutfit() != ExplorerOutfit.EXPLORER || dog.adventureOutfit() != AdventureOutfit.NONE
                     || dog.backpackAppearance().isEmpty()) return false;
-            packedVertices[0] = render(mc, dog).outfitVertices;
-            Playtest.require(packedVertices[0] > 0, "The Explorer hat disappeared with the backpack");
+            var outfit = render(mc, dog).outfit;
+            Playtest.require(outfit.hat > 0 && outfit.saddlebags > 0 && outfit.satchel == 0,
+                    "Expected the Explorer hat and saddlebags with no map satchel: " + outfit);
             BackpackPlaytest.frame(mc, id[0], REAR);
             return true;
         });
@@ -68,10 +72,9 @@ final class LegacyBackpackVisualPlaytest {
             if (!(mc.level.getEntity(id[0]) instanceof FrenchieEntity dog)
                     || !dog.backpackAppearance().isEmpty() || dog.explorerOutfit() != ExplorerOutfit.EXPLORER
                     || dog.adventureOutfit() != AdventureOutfit.NONE) return false;
-            int unpackedVertices = render(mc, dog).outfitVertices;
-            Playtest.require(unpackedVertices > packedVertices[0],
-                    "The Explorer satchel was submitted with the backpack: outfit vertex counts "
-                            + packedVertices[0] + " packed and " + unpackedVertices + " unpacked");
+            var outfit = render(mc, dog).outfit;
+            Playtest.require(outfit.hat > 0 && outfit.satchel > 0 && outfit.saddlebags == 0,
+                    "Expected the Explorer hat and map satchel with no saddlebags: " + outfit);
             return true;
         });
         t.settleFrames(2);
@@ -144,22 +147,31 @@ final class LegacyBackpackVisualPlaytest {
     private static Frame render(Minecraft mc, FrenchieEntity dog) {
         var renderer = (FrenchieRenderer) mc.getEntityRenderDispatcher().getRenderer(dog);
         var outfitType = RenderType.entityCutout(ATLAS);
-        var outfit = new VertexCount();
-        var other = new VertexCount();
+        var outfit = new OutfitVertices();
+        var other = new OutfitVertices();
         renderer.render(dog, dog.getYRot(), 0.5F, new PoseStack(),
                 type -> type == outfitType ? outfit : other, 0xF000F0);
         var leg = renderer.getModel().root().getChild("root").getChild("body").getChild("leg_front_left");
-        return new Frame(leg.xRot, outfit.count);
+        return new Frame(leg.xRot, new Outfit(outfit.hat, outfit.satchel, outfit.saddlebags));
     }
 
-    private record Frame(float frontLegPitch, int outfitVertices) {}
+    private record Frame(float frontLegPitch, Outfit outfit) {}
 
-    private static final class VertexCount implements VertexConsumer {
-        private int count;
+    private record Outfit(int hat, int satchel, int saddlebags) {}
 
-        @Override public VertexConsumer addVertex(float x, float y, float z) { count++; return this; }
+    private static final class OutfitVertices implements VertexConsumer {
+        private int hat, satchel, saddlebags;
+
+        @Override public VertexConsumer addVertex(float x, float y, float z) { return this; }
         @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
-        @Override public VertexConsumer setUv(float u, float v) { return this; }
+        @Override public VertexConsumer setUv(float u, float v) {
+            // The crown uses green and the satchel uses red. The white saddlebag cubes extend
+            // past x=100 in the white swatch, beyond the narrow white detail on the map satchel.
+            if (u >= 0.50F && u < 0.75F && v >= 0.75F) hat++;
+            if (u >= 0.75F && v >= 0.25F && v < 0.50F) satchel++;
+            if (u >= 100F / 128 && v >= 0.75F) saddlebags++;
+            return this;
+        }
         @Override public VertexConsumer setUv1(int u, int v) { return this; }
         @Override public VertexConsumer setUv2(int u, int v) { return this; }
         @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }

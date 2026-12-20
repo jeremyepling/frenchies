@@ -44,6 +44,11 @@ public class FrenchieRenderState extends LivingEntityRenderState {
         return walkAnimationPos + (isSitting || isSleeping ? 0F : extraRunPhase);
     }
 
+    float gaitRate() {
+        // Quicker ground steps per block. Keep exercise-wheel timing tied to RPM.
+        return wheelRpm > 0 ? 2.5F : 2.875F;
+    }
+
     float gaitSpeed() {
         return wheelRpm > 0 ? 0.65F : walkAnimationSpeed;
     }
