@@ -151,6 +151,22 @@ final class SophisticatedBackpackGameTests {
             settings(owner, settingsAction);
             h.assertTrue(owner.containerMenu == owner.inventoryMenu && memory(dog).isSlotSelected(1),
                     "An out-of-range settings action opened the menu or edited the backpack");
+            // Exercise the same packet against a live menu that became invalid after opening.
+            owner.snapTo(h.absoluteVec(new Vec3(5.5, 1, 4.5)), 0, 0);
+            reopened = open(h, owner, dog);
+            h.assertTrue(reopened.stillValid(owner), "The recovery control could not reopen the pack in range");
+            owner.snapTo(h.absoluteVec(new Vec3(15.5, 1, 15.5)), 0, 0);
+            receive(owner, new BackpackOpenPayload(), BackpackOpenPayload::handlePayload);
+            h.assertTrue(owner.containerMenu == owner.inventoryMenu && memory(dog).isSlotSelected(1),
+                    "An out-of-range reopen left the native menu open");
+            var stored = BackpackWrapper.fromStack(dog.backpack().wornStack());
+            h.assertTrue(stored.getContentsUuid().orElseThrow().equals(pack.id)
+                            && ItemStack.matches(stored.getInventoryHandler().getStackInSlot(1), note),
+                    "An out-of-range reopen changed the pack identity or named contents");
+            owner.snapTo(h.absoluteVec(new Vec3(5.5, 1, 4.5)), 0, 0);
+            reopened = open(h, owner, dog);
+            h.assertTrue(reopened.stillValid(owner) && ItemStack.matches(reopened.getSlot(1).getItem(), note),
+                    "Returning to range could not reopen the same pack");
             pack.assertExact(h, dog.backpack().wornStack());
             h.succeed();
         } finally {

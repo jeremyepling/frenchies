@@ -19,7 +19,7 @@ public final class DogBackpackIntegration {
         //? if >=26.1 {
         enabled = supports(BACKPACKS, "3.26.23") && supports(CORE, "1.5.44");
         //?} else {
-        /*enabled = supports(BACKPACKS, "3.26.23") && supports(CORE, "1.5.42");
+        /*enabled = supports(BACKPACKS, "3.26.3") && supports(CORE, "1.5.1");
         *///?}
         if (enabled) {
             SophisticatedDogBackpack.register();

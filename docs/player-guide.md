@@ -99,7 +99,7 @@ With [Sophisticated Backpacks](https://modrinth.com/mod/sophisticated-backpacks)
 - Choose **Remove Backpack** in the same menu to return the equipped pack and its contents to your inventory.
 - You can use the pack's inventory, settings and upgrade tabs. Upgrades that run automatically when a player wears or carries a backpack resume when that player takes it back.
 
-On NeoForge the integration targets Sophisticated Backpacks 3.26.23 with Sophisticated Core 1.5.42 on Minecraft 1.21.1 and Core 1.5.44 on 26.1.2 and 26.3. The Frenchie Front Pack works independently of these mods.
+On Minecraft 1.21.1 NeoForge, the integration supports Sophisticated Backpacks 3.26.3.2158 and Sophisticated Core 1.5.1.2341 or newer compatible builds. Minecraft 26.1.2 and 26.3 NeoForge require Sophisticated Backpacks 3.26.23 and Sophisticated Core 1.5.44 or newer compatible builds. The Frenchie Front Pack works independently of these mods.
 
 ![A Frenchie wearing a dyed gold backpack](images/frenchie-sophisticated-backpack.png)
 
