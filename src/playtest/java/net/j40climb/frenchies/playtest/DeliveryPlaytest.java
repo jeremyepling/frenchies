@@ -215,7 +215,7 @@ final class DeliveryPlaytest {
             var dog = dog(p);
             p.teleportTo(PlaytestLevel.of(p), dog.getX(), dog.getY(), dog.getZ() + 1.85, Set.of(), 180, 15, true);
         });
-        awaitParcelIcon(t);
+        t.awaitClient("See the landed Frenchie on the client", mc -> CourierMedia.dog(mc) != null);
         CourierMedia.clip(t, "handoff", 55, 28);
         t.awaitServer("The player's empty-hand interaction collected the same single bundle", DeliveryPlaytest::hasReturnedParcel);
     }
