@@ -57,7 +57,7 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
             }
         }
         // A route can outlast a hat change. Actual mouth items always take priority.
-        if (state.explorerOutfit != ExplorerOutfit.NONE && state.mouthItem.isEmpty() && state.noseBubbleFacing == null) {
+        if (state.explorerOutfit != ExplorerOutfit.NONE && state.hasFreeMouth()) {
             if (visor) {
                 // Tuck a smaller roll between the muzzle and glass, just above the chin rail.
                 poses.translate(0, 2.22F / 16, -4.94F / 16);

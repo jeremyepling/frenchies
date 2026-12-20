@@ -65,6 +65,7 @@ public final class OutfitReviewPlaytest {
             AdventureOutfit.ASTRONAUT, ExplorerOutfit.EXPLORER, false, false, false);
     private static DogBackpack.Colors bagColors;
     private static int portraitDog = -1;
+    private static int floatingRouteDog = -1;
     private static Look portraitLook;
     private static float portraitHeadYaw;
 
@@ -226,11 +227,38 @@ public final class OutfitReviewPlaytest {
         test.settleFrames(12);
         test.screenshot("outfit-review-captain-floating-boat-front-quarter", mc -> {
             var dog = (FrenchieEntity) mc.level.getEntity(id[0]);
-            Playtest.require(dog.isPassenger() && dog.hasFlotationVest() && dog.adventureOutfit() == AdventureOutfit.CAPTAIN,
-                    "The Captain left the floating boat before the close-up");
+            verifyFloatingCaptain(mc, dog, ExplorerOutfit.NONE);
             frameFloatingCaptain(mc, dog);
         });
-        test.client("Restore the observer camera after the boat close-up", mc -> mc.setCameraEntity(mc.player));
+        test.client("Add a route map without changing the real seated Captain pose", mc -> {
+            floatingRouteDog = id[0];
+            frameFloatingCaptain(mc, (FrenchieEntity) mc.level.getEntity(id[0]));
+        });
+        test.settleFrames(6);
+        test.screenshot("outfit-review-captain-floating-boat-map-route-front-quarter", mc -> {
+            var dog = (FrenchieEntity) mc.level.getEntity(id[0]);
+            verifyFloatingCaptain(mc, dog, ExplorerOutfit.EXPLORER);
+            frameFloatingCaptain(mc, dog);
+        });
+        test.client("Restore the observer camera after the boat portraits", mc -> {
+            floatingRouteDog = -1;
+            mc.setCameraEntity(mc.player);
+        });
+    }
+
+    private static void verifyFloatingCaptain(net.minecraft.client.Minecraft mc, FrenchieEntity dog, ExplorerOutfit route) {
+        Playtest.require(dog.isPassenger() && dog.hasFlotationVest() && dog.adventureOutfit() == AdventureOutfit.CAPTAIN,
+                "The Captain left the floating boat before the close-up");
+        var renderer = (FrenchieRenderer) mc.getEntityRenderDispatcher().getRenderer(dog);
+        var state = renderer.createRenderState();
+        renderer.extractRenderState(dog, state, 0);
+        Playtest.require(state.captain && state.explorerOutfit == route && state.mouthItem.isEmpty(),
+                "Expected a seated Captain with a free mouth and route " + route);
+        var model = renderer.getModel();
+        model.setupAnim(state);
+        var tongue = model.root().getChild("root").getChild("body").getChild("head").getChild("tongue");
+        Playtest.require(tongue.visible == (route == ExplorerOutfit.NONE),
+                "The seated Captain's tongue did not match route " + route);
     }
 
     private static void frameFloatingCaptain(net.minecraft.client.Minecraft mc, FrenchieEntity dog) {
@@ -240,6 +268,10 @@ public final class OutfitReviewPlaytest {
     *///?}
 
     public static void applyPortraitPose(FrenchieEntity dog, FrenchieRenderState state) {
+        if (dog.getId() == floatingRouteDog) {
+            state.explorerOutfit = ExplorerOutfit.EXPLORER;
+            return;
+        }
         var look = portraitLook;
         if (look == null || dog.getId() != portraitDog) return;
         state.outfit = look.outfit;

@@ -32,6 +32,14 @@ public class FrenchieRenderState extends LivingEntityRenderState {
         //?}
     }
 
+    boolean hasFreeMouth() {
+        return mouthItem.isEmpty() && noseBubbleFacing == null;
+    }
+
+    boolean canShowTongue() {
+        return explorerOutfit == ExplorerOutfit.NONE && hasFreeMouth();
+    }
+
     public boolean hasBackpack;
     public int bagColor;
     public int flapColor;

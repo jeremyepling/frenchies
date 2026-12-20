@@ -126,8 +126,10 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
             head.getChild("earL").yScale = 1.15F;
             head.getChild("earR").yScale = 1.15F;
         }
-        tongue.visible = renderState.captain;
-        if (renderState.inNether) FrenchieTravelGesture.applyPant(head, renderState.ageInTicks);
+        tongue.visible = renderState.captain && renderState.canShowTongue();
+        if (renderState.inNether && renderState.canShowTongue()) {
+            FrenchieTravelGesture.applyPant(head, renderState.ageInTicks);
+        }
 
         if (renderState.dangerReaction != DangerReaction.NONE) {
             if (renderState.captain || renderState.isSitting) sitPoseAnimation.applyStatic();
@@ -353,7 +355,7 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
             feet[2].z += 0.47F * scoot * side;
             feet[3].z -= 0.47F * scoot * side;
         }
-        if (!state.inNether) FrenchieTravelGesture.applyPant(head, state.ageInTicks);
+        if (!state.inNether && state.canShowTongue()) FrenchieTravelGesture.applyPant(head, state.ageInTicks);
         head.getChild("earL").zRot -= 0.15F;
         head.getChild("earR").zRot += 0.15F;
     }
