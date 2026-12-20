@@ -1,5 +1,6 @@
 """Resolve the same optional integrations for local clients, Field Day and CI."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -137,11 +138,30 @@ def capture_mode(target, output, providers, offline):
     return loaded, sorted(name.removeprefix("frenchies:") for name in cases)
 
 
+def build_hash(target):
+    """Fingerprint the standalone classes and resources used by the development server."""
+    build = ROOT / "versions" / target / "build"
+    digest = hashlib.sha256()
+    for source in ("classes/java/main", "resources/main"):
+        files = sorted(p for p in (build / source).rglob("*") if p.is_file())
+        if not files:
+            raise ValueError(f"Missing {target} build output: {source}")
+        for path in files:
+            digest.update(path.relative_to(build).as_posix().encode() + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def capture(target, output, offline):
     output.mkdir(parents=True)
-    providers, tests = capture_mode(target, output / "present", True, offline)
     _, absent = capture_mode(target, output / "absent", False, offline)
-    result = dict(target=target["id"], providers=providers, tests=tests, absentTests=absent, status="passed")
+    before = build_hash(target["id"])
+    providers, tests = capture_mode(target, output / "present", True, offline)
+    after = build_hash(target["id"])
+    if before != after:
+        raise ValueError("Adding providers changed the Frenchies build")
+    result = dict(target=target["id"], providers=providers, tests=tests, absentTests=absent, status="passed",
+                  order=["absent", "present"], builds={"absent": before, "present": after})
     (output / "result.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
 
 

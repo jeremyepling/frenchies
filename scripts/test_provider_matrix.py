@@ -102,8 +102,16 @@ class ProviderTests(unittest.TestCase):
 
             gradle.side_effect = write_evidence
             evidence = Path(tmp) / "evidence"
+            for source in ("classes/java/main", "resources/main"):
+                folder = Path(tmp) / "versions" / target["id"] / "build" / source
+                folder.mkdir(parents=True)
+                (folder / "fixture").write_text("same build")
             matrix.capture(target, evidence, offline=True)
             result = json.loads((evidence / "result.json").read_text())
+            self.assertEqual(result["order"], ["absent", "present"])
+            self.assertEqual(result["builds"]["absent"], result["builds"]["present"])
+            self.assertNotIn("-PproviderSuite=true", gradle.call_args_list[0].args[0])
+            self.assertIn("-PproviderSuite=true", gradle.call_args_list[1].args[0])
             self.assertEqual(result["providers"], {"waystones": "test-version"})
             self.assertIn("companion_waystones", result["tests"])
             self.assertNotIn("companion_waystones", result["absentTests"])

@@ -3,6 +3,9 @@ package net.j40climb.frenchies.common.entity.frenchie.recall;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionOrders;
 import net.j40climb.frenchies.common.entity.frenchie.StackRecovery;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
+import net.j40climb.frenchies.common.entity.frenchie.backpack.DogBackpackIntegration;
+import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction;
+import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryDialog;
@@ -25,10 +28,14 @@ import java.util.Comparator;
 
 public final class FrenchieCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsInteraction.register(dispatcher);
+        LogisticsInteraction.register(dispatcher);
         var dogArgument = Commands.argument("dog", UuidArgument.uuid());
         for (var action : OwnerMenu.Action.values()) {
-            var choice = Commands.literal(action.name().toLowerCase(java.util.Locale.ROOT));
+            if ((action == OwnerMenu.Action.OPEN_BACKPACK || action == OwnerMenu.Action.REMOVE_BACKPACK)
+                    && !DogBackpackIntegration.enabled()) continue;
+            if ((action == OwnerMenu.Action.PAUSE_JOB || action == OwnerMenu.Action.RESUME_JOB)
+                    && !LogisticsPlatform.available()) continue;
+            var choice = Commands.literal(action.commandKey());
             if (action == OwnerMenu.Action.CLEAR_ROUTE) {
                 choice.then(Commands.argument("route", UuidArgument.uuid()).executes(ctx -> {
                     var owner = ctx.getSource().getPlayerOrException();

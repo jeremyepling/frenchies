@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import net.j40climb.frenchies.common.entity.frenchie.CompanionNbt;
+import net.j40climb.frenchies.common.entity.frenchie.logistics.LogisticsPlatform;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackData;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
@@ -23,6 +24,10 @@ public final class OwnerMenu {
         PAUSE_JOB, RESUME_JOB, CANCEL_JOB, BRINDLE, FAWN, PUT_DOWN, SEND_PACKAGE, CLEAR_ROUTE;
 
         String key() { return name().toLowerCase(Locale.ROOT); }
+        public String commandKey() {
+            // Keep recovery for previously assigned dogs without advertising Create commands.
+            return this == CLEAR_ROUTE && !LogisticsPlatform.available() ? "recover" : key();
+        }
         int bit() { return 1 << ordinal(); }
     }
 

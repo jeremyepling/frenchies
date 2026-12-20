@@ -106,10 +106,14 @@ public final class LogisticsInteraction {
     public static void forget(ServerPlayer player) { SETUPS.remove(player.getUUID()); }
 
     public static String clearCommand(FrenchieEntity dog) {
+        if (!LogisticsPlatform.available()) {
+            return "frenchie owner " + dog.getUUID() + " recover " + dog.logistics().clearToken();
+        }
         return "frenchie logistics clear " + dog.getUUID() + " " + dog.logistics().clearToken();
     }
 
     public static void register(com.mojang.brigadier.CommandDispatcher<CommandSourceStack> dispatcher) {
+        if (!LogisticsPlatform.available()) return;
         dispatcher.register(Commands.literal("frenchie")
                 .then(Commands.literal("logistics").then(Commands.literal("clear")
                         .then(Commands.argument("dog", UuidArgument.uuid())

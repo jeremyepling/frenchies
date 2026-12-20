@@ -93,6 +93,8 @@ On 1.21.1 NeoForge, the renderer test uses official Sodium 0.8.13. Its bundled l
 
 ## Known limits
 
+Frenchies works on its own. Install a compatible official provider and restart the game to enable its controls and recipes. On a server, restart with the compatible mod set on both sides. Keep your existing Frenchies build and save.
+
 Automatic backpack upgrades remain disabled while worn by a dog. Settings and installed upgrades are preserved.
 
 Waystones verification exercised its real server travel handler and settings. The client destination-selection screen was outside that check.
