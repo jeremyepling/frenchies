@@ -167,7 +167,7 @@ try {
         $gameDir = Join-Path $runRoot $name
         $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight') { @(1) } else { @(1, 2) }
         $scenarioOptions = @($options) + $plans[$name].flags
-        if ($WithSodium) { $scenarioOptions += '-PwithSodium=true' }
+        if ($WithSodium) { $scenarioOptions += '-PwithSodium=true', "-PclientProviderTarget=$Target-$Loader" }
         foreach ($phase in $phases) {
             Write-Host "Launching $name phase $phase ..."
             $log = Join-Path $gameDir "phase-$phase.log"
