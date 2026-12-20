@@ -21,6 +21,8 @@ class ProviderTests(unittest.TestCase):
                              key in ("1.21.1-neoforge", "26.1.2-neoforge", "26.3-neoforge"))
             self.assertEqual(any(case.startswith("frenchies:frenchie_frontpack_") for case in expected),
                              target["loader"] == "neoforge" or key == "1.21.1-fabric")
+            self.assertEqual("frenchies:frenchie_frontpack_curios_baubles" in expected,
+                             key in ("1.21.1-neoforge", "26.1.2-neoforge"))
 
     def test_client_requires_actual_provider_step(self):
         plan = matrix.client("1.21.1", "fabric", "frontpack", ["trinkets"], set())
