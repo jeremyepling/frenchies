@@ -32,6 +32,9 @@ public final class OutfitReviewPlaytest {
     private static final Vec3 TARGET = Vec3.atBottomCenterOf(FEET).add(0, 0.40, 0);
     private static final View FRONT_QUARTER = new View("front-quarter", 42, 0.27);
     private static final View HIGH_FRONT_QUARTER = new View("high-front-quarter", 42, 0.70);
+    private static final Set<String> HIGH_FRONT_QUARTER_LOOKS = Set.of(
+            "captain-vest", "mining", "aviator", "explorer", "scuba", "pirate", "courier",
+            "astronaut", "astronaut-bagged", "engineer", "nether");
     private static final View SIDE = new View("side", 90, 0);
     private static final View[] VIEWS = {
             new View("front", 0, 0),
@@ -189,8 +192,7 @@ public final class OutfitReviewPlaytest {
         for (View view : views) {
             captureView(test, look, view, look == LOOKS[0] && view == VIEWS[0] ? 12 : 3);
         }
-        if (look == COURIER || look.outfit == AdventureOutfit.ASTRONAUT && look.map == ExplorerOutfit.NONE
-                || look.outfit == AdventureOutfit.NONE && look.map == ExplorerOutfit.PIRATE && !look.bags) {
+        if (HIGH_FRONT_QUARTER_LOOKS.contains(look.name)) {
             captureView(test, look, HIGH_FRONT_QUARTER, 3);
         }
         if (look.outfit == AdventureOutfit.SCUBA && look.map == ExplorerOutfit.NONE && !look.bags) {

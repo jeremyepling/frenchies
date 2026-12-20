@@ -31,8 +31,6 @@ public final class AdventureOutfitModels {
     private static final float SCUBA_HALF_WIDTH = 3.88F, SCUBA_TOP = -3.82F, SCUBA_BOTTOM = 3.06F,
             SCUBA_FRONT = -5.38F, SCUBA_BACK = 0.42F;
     private static final float ASTRONAUT_VISOR_Z = -5.24F;
-    // Ears sit farther forward on the upright passenger than on the walking dog.
-    private static final float EAR_FRONT = -3.24F, EAR_BACK = -0.50F, BRIDGE = 0.55F;
     private static final float FAN_SIDE_X = 4.42F, FAN_CENTER_Y = -1.12F, FAN_CENTER_Z = 0.8F;
     private static final Point[] SCUBA_CORNERS = {
             new Point(-SCUBA_HALF_WIDTH, SCUBA_TOP, SCUBA_FRONT),
@@ -48,26 +46,20 @@ public final class AdventureOutfitModels {
     private final ModelPart astronaut = bakeAstronaut();
 
     private static ModelPart bake() {
-        // The ear planes sit at z=-0.9. Split each brim around them, with a bridge between the ears.
+        // Continuous crowns let the animated ears pass through without exposing the coat.
         Shape captain = new Shape()
                 .box(INK, -3.52F, -3.22F, -5.02F, 7.04F, 0.56F, 2.22F)
-                .box(INK, -3.20F, -3.52F, -3.95F, 6.40F, 0.82F, 2.78F)
-                .box(IVORY, -3.10F, -4.90F, -4.07F, 6.20F, 1.42F, 2.86F)
+                .box(INK, -3.20F, -3.52F, -3.95F, 6.40F, 0.82F, 4.31F)
+                .box(IVORY, -3.10F, -4.90F, -4.07F, 6.20F, 1.42F, 4.34F)
                 .box(WHITE, -2.68F, -5.18F, -3.73F, 5.36F, 0.37F, 2.38F)
-                .box(GOLD, -0.43F, -4.77F, -4.22F, 0.86F, 0.88F, 0.17F)
-                .box(IVORY, -0.54F, -4.83F, -1.21F, 1.08F, 1.48F, 1.47F)
-                .box(IVORY, -3.10F, -4.77F, -0.59F, 6.20F, 1.29F, 0.86F)
-                .box(INK, -3.20F, -3.52F, -0.59F, 6.40F, 0.82F, 0.95F);
+                .box(GOLD, -0.43F, -4.77F, -4.22F, 0.86F, 0.88F, 0.17F);
         Shape mining = new Shape()
-                .box(ORANGE, -3.48F, -3.45F, -4.7F, 6.96F, 0.65F, 3.54F)
-                .box(GOLD, -3.06F, -4.72F, -3.96F, 6.12F, 1.35F, 2.79F)
+                .box(ORANGE, -3.48F, -3.45F, -4.7F, 6.96F, 0.65F, 5.21F)
+                .box(GOLD, -3.06F, -4.72F, -3.96F, 6.12F, 1.35F, 4.26F)
                 .box(GOLD, -2.2F, -5.26F, -3.05F, 4.4F, 0.54F, 1.76F)
                 .box(INK, -1.35F, -4.95F, -4.85F, 2.7F, 1.9F, 1.3F)
                 .box(SILVER, -0.96F, -4.62F, -5.05F, 1.92F, 1.24F, 0.3F)
-                .box(IVORY, -0.64F, -4.43F, -5.15F, 1.28F, 0.84F, 0.18F)
-                .box(GOLD, -0.54F, -4.71F, -1.17F, 1.08F, 1.35F, 1.44F)
-                .box(GOLD, -3.06F, -4.58F, -0.59F, 6.12F, 1.19F, 0.89F)
-                .box(ORANGE, -3.48F, -3.45F, -0.59F, 6.96F, 0.65F, 1.10F);
+                .box(IVORY, -0.64F, -4.43F, -5.15F, 1.28F, 0.84F, 0.18F);
         Shape scuba = scubaFrame();
         Shape aviatorCap = new Shape()
                 .box(LEATHER, -3.15F, -4.35F, -3.9F, 6.3F, 1.5F, 4.0F)
@@ -121,13 +113,9 @@ public final class AdventureOutfitModels {
         Shape scarfTail = new Shape().box(RED, -0.34F, -0.6F, -0.15F, 0.68F, 1.2F, 4.7F)
                 .box(IVORY, -0.36F, -0.62F, 3.68F, 0.72F, 1.24F, 0.55F);
         Shape explorer = new Shape()
-                .box(SUEDE, -3.70F, -3.39F, -5.10F, 7.40F, 0.48F, 3.94F)
-                .box(SUEDE, -3.70F, -3.39F, -0.59F, 7.40F, 0.48F, 1.27F)
-                .box(LEATHER, -3.08F, -3.94F, -4.02F, 6.16F, 0.57F, 2.85F)
-                .box(LEATHER, -3.08F, -3.94F, -0.59F, 6.16F, 0.57F, 0.89F)
-                .box(SUEDE, -2.83F, -4.92F, -3.82F, 5.66F, 1.02F, 2.65F)
-                .box(SUEDE, -2.83F, -4.92F, -0.59F, 5.66F, 1.02F, 0.81F)
-                .box(SUEDE, -0.54F, -4.91F, -1.17F, 1.08F, 1.58F, 1.18F)
+                .box(SUEDE, -3.70F, -3.39F, -5.10F, 7.40F, 0.48F, 5.78F)
+                .box(LEATHER, -3.08F, -3.94F, -4.02F, 6.16F, 0.57F, 4.32F)
+                .box(SUEDE, -2.83F, -4.92F, -3.82F, 5.66F, 1.02F, 4.04F)
                 .box(SUEDE, -2.62F, -5.22F, -3.51F, 1.78F, 0.34F, 2.16F)
                 .box(SUEDE, 0.84F, -5.22F, -3.51F, 1.78F, 0.34F, 2.16F);
         Shape mouthMap = new Shape()
@@ -137,9 +125,7 @@ public final class AdventureOutfitModels {
                 .box(IVORY, -2.78F, 2.24F, -5.40F, 5.56F, 0.28F, 0.28F);
         // A high center and upturned tips give the bicorne its silhouette around the ears.
         Shape pirate = new Shape()
-                .box(INK, -3.14F, -3.95F, -4.00F, 6.28F, 1.64F, 2.84F)
-                .box(INK, -0.54F, -4.35F, -1.17F, 1.08F, 1.20F, 1.44F)
-                .box(INK, -3.14F, -3.98F, -0.59F, 6.28F, 1.67F, 0.97F)
+                .box(INK, -3.14F, -3.95F, -4.00F, 6.28F, 1.64F, 4.38F)
                 .box(GOLD, -3.16F, -4.08F, -0.59F, 6.32F, 0.21F, 1.00F)
                 .box(INK, -4.25F, -3.79F, -4.45F, 8.50F, 1.09F, 1.45F)
                 .box(INK, -2.46F, -4.50F, -4.46F, 4.92F, 0.72F, 2.06F)
@@ -159,11 +145,8 @@ public final class AdventureOutfitModels {
         }
         pirate.box(IVORY, -0.54F, -3.20F, -4.55F, 1.08F, 0.24F, 0.12F);
         Shape courier = new Shape()
-                .box(INK, -3.12F, -4.36F, -4.02F, 6.24F, 1.76F, 2.86F)
-                .box(INK, -3.12F, -4.34F, -0.59F, 6.24F, 1.71F, 0.92F)
-                .box(INK, -0.54F, -4.53F, -1.17F, 1.08F, 1.39F, 1.44F)
-                .box(BLUE, -3.15F, -3.47F, -4.06F, 6.30F, 0.47F, 2.90F)
-                .box(BLUE, -3.15F, -3.47F, -0.59F, 6.30F, 0.47F, 0.95F)
+                .box(INK, -3.12F, -4.36F, -4.02F, 6.24F, 1.76F, 4.35F)
+                .box(BLUE, -3.15F, -3.47F, -4.06F, 6.30F, 0.47F, 4.42F)
                 .box(INK, -3.31F, -4.72F, -4.26F, 6.62F, 1.07F, 2.98F)
                 .box(INK, -2.79F, -4.98F, -3.93F, 5.58F, 0.29F, 2.64F)
                 .box(INK, -2.98F, -3.04F, -4.95F, 5.96F, 0.42F, 1.01F)
@@ -368,21 +351,11 @@ public final class AdventureOutfitModels {
         scubaPane(pose, vertices, light, overlay, Direction.SOUTH, 4, 5, 6, 7);
         scubaPane(pose, vertices, light, overlay, Direction.WEST, 0, 4, 7, 3);
         scubaPane(pose, vertices, light, overlay, Direction.EAST, 1, 2, 6, 5);
-        scubaRoof(pose, vertices, light, overlay, SCUBA_HALF_WIDTH, SCUBA_FRONT, EAR_FRONT);
-        scubaRoof(pose, vertices, light, overlay, BRIDGE, EAR_FRONT, EAR_BACK);
-        scubaRoof(pose, vertices, light, overlay, SCUBA_HALF_WIDTH, EAR_BACK, SCUBA_BACK);
+        scubaPane(pose, vertices, light, overlay, Direction.DOWN, 0, 1, 5, 4);
         scubaPane(pose, vertices, light, overlay, Direction.UP, 3, 7, 6, 2);
         // Stepped highlights give the flat pane a pixelated reflection.
         visorQuad(pose, vertices, light, overlay, -3.48F, -3.40F, -2.03F, -3.02F, SCUBA_FRONT - 0.02F, 0x76E6F9FF);
         visorQuad(pose, vertices, light, overlay, -3.48F, -3.02F, -3.05F, -2.41F, SCUBA_FRONT - 0.02F, 0x64E6F9FF);
-    }
-
-    private static void scubaRoof(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay,
-                                  float halfWidth, float front, float back) {
-        glassVertex(pose, vertices, light, overlay, -halfWidth, SCUBA_TOP, front, 0, -1, 0, 0x24B1ECFF);
-        glassVertex(pose, vertices, light, overlay, halfWidth, SCUBA_TOP, front, 0, -1, 0, 0x24B1ECFF);
-        glassVertex(pose, vertices, light, overlay, halfWidth, SCUBA_TOP, back, 0, -1, 0, 0x24B1ECFF);
-        glassVertex(pose, vertices, light, overlay, -halfWidth, SCUBA_TOP, back, 0, -1, 0, 0x24B1ECFF);
     }
 
     private static void scubaPane(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay,

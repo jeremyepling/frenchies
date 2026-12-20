@@ -61,6 +61,7 @@ final class AdventureOutfitPlaytest {
     private static final BlockPos POOL_DECK = POOL.offset(0, 7, 1);
     private static final BlockPos SNOW = new BlockPos(5, 210, 5);
     private static final BlockPos NETHER = new BlockPos(5, 39, 5);
+    private static final BlockPos NETHER_FAN_LAVA = NETHER.offset(1, -1, -1);
     private static final BlockPos END = new BlockPos(5, 180, 5);
     private static final BlockPos FLIGHT_PAD = new BlockPos(5, 235, 5);
     private static final BlockPos CAMERA_CAVE = CAVE.offset(-2, 1, 3);
@@ -581,7 +582,14 @@ final class AdventureOutfitPlaytest {
             Playtest.require(level != null, "Missing Nether dimension");
             teleport(player, level, NETHER.south(2));
             prepareNetherAlcove(level);
-            dogId[0] = spawn(player, NETHER).getId();
+            var dog = spawn(player, NETHER);
+            // Keep the subject at the mark while its normal heat sampling still runs.
+            dog.setOrderedToSit(true);
+            dogId[0] = dog.getId();
+            for (BlockPos pos : BlockPos.withinManhattan(NETHER, 3, 2, 3)) {
+                Playtest.require(pos.distManhattan(NETHER) > 3 || !level.getFluidState(pos).is(FluidTags.LAVA),
+                        "Lava already reaches the cold fan test mark at " + pos);
+            }
         });
         portrait(test, dogId, AdventureOutfit.NETHER, "nether-goggles", new Vec3(1.4, 0.75, 1.7));
         waitForFanRate(test, dogId, false);
@@ -590,9 +598,17 @@ final class AdventureOutfitPlaytest {
         var fanView = new Vec3(1.0, 1.45, -1.9);
         portrait(test, dogId, AdventureOutfit.NETHER, "nether-fan", fanView);
         test.server("Add a contained lava pocket level with the platform floor", player -> {
-            PlaytestLevel.of(player).setBlockAndUpdate(NETHER.offset(1, -2, -1), Blocks.POLISHED_BLACKSTONE.defaultBlockState());
-            PlaytestLevel.of(player).setBlockAndUpdate(NETHER.offset(1, -1, -1), Blocks.LAVA.defaultBlockState());
+            var level = PlaytestLevel.of(player);
+            var dog = dog(player, dogId[0]);
+            Playtest.require(dog.blockPosition().equals(NETHER), "The fan portrait dog left its mark: " + dog.blockPosition());
+            level.setBlockAndUpdate(NETHER_FAN_LAVA.below(), Blocks.POLISHED_BLACKSTONE.defaultBlockState());
+            level.setBlockAndUpdate(NETHER_FAN_LAVA, Blocks.LAVA.defaultBlockState());
+            int distance = dog.blockPosition().distManhattan(NETHER_FAN_LAVA);
+            Playtest.require(distance == 3 && level.getFluidState(NETHER_FAN_LAVA).is(FluidTags.LAVA),
+                    "The lit lava source must be at distance three from the fan portrait dog, got " + distance);
         });
+        test.awaitClient("See the real lava source within the fan's heat range",
+                mc -> mc.level.getFluidState(NETHER_FAN_LAVA).is(FluidTags.LAVA));
         waitForFanRate(test, dogId, true);
         portrait(test, dogId, AdventureOutfit.NETHER, "nether-fan-near-lava", fanView);
         restoreCamera(test);
@@ -630,6 +646,8 @@ final class AdventureOutfitPlaytest {
         test.awaitClient(hot ? "Observe the fan accelerate near lava" : "Observe the fan turning away from lava", mc -> {
             var dog = dog(mc, dogId[0], AdventureOutfit.NETHER);
             if (dog == null || dog.tickCount == previousTick[0]) return false;
+            Playtest.require(dog.blockPosition().equals(NETHER) && !dog.isInLava() && !dog.isOnFire(),
+                    "The fan portrait needs a dry dog on its mark: " + dog.blockPosition());
             var state = renderState(mc, dog);
             float fullTurn = (float) (2 * Math.PI);
             float step = (state.fanAngle - previousAngle[0] + fullTurn) % fullTurn;
