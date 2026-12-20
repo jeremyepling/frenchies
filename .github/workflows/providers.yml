@@ -1,9 +1,17 @@
 name: Optional integrations
+# Record the exact tested merge commit, independently of the PR title.
+run-name: >-
+  ${{ github.event_name == 'pull_request' &&
+      format('{0} PR #{1} {2}', github.event.pull_request.draft && 'Draft' || 'Full', github.event.number, github.sha)
+      || github.event.head_commit.message || github.workflow }}
 
 on:
   pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths-ignore: ['*.md', '*.rst', 'docs/**']
   push:
-    branches: ['**']
+    branches: [main, '[0-9]+.[0-9]+', '[0-9]+.[0-9]+.[0-9]+']
+    paths-ignore: ['*.md', '*.rst', 'docs/**']
   workflow_dispatch:
 
 permissions:
@@ -14,7 +22,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  previous:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      verified: ${{ steps.merge.outputs.verified }}
+    steps:
+      - id: merge
+        uses: jeremyepling/minecraft-workspace/workspace/tools/ci_scope@eb466bb0d91082b824ad2241e071471fe035fa7a
+
   plan:
+    needs: previous
+    # PRs, tags, manual runs and missing evidence all take the normal test path.
+    if: ${{ !cancelled() && needs.previous.outputs.verified != 'true' }}
     runs-on: ubuntu-latest
     outputs:
       targets: ${{ steps.matrix.outputs.targets }}
@@ -28,6 +53,7 @@ jobs:
 
   providers:
     needs: plan
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
