@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from urllib.request import urlretrieve
 
@@ -147,7 +148,15 @@ async def boot(server, launch, spec, previous=None):
             await process.communicate()
 
 
+def configure_output():
+    # Redirected Windows consoles may use cp1252, even for UTF-8 Java logs.
+    # Preserve the original decoded line for assertions and escape only on output.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+
+
 def main():
+    configure_output()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("jar", type=Path, nargs="?")
     parser.add_argument("--matrix", action="store_true")
