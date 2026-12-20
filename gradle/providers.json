@@ -1,8 +1,6 @@
 {
   "schemaVersion": 1,
-  "aliases": {
-    "26.4.1": "26.4"
-  },
+  "aliases": {},
   "providers": {
     "create": {
       "flag": "withCreate",
@@ -220,7 +218,7 @@
         ]
       }
     },
-    "26.4": {
+    "26.4.1": {
       "waystones": {
         "fabric": [
           "maven.modrinth:LOpKHB2A:FZJWE5Zn",

@@ -30,7 +30,7 @@ class FieldDayPackTest(unittest.TestCase):
 
     def test_pack_formats_and_stations_without_create(self):
         for version, expected in (("1.21.1", 48), ("26.1.2", [101, 1]), ("26.3", [121, 0]),
-                                  ("26.4", [129, 0]), ("26.4.1", [129, 0])):
+                                  ("26.4.1", [129, 0])):
             with self.subTest(minecraft=version):
                 self.generate(minecraft=version, create="none")
                 legacy = version == "1.21.1"

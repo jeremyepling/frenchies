@@ -4,14 +4,13 @@
 
 JARs use `frenchies-<minecraft-version>-<loader>-<mod-version>.jar`, for example `frenchies-26.3-neoforge-0.0.16.jar`.
 
-**Standalone Fabric and NeoForge mod for Minecraft Java 1.21.1, 26.1.2, 26.3, 26.4, and 26.4.1.** Install the same Frenchies jar on the client and server. Choose the jar for your game version and loader. Fabric requires Loader 0.19.5 or later on 1.21.1 and 26.3, and Loader 0.20.1 or later on 26.1.2, 26.4, and 26.4.1. Install Fabric API for your Minecraft version.
+**Standalone Fabric and NeoForge mod for Minecraft Java 1.21.1, 26.1.2, 26.3, and 26.4.1.** Install the same Frenchies jar on the client and server. Choose the jar for your game version and loader. Fabric requires Loader 0.19.5 or later on 1.21.1 and 26.3, and Loader 0.20.1 or later on 26.1.2 and 26.4.1. Install Fabric API for your Minecraft version.
 
 | Minecraft Java | Frenchies jar line | NeoForge tested | Fabric API tested |
 | --- | --- | --- | --- |
 | 1.21.1 | 1.21.1 | 21.1.243 | 0.116.12+1.21.1 |
 | 26.1.2 | 26.1.2 | 26.1.2.130 | 0.155.3+26.1.2 |
 | 26.3 | 26.3 | 26.3.0.101 | 0.165.2+26.3 |
-| 26.4 | 26.4 | 26.4.0.34-beta | 0.170.0+26.4.1 |
 | 26.4.1 | 26.4.1 | 26.4.1.3-beta | 0.170.0+26.4.1 |
 
 ## Meet your Frenchie
