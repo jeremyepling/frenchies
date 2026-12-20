@@ -1,5 +1,6 @@
 """Negative controls for the packaged-server verification protocol."""
 import asyncio
+import io
 from pathlib import Path
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
@@ -8,6 +9,13 @@ import test_packaged_server as runner
 
 
 class ServerChecks(unittest.IsolatedAsyncioTestCase):
+    def test_windows_redirected_log(self):
+        buffer = io.BytesIO()
+        with io.TextIOWrapper(buffer, encoding="cp1252") as output, patch("sys.stdout", output):
+            runner.configure_output()
+            print("Time in \u03bcs", flush=True)
+            self.assertIn(br"\u03bcs", buffer.getvalue())
+
     def test_matrix(self):
         targets = runner.targets()
         self.assertEqual(set(targets), {p.parent.name for p in runner.ROOT.glob("versions/*-*/gradle.properties")})
