@@ -18,9 +18,9 @@ You’re rowing through the jungle. Your French bulldog has claimed the bow, put
 
 Play fetch, build an agility course, or blow bubbles and watch your dog leap to pop them. Every so often a bubble balances on that little nose. Leave your Frenchie near a tiny slime and you might catch the two of them getting acquainted.
 
-| Squeaky-toy excitement (earlier version) · [MP4](docs/media/squeaky-toy-excitement.mp4?raw=true) | Belly-rub kicks · [MP4](docs/media/belly-rub-kicks.mp4?raw=true) |
+| Squeaky-toy excitement · [MP4](docs/media/squeaky-toy-excitement.mp4?raw=true) | Belly-rub kicks · [MP4](docs/media/belly-rub-kicks.mp4?raw=true) |
 | --- | --- |
-| ![Two Frenchies run around their owner and rear up when they see the squeaky toy.](docs/media/squeaky-toy-excitement.gif) | ![A Frenchie kicks its paws in the air while a second rolls over behind it.](docs/media/belly-rub-kicks.gif) |
+| ![A fawn and a brindle Frenchie run in a circle on the grass and bounce twice when their owner selects a squeaky toy.](docs/media/squeaky-toy-excitement.gif) | ![A Frenchie kicks its paws in the air while a second rolls over behind it.](docs/media/belly-rub-kicks.gif) |
 
 | Bubble trouble | A very small rival |
 | --- | --- |
