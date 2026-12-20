@@ -89,6 +89,8 @@ Official Farmer’s Delight is available on 1.21.1 NeoForge. Run the provider-en
 
 The checked-in runner captures a fresh GameTest report and server log for both provider modes. The native mining lamp has a separate protected client check, `python -B scripts/provider_matrix.py lights <game-loader> --evidence <new-absolute-directory>`. It verifies the effect on a cave wall, a turn without brightness changes, the disabled setting, and the return to the original brightness when the dog leaves. Add `--renderer sodium` to run the same test with the pinned official Sodium release and record its loaded version.
 
+On 1.21.1 NeoForge, the renderer test uses official Sodium 0.8.13. Its bundled libraries support the development loader 21.1.243. Sodium 0.8.14 and 0.8.15 bundle modules that require NeoForge 21.1.262 or newer.
+
 ## Known limits
 
 Automatic backpack upgrades remain disabled while worn by a dog. Settings and installed upgrades are preserved.
