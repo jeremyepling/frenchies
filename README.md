@@ -8,6 +8,8 @@
 - **Send a parcel.** Your dog can hand a bundle to a friend or leave it in their mailbox while they’re offline.
 - **Bring your favorite mods along.** Pack supplies with Sophisticated Backpacks, cook treats with Farmer’s Delight, or give your Frenchie a train to drive with Create.
 
+[Watch the 18-second gameplay preview](docs/media/frenchies-preview.mp4?raw=true)
+
 ## Meet the captain
 
 You’re rowing through the jungle. Your French bulldog has claimed the bow, put on a captain’s hat, and taken full credit for the expedition.
@@ -20,7 +22,7 @@ Play fetch, build an agility course, or blow bubbles and watch your dog leap to 
 
 | Squeaky-toy excitement · [MP4](docs/media/squeaky-toy-excitement.mp4?raw=true) | Belly-rub kicks · [MP4](docs/media/belly-rub-kicks.mp4?raw=true) |
 | --- | --- |
-| ![A fawn and a brindle Frenchie run in a circle on the grass and bounce twice when their owner selects a squeaky toy.](docs/media/squeaky-toy-excitement.gif) | ![A Frenchie kicks its paws in the air while a second rolls over behind it.](docs/media/belly-rub-kicks.gif) |
+| ![A fawn and a brindle Frenchie run in a circle on the grass and bounce twice when their owner selects a squeaky toy.](docs/media/squeaky-toy-excitement.gif) | ![A Frenchie rolls onto its back and kicks its paws during a belly rub.](docs/media/belly-rub-kicks.gif) |
 
 | Bubble trouble | A very small rival |
 | --- | --- |
@@ -28,7 +30,7 @@ Play fetch, build an agility course, or blow bubbles and watch your dog leap to 
 
 ## A copilot for every dimension
 
-![A Frenchie switches from captain to diver, miner, winter explorer, aviator, and astronaut.](docs/media/adventure-wardrobe.gif)
+![Six portraits show a Frenchie dressed as a captain, diver, miner, winter explorer, aviator, and astronaut.](docs/media/adventure-wardrobe.gif)
 
 Dive below the waves and your Frenchie paddles alongside in flippers and a diving helmet. Go underground and a tiny hard hat comes out in the dark. Strap your dog into a front pack for an elytra flight and see how long the goggles stay on after landing.
 
@@ -62,7 +64,7 @@ Send a bundle across dimensions with a four-legged courier. Your Frenchie can si
 
 | Sophisticated Backpacks · Take it for a swim | Farmer’s Delight · From pot to pup |
 | --- | --- |
-| ![A Frenchie wears a diamond backpack while sitting, swimming, and sleeping.](docs/media/backpack-adventures.gif) | ![A cooking pot and a Frenchie celebrating a bowl of stew.](docs/media/supper-time.gif) |
+| ![A series of portraits shows a Frenchie wearing a diamond backpack while sitting, swimming, and sleeping.](docs/media/backpack-adventures.gif) | ![A player takes stew from a cooking pot and feeds a Frenchie, making hearts appear.](docs/media/supper-time.gif) |
 | **Create · Power the wheel** | **Create · Run a delivery route** |
 | ![A Frenchie runs inside a wooden exercise wheel.](docs/media/frenchie-exercise-wheel.gif) | ![A Frenchie carries supplies along a marked route in a Create factory.](docs/media/frenchie-create-logistics.gif) |
 
