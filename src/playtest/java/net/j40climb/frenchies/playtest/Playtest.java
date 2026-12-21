@@ -86,7 +86,9 @@ public final class Playtest {
             case "companions" -> CompanionIconsPlaytest.steps(this);
             case "ownermenu" -> OwnerMenuPlaytest.steps(this);
             case "delivery" -> DeliveryPlaytest.steps(this, phase);
-            case "couriermedia" -> DeliveryPlaytest.media(this);
+            //? if fabric && >=26.3 && <26.4 {
+            /*case "couriermedia" -> DeliveryPlaytest.media(this);
+            *///?}
             case "frontpack" -> FrontpackPlaytest.steps(this, phase);
             case "rest" -> RestPosePlaytest.steps(this);
             case "weather" -> WeatherCoatPlaytest.steps(this);

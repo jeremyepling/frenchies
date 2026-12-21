@@ -35,6 +35,9 @@ $Loader = $Loader.ToLowerInvariant()
 if ($WithSodium -and ($Scenario.Count -ne 1 -or $Scenario[0] -ne 'mininglight')) {
     throw 'Select only mininglight with -WithSodium.'
 }
+if ('couriermedia' -in $Scenario -and ($Target -ne '26.3' -or $Loader -ne 'fabric')) {
+    throw 'The courier recording uses Minecraft 26.3 Fabric.'
+}
 if ('outfitreview' -in $Scenario -and ($Target -ne '26.3' -or $Loader -ne 'fabric')) {
     throw 'The outfit review scenario uses Minecraft 26.3 Fabric.'
 }

@@ -154,7 +154,8 @@ final class DeliveryPlaytest {
                 && dog(p).isOwnedBy(p) && !dog(p).isOrderedToSit() && dog(p).distanceToSqr(p) <= 36 && p.getInventory().isEmpty());
     }
 
-    static void media(Playtest t) {
+    //? if fabric && >=26.3 && <26.4 {
+    /*static void media(Playtest t) {
         BlockPos[] destination = new BlockPos[1];
         BlockPos[] dispatch = new BlockPos[1];
         t.server("Set two grassy locations and place the destination bed", p -> {
@@ -231,6 +232,7 @@ final class DeliveryPlaytest {
             for (int up = 1; up <= 4; up++) level.setBlock(pos.above(up), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
     }
+    *///?}
 
     private static void previewMailbox(Playtest t) {
         var pos = DISPATCH.east(2);

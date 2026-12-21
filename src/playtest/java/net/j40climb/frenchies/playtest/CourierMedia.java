@@ -1,4 +1,5 @@
-package net.j40climb.frenchies.playtest;
+//? if fabric && >=26.3 && <26.4 {
+/*package net.j40climb.frenchies.playtest;
 
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.minecraft.client.CameraType;
@@ -6,11 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Marker;
-//? if >=26.3 {
-/*import net.minecraft.world.entity.EntityTypes;
-*///?} else {
-import net.minecraft.world.entity.EntityType;
-//?}
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -34,11 +31,7 @@ final class CourierMedia {
             int index = frame[0]++;
             camera(mc, dog, name);
             String file = filename(name, index);
-            //? if >=26.3 {
-            /*Screenshot.grab(mc.gameDirectory, file, mc.gameRenderer.mainRenderTarget(), 1, ignored -> {});
-            *///?} else {
-            Screenshot.grab(mc.gameDirectory, file, mc.getMainRenderTarget(), 1, ignored -> {});
-            //?}
+            Screenshot.grab(mc.gameDirectory, file, mc.gameRenderer.mainRenderTarget(), 1, ignored -> {});
             if (index == collectAt) {
                 mc.gameMode.interact(mc.player, dog,
                         new EntityHitResult(dog, dog.getBoundingBox().getCenter()), InteractionHand.MAIN_HAND);
@@ -58,11 +51,7 @@ final class CourierMedia {
         var marker = mc.getCameraEntity() instanceof Marker existing && existing.level() == mc.level
                 ? existing
                 : new Marker(
-                        //? if >=26.3 {
-                        /*EntityTypes.MARKER,
-                        *///?} else {
-                        EntityType.MARKER,
-                        //?}
+                        EntityTypes.MARKER,
                         mc.level);
         Vec3 target = dog.position().add(0, 0.69, 0);
         Vec3 eye = target.add(shot.equals("dispatch") ? 2.05 : 1.66, 0.31, 2.04);
@@ -72,12 +61,9 @@ final class CourierMedia {
         marker.snapTo(eye.subtract(0, marker.getEyeHeight(), 0), yaw, pitch);
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         mc.options.fov().set(52);
-        //? if >=26.3 {
-        /*if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
-        *///?} else {
-        mc.options.hideGui = true;
-        //?}
+        if (!mc.gui.hud.isHidden()) mc.gui.hud.toggle();
         mc.getToastManager().clear();
         if (mc.getCameraEntity() != marker) mc.setCameraEntity(marker);
     }
 }
+*///?}
