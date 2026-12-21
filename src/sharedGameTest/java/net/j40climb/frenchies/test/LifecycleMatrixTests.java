@@ -4,6 +4,7 @@ import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityBatonItem;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityGoal;
 import net.j40climb.frenchies.common.entity.frenchie.agility.AgilityObstacleBlock;
+import net.j40climb.frenchies.common.entity.frenchie.delivery.CourierTrips;
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.play.PlayPose;
 import net.j40climb.frenchies.common.entity.frenchie.reaction.DangerReaction;
@@ -233,6 +234,9 @@ final class LifecycleMatrixTests {
         CompanionRoster.tamed(owner, dog);
         var baton = course(h);
         var toy = ball("Dimension round");
+        var sourceBall = new ItemEntity[1];
+        long[] departed = new long[1];
+        int[] departureAge = new int[1];
         var area = owner.getBoundingBox().inflate(10);
         var nether = h.getLevel().getServer().getLevel(Level.NETHER);
         h.assertTrue(nether != null, "Missing dedicated test Nether");
@@ -256,7 +260,7 @@ final class LifecycleMatrixTests {
                     owner.setXRot(48);
                 });
         ToyThrowTests.charge(sequence, h, owner, HAND, toy, 5)
-                .thenWaitUntil(() -> ToyThrowTests.landedToy(h, area, toy))
+                .thenWaitUntil(() -> sourceBall[0] = ToyThrowTests.landedToy(h, area, toy))
                 .thenExecute(() -> {
                     h.assertTrue(runningAgility(dog) && !dog.hasToyJob() && dog.getOffhandItem().isEmpty()
                                     && looseItems(h, area, toy) == 1 && owner.getInventory().countItem(toy.getItem()) == 0,
@@ -264,11 +268,34 @@ final class LifecycleMatrixTests {
                     h.assertTrue(owner.teleportTo(nether, landing.getX() + .5, landing.getY(), landing.getZ() + .5,
                                     Set.of(), 0, 0, true) && owner.level() == nether,
                             "Owner did not cross dimensions");
+                    departed[0] = h.getLevel().getGameTime();
+                    departureAge[0] = dog.tickCount;
                 })
-                .thenWaitUntil(() -> h.assertTrue(!dog.agility().isActive() && !runningAgility(dog)
-                                && !dog.hasToyJob() && dog.getNavigation().isDone(),
-                        "The departed owner left the old course, navigation, or rejected fetch active"))
+                .thenWaitUntil(() -> {
+                    var source = h.getLevel();
+                    long now = source.getGameTime();
+                    long elapsed = now - departed[0];
+                    boolean present = source.getEntity(id) == dog && dog.isAlive();
+                    boolean cancelled = !dog.agility().isActive() && !runningAgility(dog)
+                            && !dog.hasToyJob() && dog.getNavigation().isDone();
+                    String state = "elapsed=" + elapsed + " dogTicks=" + (dog.tickCount - departureAge[0])
+                            + " rosterPhase=" + now % 40 + " source=" + present + " removed=" + dog.isRemoved()
+                            + " destination=" + (nether.getEntity(id) != null)
+                            + " ticking=" + CourierTrips.entitiesReady(source, dog.chunkPosition())
+                            + " active=" + dog.agility().isActive() + " running=" + runningAgility(dog)
+                            + " fetch=" + dog.hasToyJob() + " navDone=" + dog.getNavigation().isDone()
+                            + " target=" + dog.getNavigation().getTargetPos()
+                            + " goals=" + dog.goalSelector.getAvailableGoals().stream().filter(goal -> goal.isRunning())
+                                    .map(goal -> goal.getGoal().getClass().getName()).toList();
+                    if (elapsed <= 4 || elapsed % 40 == 0 || present && cancelled) {
+                        com.mojang.logging.LogUtils.getLogger().info("Agility departure {}", state);
+                    }
+                    h.assertTrue(present && cancelled,
+                            "The departed owner left the old course, navigation, or rejected fetch active: " + state);
+                })
                 .thenExecute(() -> {
+                    h.assertTrue(ToyThrowTests.landedToy(h, area, toy) == sourceBall[0] && dog.getOffhandItem().isEmpty(),
+                            "The original ball did not remain on the ground before recall");
                     CompanionWhistleTests.equip(owner);
                     CompanionWhistleTests.whistle(owner, false);
                 })
@@ -276,7 +303,8 @@ final class LifecycleMatrixTests {
                     var current = liveInOwnerLevel(h, owner, id);
                     h.assertTrue(h.getLevel().getEntity(id) == null && !current.agility().isActive()
                                     && !current.hasToyJob() && !current.isOrderedToSit()
-                                    && current.getOffhandItem().isEmpty() && looseItems(h, area, toy) == 1,
+                                    && current.getOffhandItem().isEmpty() && looseItems(h, area, toy) == 1
+                                    && ToyThrowTests.landedToy(h, area, toy) == sourceBall[0],
                             "Cross-dimension recall restored an old activity or moved the source ball");
                 })
                 .thenExecute(() -> {

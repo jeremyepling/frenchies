@@ -3,6 +3,7 @@ package net.j40climb.frenchies.playtest;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfitPreview;
+import net.j40climb.frenchies.common.entity.frenchie.CompanionSettings;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderState;
 import net.j40climb.frenchies.common.entity.frenchie.client.FrenchieRenderer;
@@ -42,6 +43,8 @@ import net.minecraft.world.item.MapItem;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
@@ -368,14 +371,33 @@ final class AdventureOutfitPlaytest {
                         && mc.level.getBlockState(CAVE).isAir());
         fixedCaveCamera(test, settle);
         test.screenshot("mining-cave-before-dog");
+        long[] stationedAt = new long[1];
+        long[] nextSample = new long[1];
         test.server("Station the owner's Frenchie in the dark room", player -> {
             var dog = spawn(player, CAVE);
             dog.setNoAi(true); // Keep the light source fixed while normal outfit and lamp updates run.
             dogId[0] = dog.getId();
+            stationedAt[0] = System.nanoTime();
         });
         test.awaitServer("Confirm the dog equips its hat and enables level-11 light", player -> {
             FrenchieEntity dog = dog(player, dogId[0]);
-            return dog.adventureOutfit() == AdventureOutfit.MINING && dog.miningLightLevel() == 11;
+            boolean ready = dog.adventureOutfit() == AdventureOutfit.MINING && dog.miningLightLevel() == 11;
+            long elapsed = (System.nanoTime() - stationedAt[0]) / 1_000_000;
+            if (ready || elapsed >= nextSample[0]) {
+                nextSample[0] = elapsed + (elapsed < 3000 ? 500 : 3000);
+                var level = PlaytestLevel.of(player);
+                var eyes = BlockPos.containing(dog.getEyePosition());
+                com.mojang.logging.LogUtils.getLogger().info(
+                        "Mining fixture ms={} gameTime={} dogTicks={} eyes={} sky={} block={} depth={} water={} "
+                                + "ownerResolved={} ownerAlive={} spectator={} distance={} staying={} outfits={} lamp={} outfit={} light={}",
+                        elapsed, level.getGameTime(), dog.tickCount, eyes, level.getBrightness(LightLayer.SKY, eyes),
+                        level.getBrightness(LightLayer.BLOCK, eyes),
+                        level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, eyes.getX(), eyes.getZ()) - eyes.getY(),
+                        dog.isInWater(), dog.getOwner() == player, player.isAlive(), player.isSpectator(),
+                        dog.distanceTo(player), dog.isStayingAtPetBed(), CompanionSettings.automaticAdventureOutfits(),
+                        CompanionSettings.miningHelmetDynamicLight(), dog.adventureOutfit(), dog.miningLightLevel());
+            }
+            return ready;
         });
         test.awaitClient("Wait for the synchronized mining hat and emitter", mc ->
                 dog(mc, dogId[0], AdventureOutfit.MINING) != null);
