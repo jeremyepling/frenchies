@@ -15,6 +15,7 @@ import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -55,6 +56,7 @@ import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
 /** Real client captures of adventure gear following the server's normal context checks. */
@@ -353,27 +355,64 @@ final class AdventureOutfitPlaytest {
         mine(test, dogId, settle, false);
     }
 
+    private static void settleCaveLight(Playtest test, String stage) {
+        var pending = new CompletableFuture<?>[1];
+        test.server("Queue cave lighting after " + stage, player -> {
+            // The entire room fits inside the chunk containing CAVE.
+            var engine = PlaytestLevel.of(player).getChunkSource().getLightEngine();
+            pending[0] = engine.waitForPendingTasks(SectionPos.blockToSectionCoord(CAVE.getX()),
+                    SectionPos.blockToSectionCoord(CAVE.getZ()));
+        });
+        test.awaitServer("Wait for cave lighting after " + stage, player -> {
+            if (!pending[0].isDone()) return false;
+            pending[0].join();
+            return true;
+        });
+    }
+
+    private static boolean darkCave(Level level) {
+        if (!level.getBlockState(CAVE.above(3)).is(Blocks.STONE)) return false;
+        for (var pos : BlockPos.betweenClosed(CAVE, CAVE.above())) {
+            if (!level.getBlockState(pos).isAir() || level.getBrightness(LightLayer.SKY, pos) != 0
+                    || level.getBrightness(LightLayer.BLOCK, pos) != 0) return false;
+        }
+        return true;
+    }
+
     private static void mine(Playtest test, int[] dogId, int[] settle, boolean checkConfig) {
-        test.server("Build a dark closed stone room below the Overworld surface", player -> {
+        test.server("Fill the cave with stone except for the observer", player -> {
             ServerLevel level = PlaytestLevel.of(player).getServer().overworld();
             prepareObserver(player);
-            teleport(player, level, CAVE.south(2));
+            var observer = CAVE.south(2);
+            teleport(player, level, observer);
             level.getServer().setWeatherParameters(6000, 0, false, false);
+            // Force a real light transition even when the future room starts as sunlit air.
             for (BlockPos pos : BlockPos.betweenClosed(CAVE.offset(-4, -1, -4), CAVE.offset(4, 5, 4))) {
-                boolean wall = pos.getY() == CAVE.getY() - 1 || pos.getY() >= CAVE.getY() + 3
-                        || Math.abs(pos.getX() - CAVE.getX()) == 4 || Math.abs(pos.getZ() - CAVE.getZ()) == 4;
-                level.setBlock(pos, wall ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                boolean pocket = pos.equals(observer) || pos.equals(observer.above());
+                level.setBlock(pos, (pocket ? Blocks.AIR : Blocks.STONE).defaultBlockState(), Block.UPDATE_ALL);
             }
         });
-        test.awaitClient("Wait for the rebuilt room to reach the observer", mc ->
-                mc.player.blockPosition().closerThan(CAVE, 4)
-                        && mc.level.getBlockState(CAVE.above(3)).is(Blocks.STONE)
-                        && mc.level.getBlockState(CAVE).isAir());
+        settleCaveLight(test, "stone fill");
+        test.server("Carve the enclosed cave", player -> {
+            var level = PlaytestLevel.of(player);
+            for (var pos : BlockPos.betweenClosed(CAVE.offset(-3, 0, -3), CAVE.offset(3, 2, 3))) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            }
+        });
+        settleCaveLight(test, "carving");
+        test.server("Verify the dark cave before the baseline", player -> {
+            var level = PlaytestLevel.of(player);
+            Playtest.require(darkCave(level), "Cave is not dark after carving, sky="
+                    + level.getBrightness(LightLayer.SKY, CAVE) + " block=" + level.getBrightness(LightLayer.BLOCK, CAVE));
+        });
+        test.awaitClient("Wait for the dark room to reach the observer", mc ->
+                mc.player.blockPosition().closerThan(CAVE, 4) && darkCave(mc.level));
         fixedCaveCamera(test, settle);
         test.screenshot("mining-cave-before-dog");
         long[] stationedAt = new long[1];
         long[] nextSample = new long[1];
         test.server("Station the owner's Frenchie in the dark room", player -> {
+            Playtest.require(darkCave(PlaytestLevel.of(player)), "The cave changed before the dog arrived");
             var dog = spawn(player, CAVE);
             dog.setNoAi(true); // Keep the light source fixed while normal outfit and lamp updates run.
             dogId[0] = dog.getId();
