@@ -205,7 +205,7 @@ final class DeliveryPlaytest {
         t.awaitClient("The Frenchie took the bundle and began its delivery", mc ->
                 CourierMedia.dog(mc) != null && CourierMedia.dog(mc).isDelivering()
                         && mc.player.getMainHandItem().isEmpty());
-        CourierMedia.clip(t, "dispatch", 42, -1);
+        CourierMedia.clip(t, "dispatch", 0, 42);
         t.client("Restore the player camera before changing locations", mc -> mc.setCameraEntity(mc.player));
         t.awaitServer("The route took the Frenchie off-world", p -> dog(p) == null);
         t.server("Wait near the destination bed", p -> moveForMedia(p, destination[0], 2.4));
@@ -217,8 +217,11 @@ final class DeliveryPlaytest {
             p.teleportTo(PlaytestLevel.of(p), dog.getX(), dog.getY(), dog.getZ() + 1.85, Set.of(), 180, 15, true);
         });
         t.awaitClient("See the landed Frenchie on the client", mc -> CourierMedia.dog(mc) != null);
-        CourierMedia.clip(t, "handoff", 55, 28);
+        CourierMedia.clip(t, "handoff", 0, 28);
+        t.client("Return to first person to collect the parcel", mc -> mc.setCameraEntity(mc.player));
+        useDog(t, false);
         t.awaitServer("The player's empty-hand interaction collected the same single bundle", DeliveryPlaytest::hasReturnedParcel);
+        CourierMedia.clip(t, "handoff", 28, 55);
     }
 
     private static void moveForMedia(ServerPlayer p, BlockPos anchor, double south) {
@@ -231,6 +234,21 @@ final class DeliveryPlaytest {
             level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             for (int up = 1; up <= 4; up++) level.setBlock(pos.above(up), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
+        var leaves = Blocks.OAK_LEAVES.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+        for (int x = -west; x <= east; x++) {
+            var hedge = anchor.offset(x, 0, -side);
+            level.setBlockAndUpdate(hedge, leaves);
+            if (x % 5 == 0) {
+                for (int y = 0; y < 4; y++) level.setBlockAndUpdate(hedge.above(y), Blocks.OAK_LOG.defaultBlockState());
+                for (var pos : BlockPos.betweenClosed(hedge.offset(-2, 3, -2), hedge.offset(2, 4, 2))) {
+                    level.setBlockAndUpdate(pos, leaves);
+                }
+            } else if (x % 2 == 0) {
+                level.setBlockAndUpdate(hedge.south(), (x % 4 == 0 ? Blocks.POPPY : Blocks.DANDELION).defaultBlockState());
+            }
+        }
+        for (int z = -side; z <= side; z++) level.setBlockAndUpdate(anchor.offset(-west, 0, z), leaves);
     }
     *///?}
 
