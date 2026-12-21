@@ -28,6 +28,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -151,6 +152,84 @@ final class DeliveryPlaytest {
         t.client("Recall the Frenchie from its home bed", mc -> mc.player.connection.sendCommand("frenchie recall"));
         t.awaitServer("The unladen dog rejoins the sender and resumes follow", p -> dog(p) != null
                 && dog(p).isOwnedBy(p) && !dog(p).isOrderedToSit() && dog(p).distanceToSqr(p) <= 36 && p.getInventory().isEmpty());
+    }
+
+    static void media(Playtest t) {
+        BlockPos[] destination = new BlockPos[1];
+        BlockPos[] dispatch = new BlockPos[1];
+        t.server("Set two grassy locations and place the destination bed", p -> {
+            var level = PlaytestLevel.of(p).getServer().overworld();
+            level.getServer().setDifficulty(net.minecraft.world.Difficulty.PEACEFUL, true);
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 15, 8);
+            destination[0] = new BlockPos(15, y, 8);
+            int sendY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, -81, 8);
+            dispatch[0] = new BlockPos(-81, sendY, 8);
+            lawn(level, destination[0], 8, 8, 8);
+            lawn(level, dispatch[0], 5, 24, 5);
+            var bed = Blocks.BLUE_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.EAST);
+            level.setBlock(destination[0].west(), bed.setValue(BedBlock.PART, BedPart.FOOT), Block.UPDATE_CLIENTS);
+            level.setBlock(destination[0], bed.setValue(BedBlock.PART, BedPart.HEAD), Block.UPDATE_CLIENTS);
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.getInventory().setSelectedSlot(0);
+            moveForMedia(p, destination[0], 2.4);
+        });
+        OwnerMenuPlaytest.captureAt(t, OwnerMenuPlaytest.NOON_TICKS, "noon");
+        t.awaitClient("Focus the empty hand on the blue bed", mc -> {
+            var pos = destination[0];
+            mc.player.lookAt(Anchor.EYES, new net.minecraft.world.phys.Vec3(pos.getX() + 0.5, pos.getY() + 0.36, pos.getZ() + 0.5));
+            return mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos);
+        });
+        t.client("Set the blue bed as the player's respawn point", PlaytestPlatform::use);
+        t.awaitServer("The server registered this bed", p -> p.getRespawnConfig() != null
+                && destination[0].equals(p.getRespawnConfig().respawnData().pos()));
+        t.server("Take the filled parcel and a tamed Frenchie to the dispatch clearing", p -> {
+            FrenchieEntity dog = FrenchieRegistry.FRENCHIE.get().create(PlaytestLevel.of(p), EntitySpawnReason.COMMAND);
+            Playtest.require(dog != null, "Could not create the courier");
+            dog.setUUID(DOG_ID);
+            dog.setVariant(net.j40climb.frenchies.common.entity.frenchie.FrenchieVariant.FAWN);
+            dog.tame(p);
+            dog.sitDown();
+            dog.snapTo(dispatch[0], 0, 0);
+            Playtest.require(PlaytestLevel.of(p).addFreshEntity(dog), "Could not spawn the courier");
+            p.setItemInHand(InteractionHand.MAIN_HAND, parcel());
+            moveForMedia(p, dispatch[0], 2.25);
+        });
+        useDog(t, true);
+        openChooser(t);
+        press(t, "home");
+        t.awaitClient("See the bed delivery confirmation", mc -> isConfirmation(mc.screen));
+        t.screenshot("courier-confirmation");
+        press(t, "confirm");
+        t.awaitClient("The Frenchie took the bundle and began its delivery", mc ->
+                CourierMedia.dog(mc) != null && CourierMedia.dog(mc).isDelivering()
+                        && mc.player.getMainHandItem().isEmpty());
+        CourierMedia.clip(t, "dispatch", 42, -1);
+        t.client("Restore the player camera before changing locations", mc -> mc.setCameraEntity(mc.player));
+        t.awaitServer("The route took the Frenchie off-world", p -> dog(p) == null);
+        t.server("Wait near the destination bed", p -> moveForMedia(p, destination[0], 2.4));
+        t.awaitServer("The same Frenchie landed with the original filled parcel", p -> dog(p) != null
+                && dog(p).isDelivering() && dog(p).distanceToSqr(p) <= 36
+                && ItemStack.matches(dog(p).getParcel(), parcel()) && p.getInventory().isEmpty());
+        t.server("Move the player into collection range", p -> {
+            var dog = dog(p);
+            p.teleportTo(PlaytestLevel.of(p), dog.getX(), dog.getY(), dog.getZ() + 1.85, Set.of(), 180, 15, true);
+        });
+        t.awaitClient("See the landed Frenchie on the client", mc -> CourierMedia.dog(mc) != null);
+        CourierMedia.clip(t, "handoff", 55, 28);
+        t.awaitServer("The player's empty-hand interaction collected the same single bundle", DeliveryPlaytest::hasReturnedParcel);
+    }
+
+    private static void moveForMedia(ServerPlayer p, BlockPos anchor, double south) {
+        p.teleportTo(PlaytestLevel.of(p).getServer().overworld(), anchor.getX() + 0.5, anchor.getY(),
+                anchor.getZ() + 0.5 + south, Set.of(), 180, 15, true);
+    }
+
+    private static void lawn(net.minecraft.server.level.ServerLevel level, BlockPos anchor, int west, int east, int side) {
+        for (var pos : BlockPos.betweenClosed(anchor.offset(-west, -1, -side), anchor.offset(east, -1, side))) {
+            level.setBlock(pos, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            for (int up = 1; up <= 4; up++) level.setBlock(pos.above(up), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     private static void previewMailbox(Playtest t) {
