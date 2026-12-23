@@ -242,7 +242,9 @@ final class CompanionTravelTests {
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.isInWater() && (submerged
                                 ? dog.isEyeInFluid(FluidTags.WATER) && dog.adventureOutfit() == AdventureOutfit.SCUBA
-                                : !dog.isEyeInFluid(FluidTags.WATER) && dog.hasFlotationVest()),
+                                        && !dog.hasFlotationVest()
+                                : !dog.isEyeInFluid(FluidTags.WATER) && dog.adventureOutfit() == AdventureOutfit.CAPTAIN
+                                        && dog.hasFlotationVest()),
                         "Dog did not reach the expected swim state; " + CompanionPlayTests.playState(h, dog)
                                 + ", water=" + dog.isInWater() + ", eyesWet=" + dog.isEyeInFluid(FluidTags.WATER)
                                 + ", outfit=" + dog.adventureOutfit() + ", vest=" + dog.hasFlotationVest()
@@ -328,7 +330,7 @@ final class CompanionTravelTests {
                             "Dressed captain did not stay at the bow");
                 })
                 .thenExecute(owner::stopRiding)
-                .thenWaitUntil(() -> h.assertTrue(!dog.isPassenger()
+                .thenWaitUntil(() -> h.assertTrue(!dog.isPassenger() && !dog.isInWater()
                                 && h.getLevel().getBlockState(dog.blockPosition().below()).is(Blocks.STONE),
                         "Captain failed to disembark onto the safe dock when its owner left"))
                 .thenExecute(() -> {

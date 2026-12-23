@@ -7,6 +7,7 @@
     "hub": "if block -2 64 -11 minecraft:stone_button if block 5 64 -11 minecraft:stone_button",
     "snow-garden": "if biome -45 64 -40 minecraft:snowy_plains if block -49 65 -32 minecraft:stone_button",
     "gear": "if items block 13 64 -11 container.9 frenchies:squeaky_toy if items block 43 64 -6 container.11 minecraft:oak_boat if items block -2 64 -32 container.9 minecraft:beef",
+    "swim-pond": "if block 41 62 -14 minecraft:sand if block 41 63 -14 minecraft:water if block 50 58 -14 minecraft:water if block 50 63 -14 minecraft:water if data block 41 64 -6 front_text.messages[3] if data block 45 64 -6 front_text.messages[3]",
     "village-map": "if items block 20 64 15 container.3 minecraft:filled_map",
     "weather": "if block 5 64 5 minecraft:stone_button if block 8 64 5 minecraft:stone_button"
   },

@@ -69,6 +69,7 @@ public final class Playtest {
         }
         switch (scenario) {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
+            case "adventureswim" -> AdventureSwimPlaytest.steps(this);
             case "mininglight" -> AdventureOutfitPlaytest.miningLight(this);
             //? if fabric {
             /*case "outfitreview" -> OutfitReviewPlaytest.steps(this);

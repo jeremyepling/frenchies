@@ -19,7 +19,7 @@ final class AdventureContext {
     private final FrenchieEntity dog;
     private final Hold cave = new Hold(40, 60);
     private final Hold winter = new Hold(30, 60);
-    private long scubaUntil;
+    private long diveDepthGraceUntil;
     private long flightUntil;
     private long nextDuck;
     private boolean hot;
@@ -38,24 +38,27 @@ final class AdventureContext {
             sampleEnvironment(level, together ? owner : null, now);
         }
 
-        // Keep the outfit briefly after leaving the water, but give normal buoyancy back immediately.
-        boolean deep = together && dog.distanceToSqr(owner) <= 24 * 24 && AdventureOutfit.deepWater(owner, scubaUntil > now ? 1 : 2);
+        // Owner depth controls following. Only the dog's own waterline controls its swim gear.
+        boolean deep = together && dog.distanceToSqr(owner) <= 24 * 24 && AdventureOutfit.deepWater(owner, diveDepthGraceUntil > now ? 1 : 2);
         boolean fetching = dog.toyPlay().swimmingForToy();
-        boolean fetchDive = fetching && AdventureOutfit.deepWater(dog, 1);
         boolean canDive = !fetching && deep && dog.isInWater() && !dog.isPassenger();
-        if (canDive) scubaUntil = now + 30;
+        if (canDive) diveDepthGraceUntil = now + 30;
         wantsDive = deep && !dog.isPassenger() && !dog.isOrderedToSit();
 
         boolean flying = together && owner.getVehicle() == dog.getVehicle()
                 && AdventureOutfit.isGhastFlying(dog.getVehicle());
         if (flying) flightUntil = now + 50;
 
-        AdventureOutfit outfit = CompanionSettings.automaticAdventureOutfits()
-                ? AdventureOutfit.select(fetching ? fetchDive : scubaUntil > now && !dog.isPassenger(), flightUntil > now,
-                        dog.getVehicle() instanceof AbstractBoat, level.dimension() == Level.NETHER,
+        boolean swimming = dog.isSwimming() && !dog.isPassenger();
+        boolean scuba = swimming && dog.useScuba();
+        boolean automatic = CompanionSettings.automaticAdventureOutfits();
+        AdventureOutfit outfit = automatic
+                ? AdventureOutfit.select(scuba, !swimming && flightUntil > now,
+                        swimming || dog.getVehicle() instanceof AbstractBoat, level.dimension() == Level.NETHER,
                         level.dimension() == Level.END, cave.active(), winter.active())
                 : AdventureOutfit.NONE;
-        dog.syncAdventure(outfit, flying, hot, CompanionSettings.miningHelmetDynamicLight(), fetching && !fetchDive);
+        dog.syncAdventure(outfit, flying, hot, CompanionSettings.miningHelmetDynamicLight(),
+                swimming && !scuba && (automatic || fetching));
 
     }
 

@@ -62,7 +62,7 @@ import java.util.function.Consumer;
 /** Real client captures of adventure gear following the server's normal context checks. */
 final class AdventureOutfitPlaytest {
     private static final BlockPos CAVE = new BlockPos(5, -52, 5);
-    private static final BlockPos POOL = new BlockPos(5, 198, 5);
+    static final BlockPos POOL = new BlockPos(5, 198, 5);
     private static final BlockPos POOL_DECK = POOL.offset(0, 7, 1);
     private static final BlockPos SNOW = new BlockPos(5, 210, 5);
     private static final BlockPos NETHER = new BlockPos(5, 39, 5);
@@ -579,7 +579,7 @@ final class AdventureOutfitPlaytest {
         restoreCamera(test);
     }
 
-    private static void deepPool(ServerLevel level) {
+    static void deepPool(ServerLevel level) {
         for (BlockPos pos : BlockPos.betweenClosed(POOL.offset(-4, -1, -4), POOL.offset(4, 5, 4))) {
             boolean wall = pos.getY() == POOL.getY() - 1 || Math.abs(pos.getX() - POOL.getX()) == 4
                     || Math.abs(pos.getZ() - POOL.getZ()) == 4;
@@ -836,7 +836,7 @@ final class AdventureOutfitPlaytest {
         return state;
     }
 
-    private static void portrait(Playtest test, int[] dogId, AdventureOutfit outfit, String name, Vec3 offset) {
+    static void portrait(Playtest test, int[] dogId, AdventureOutfit outfit, String name, Vec3 offset) {
         var settle = new int[1];
         test.awaitClient("Observe " + outfit + " on the tracked Frenchie", mc -> dog(mc, dogId[0], outfit) != null);
         test.client("Move the camera to the " + name + " angle", mc -> {
@@ -879,11 +879,11 @@ final class AdventureOutfitPlaytest {
         if (mc.getCameraEntity() != marker) mc.setCameraEntity(marker);
     }
 
-    private static void restoreCamera(Playtest test) {
+    static void restoreCamera(Playtest test) {
         test.client("Restore the owner's normal camera", mc -> mc.setCameraEntity(mc.player));
     }
 
-    private static void prepareObserver(ServerPlayer player) {
+    static void prepareObserver(ServerPlayer player) {
         PlaytestLevel.of(player).getServer().setDifficulty(Difficulty.PEACEFUL, true);
         player.setGameMode(GameType.CREATIVE);
         FrontpackAttachments.setPack(player, FrontpackData.DEFAULT);
@@ -901,7 +901,7 @@ final class AdventureOutfitPlaytest {
         return mc.level.getEntity(id) instanceof FrenchieEntity dog && dog.adventureOutfit() == outfit ? dog : null;
     }
 
-    private static FrenchieEntity spawn(ServerPlayer player, BlockPos feet) {
+    static FrenchieEntity spawn(ServerPlayer player, BlockPos feet) {
         var dog = FrenchieRegistry.FRENCHIE.get().create(PlaytestLevel.of(player), EntitySpawnReason.COMMAND);
         Playtest.require(dog != null, "Could not create a Frenchie");
         dog.setPersistenceRequired();
@@ -911,7 +911,7 @@ final class AdventureOutfitPlaytest {
         return dog;
     }
 
-    private static void teleport(ServerPlayer player, ServerLevel level, BlockPos feet) {
+    static void teleport(ServerPlayer player, ServerLevel level, BlockPos feet) {
         player.teleportTo(level, feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, Set.of(), 180, 0, true);
     }
 

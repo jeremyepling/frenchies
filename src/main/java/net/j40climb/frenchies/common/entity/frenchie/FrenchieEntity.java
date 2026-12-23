@@ -105,13 +105,14 @@ public class FrenchieEntity extends TamableAnimal {
     private FrenchiePlay play;
     private MiningInterestGoal miningInterest;
     private final AdventureContext adventure = new AdventureContext(this);
+    private final SwimPose swimPose = new SwimPose();
     private static final EntityDataAccessor<Byte> ADVENTURE_OUTFIT =
             SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> ADVENTURE_FLAGS =
             SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Long> DRAGON_DUCK_UNTIL =
             SynchedEntityData.defineId(FrenchieEntity.class, EntityDataSerializers.LONG);
-    private static final int FLYING = 1, HEAT = 2, MINING_LIGHT = 4, FETCH_VEST = 8;
+    private static final int FLYING = 1, HEAT = 2, MINING_LIGHT = 4, SWIM_VEST = 8;
     private float fanAngle;
     private float fanStep;
     private long nextDangerReaction;
@@ -618,11 +619,14 @@ public class FrenchieEntity extends TamableAnimal {
     boolean adventureHot() { return (entityData.get(ADVENTURE_FLAGS) & HEAT) != 0; }
     public float adventureFanAngle(float partial) { return fanAngle + fanStep * partial; }
 
-    void syncAdventure(AdventureOutfit outfit, boolean flying, boolean hot, boolean light, boolean fetchVest) {
+    public float diveAmount(float partialTick) { return swimPose.amount(partialTick); }
+    boolean useScuba() { return swimPose.useScuba(adventureOutfit() == AdventureOutfit.SCUBA); }
+
+    void syncAdventure(AdventureOutfit outfit, boolean flying, boolean hot, boolean light, boolean swimVest) {
         entityData.set(ADVENTURE_OUTFIT, (byte) outfit.ordinal());
         entityData.set(ADVENTURE_FLAGS, (byte) ((flying && outfit == AdventureOutfit.AVIATOR ? FLYING : 0)
                 | (hot && outfit == AdventureOutfit.NETHER ? HEAT : 0) | (light && outfit == AdventureOutfit.MINING ? MINING_LIGHT : 0)
-                | (fetchVest ? FETCH_VEST : 0)));
+                | (swimVest ? SWIM_VEST : 0)));
     }
 
     void startDragonDuck(long now) { entityData.set(DRAGON_DUCK_UNTIL, now + 22); }
@@ -837,7 +841,7 @@ public class FrenchieEntity extends TamableAnimal {
     }
 
     public boolean hasFlotationVest() {
-        return (entityData.get(ADVENTURE_FLAGS) & FETCH_VEST) != 0 || getVehicle() instanceof AbstractBoat boat && boat.isInWater();
+        return (entityData.get(ADVENTURE_FLAGS) & SWIM_VEST) != 0 || getVehicle() instanceof AbstractBoat boat && boat.isInWater();
     }
 
     public DangerReaction dangerReaction() {
@@ -1286,6 +1290,7 @@ public class FrenchieEntity extends TamableAnimal {
         }
         super.tick();
         if (isRemoved()) return;
+        swimPose.tick(isSwimming() && !isPassenger(), isEyeInFluid(FluidTags.WATER));
 
         if(this.level().isClientSide()) {
             oldEndermanLook = endermanLook;
@@ -1294,7 +1299,6 @@ public class FrenchieEntity extends TamableAnimal {
                     && !isPassenger() && !isFrenchieSleeping() && getSleepTime() >= 20 && getPoseTime() >= 10
                     && !runningOnWheel() && walkAnimation.speed() < 0.05F && playPose() == PlayPose.NONE && hasIdleFooting(), tickCount);
 
-            // Swim animation (simple boolean state)
             this.swimAnimationState.animateWhen(this.isInWater(), this.tickCount);
 
             // Sitting transitions and pose

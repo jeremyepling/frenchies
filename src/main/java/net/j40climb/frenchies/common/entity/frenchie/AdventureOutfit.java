@@ -46,11 +46,11 @@ public enum AdventureOutfit {
         };
     }
 
-    static AdventureOutfit select(boolean scuba, boolean flight, boolean boat, boolean nether,
+    static AdventureOutfit select(boolean scuba, boolean flight, boolean captain, boolean nether,
                                   boolean end, boolean cave, boolean winter) {
         if (scuba) return SCUBA;
         if (flight) return AVIATOR;
-        if (boat) return CAPTAIN;
+        if (captain) return CAPTAIN;
         if (nether) return NETHER;
         if (end) return ASTRONAUT;
         if (cave) return MINING;

@@ -59,6 +59,8 @@ class FieldDayPackTest(unittest.TestCase):
                 self.assertIn("item replace block -13 64 -7 container.0 with frenchies:bubble_toy", self.commands)
                 self.assertIn("item replace block -15 64 -6 container.2 with frenchies:dog_bed", self.commands)
                 self.assertIn("Watch the nose", self.commands)
+                self.assertIn("Front paws only", self.functions["construct"])
+                self.assertIn("Scuba + 4 paws", self.functions["construct"])
                 self.assertIn("container.2 with frenchies:mailbox", self.commands)
                 self.assertIn("minecraft:bundle_contents", self.commands)
                 self.assertNotRegex(self.commands, "OWNER_UUID|BOX_UUID|create:|exercise_wheel|Workshop|"
@@ -96,6 +98,7 @@ class FieldDayPackTest(unittest.TestCase):
             recipe = dict(minecraft="1.21.1", loader="neoforge", create=mode, providers=providers)
             configure(recipe, None)
             checks = recipe["checks"]
+            self.assertIn("50 58 -14 minecraft:water", checks["swim-pond"])
             self.assertEqual("rail-yard" in checks, mode == "native")
             for mod in ("waystones", "sophisticatedbackpacks", "farmersdelight"):
                 self.assertEqual(mod in checks, mod in providers)

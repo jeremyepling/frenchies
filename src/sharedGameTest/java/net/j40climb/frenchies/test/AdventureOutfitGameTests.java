@@ -1,6 +1,7 @@
 package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
+import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
@@ -169,12 +170,13 @@ final class AdventureOutfitGameTests {
         });
 
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(dog.isInWater(), "Pool did not immerse the dog"))
-                .thenExecuteFor(12, () -> h.assertTrue(dog.adventureOutfit() != AdventureOutfit.SCUBA,
-                        "A surface swim equipped scuba gear"))
+                .thenWaitUntil(() -> h.assertTrue(dog.isInWater() && !dog.isEyeInFluid(FluidTags.WATER)
+                                && dog.adventureOutfit() == AdventureOutfit.CAPTAIN && dog.hasFlotationVest(),
+                        "The surface swimmer did not wear the captain cap and vest"))
                 .thenExecute(() -> move(h, owner, 8.25, 1.05, 5.5))
-                .thenWaitUntil(() -> h.assertTrue(dog.adventureOutfit() == AdventureOutfit.SCUBA,
-                        "A deep owner dive did not equip scuba gear"))
+                .thenWaitUntil(() -> h.assertTrue(dog.adventureOutfit() == AdventureOutfit.SCUBA
+                                && dog.isEyeInFluid(FluidTags.WATER) && !dog.hasFlotationVest(),
+                        "The submerged dog did not switch from the captain cap and vest to scuba"))
                 .thenWaitUntil(() -> h.assertTrue(dog.isEyeInFluid(FluidTags.WATER) && dog.distanceToSqr(owner) < 8,
                         "Frenchie never followed its owner down and across the pool"))
                 .thenExecuteFor(320, () -> {
@@ -185,10 +187,10 @@ final class AdventureOutfitGameTests {
                             "Frenchie surfaced, lost air, or left the diving owner");
                 })
                 .thenExecute(() -> move(h, owner, 9.5, 6, 5.5))
-                .thenExecuteFor(5, () -> h.assertTrue(dog.adventureOutfit() == AdventureOutfit.SCUBA,
-                        "Scuba gear switched off without a surface delay"))
-                .thenWaitUntil(() -> h.assertTrue(dog.adventureOutfit() != AdventureOutfit.SCUBA
-                                && !dog.isEyeInFluid(FluidTags.WATER),
+                .thenWaitUntil(() -> h.assertTrue(!owner.isInWater() && dog.isEyeInFluid(FluidTags.WATER)
+                                && dog.adventureOutfit() == AdventureOutfit.SCUBA,
+                        "The dog should keep scuba at depth while its owner is dry"))
+                .thenWaitUntil(() -> h.assertTrue(hasSurfacedOutfit(dog),
                         "Frenchie failed to resume normal surface swimming"))
                 .thenExecute(() -> {
                     var marker = h.absolutePos(new BlockPos(60, 6, 5));
@@ -197,7 +199,7 @@ final class AdventureOutfitGameTests {
                     owner.setItemInHand(InteractionHand.MAIN_HAND, map);
                     GameTestPlayers.interact(owner, dog, InteractionHand.MAIN_HAND);
                     h.assertTrue(dog.explorerOutfit() == ExplorerOutfit.PIRATE, "The treasure map did not start guidance");
-                    h.assertTrue(!dog.adventureOutfit().hasHeadwear(), "The pirate hat should be available at the surface");
+                    h.assertTrue(hasSurfacedOutfit(dog), "Starting a pirate route changed the dog's surface outfit");
                     move(h, owner, 8.25, 1.05, 5.5);
                 })
                 .thenWaitUntil(() -> h.assertTrue(dog.adventureOutfit() == AdventureOutfit.SCUBA,
@@ -207,11 +209,17 @@ final class AdventureOutfitGameTests {
                             "Scuba should replace the pirate hat while keeping the explorer state");
                     move(h, owner, 9.5, 6, 5.5);
                 })
-                .thenWaitUntil(() -> h.assertTrue(!dog.adventureOutfit().hasHeadwear(),
-                        "The scuba helmet continued to cover explorer headwear after surfacing"))
+                .thenWaitUntil(() -> h.assertTrue(hasSurfacedOutfit(dog),
+                        "The pirate route stopped the dog from regaining its surface outfit"))
                 .thenExecute(() -> h.assertTrue(dog.explorerOutfit() == ExplorerOutfit.PIRATE,
                         "Changing environmental outfits canceled the explorer appearance"))
                 .thenExecute(() -> disconnect(owner)).thenSucceed();
+    }
+
+    private static boolean hasSurfacedOutfit(FrenchieEntity dog) {
+        return !dog.isEyeInFluid(FluidTags.WATER) && (dog.isInWater()
+                ? dog.adventureOutfit() == AdventureOutfit.CAPTAIN && dog.hasFlotationVest()
+                : dog.adventureOutfit() == AdventureOutfit.NONE && !dog.hasFlotationVest());
     }
 
     static void scubaFromShore(GameTestHelper h) {

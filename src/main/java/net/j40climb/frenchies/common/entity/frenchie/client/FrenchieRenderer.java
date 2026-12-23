@@ -211,6 +211,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.isSleeping = entity.isFrenchieSleeping();
         reusedState.sideSleepAmount = entity.sideSleepAmount(partialTick);
         reusedState.isSwimming = entity.isSwimming();
+        reusedState.diveAmount = entity.diveAmount(partialTick);
         reusedState.isSitting = entity.getPose() == Pose.SITTING;
         //? if >=26.1 {
         reusedState.idleAnimationState.copyFrom(entity.idleAnimationState);

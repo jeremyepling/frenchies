@@ -254,6 +254,14 @@ public class FrenchieModel extends EntityModel<FrenchieRenderState> {
         // Apply swim animation when in water
         if (renderState.isSwimming) {
             this.swimmingAnimation.apply(renderState.swimAnimationState, renderState.ageInTicks, 1.0F);
+            float dive = renderState.diveAmount;
+            if (dive > 0F) {
+                // Keep the surface stroke's clock and pair each hind paw with the opposite forepaw.
+                root().xRot *= 1F - dive;
+                head.xRot *= 1F - dive;
+                feet[2].xRot = Mth.lerp(dive, feet[2].xRot, 0.35F + feet[1].xRot * 0.8F);
+                feet[3].xRot = Mth.lerp(dive, feet[3].xRot, 0.35F + feet[0].xRot * 0.8F);
+            }
         }
 
         // Apply sleeping transitions and pose

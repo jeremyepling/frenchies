@@ -102,6 +102,7 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public boolean isSleeping;
     public float sideSleepAmount;
     public boolean isSwimming;
+    public float diveAmount;
     public boolean isSitting;
     //? if >=26.1 {
     public final AnimationState idleAnimationState = new AnimationState();

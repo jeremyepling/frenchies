@@ -93,7 +93,8 @@ fill 41 58 -18 41 62 -8 minecraft:sand
 fill 42 58 -18 42 61 -8 minecraft:sand
 fill 43 58 -18 43 60 -8 minecraft:sand
 fill 44 58 -18 44 59 -8 minecraft:sand
-setblock 41 64 -6 minecraft:spruce_sign[rotation=0]{front_text:{messages:["SWIM + FETCH","Shallow west","Deep east","Boat in barrel"],has_glowing_text:1b,color:"white"}}
+setblock 41 64 -6 minecraft:spruce_sign[rotation=0]{front_text:{messages:["SURFACE SWIM","Throw from dock","Cap + vest","Front paws only"],has_glowing_text:1b,color:"white"}}
+setblock 45 64 -6 minecraft:spruce_sign[rotation=0]{front_text:{messages:["DEEP SWIM","Dive in east","Scuba + 4 paws","Surface for cap"],has_glowing_text:1b,color:"white"}}
 setblock 43 64 -6 minecraft:barrel[facing=up]{CustomName:"Dock"}
 item replace block 43 64 -6 container.0 with minecraft:oak_boat 1
 item replace block 43 64 -6 container.1 with frenchies:squeaky_toy 1

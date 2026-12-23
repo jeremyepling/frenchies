@@ -7,7 +7,7 @@ param(
     [ValidateSet('fabric', 'neoforge')][string]$Loader = 'fabric',
     [switch]$PrepareOnly,
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight', 'couriermedia')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureswim', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight', 'couriermedia')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
@@ -22,7 +22,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 if ($All) {
-    $Scenario = @('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'toycharge', 'ownermenu')
+    $Scenario = @('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureswim', 'adventurecarried', 'adventureflight', 'toycharge', 'ownermenu')
 } elseif (!$Scenario) {
     throw 'Choose a client scenario, e.g. -Scenario delivery, or use -All for the full gameplay suite.'
 }
@@ -168,7 +168,7 @@ try {
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
-        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight', 'couriermedia') { @(1) } else { @(1, 2) }
+        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureswim', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight', 'couriermedia') { @(1) } else { @(1, 2) }
         $scenarioOptions = @($options) + $plans[$name].flags
         if ($WithSodium) { $scenarioOptions += '-PwithSodium=true', "-PclientProviderTarget=$Target-$Loader" }
         foreach ($phase in $phases) {

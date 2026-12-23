@@ -55,7 +55,9 @@ In falling snow, a dusting spreads across your Frenchie's head and back over abo
 
 ## Adventure outfits
 
-Frenchies automatically dress for the trip. The captain wears a cap and a short life jacket with a grab handle at the bow. When you dive with enough water overhead, a following Frenchie can enter from a nearby bank and swim to you in a clear rectangular helmet, four flippers, and a small air tank connected to the helmet by a hose. It returns to surface swimming when you come up. In a front pack, your Frenchie wears just the clear helmet once you have water two blocks above your eyes. The helmet comes off as you rise into shallow water.
+Frenchies automatically dress for the trip. At the bow or swimming on the surface, your Frenchie wears a captain’s cap and a short life jacket with a grab handle. It paddles with its front paws and holds its head up. As it dives below the surface, it levels out and kicks with all four paws. The cap and jacket give way to a clear scuba helmet, four flippers and a small air tank connected to the helmet by a hose. The captain gear comes back as your Frenchie surfaces.
+
+When you dive with enough water overhead, a following Frenchie can enter from a nearby bank and swim down to you. In a front pack, your Frenchie wears just the clear helmet once you have water two blocks above your eyes. The helmet comes off as you rise into shallow water.
 
 In an Overworld cave, stay within 18 blocks of your Frenchie. The hard hat comes on after about two seconds when block light at its eyes is 7 or lower, skylight is 4 or lower, and the surface overhead is at least four blocks above its eyes. The hat stays on through block light 10. The dog keeps close and sometimes looks at ore or watches you use a pickaxe. The lamp provides level-11 light on nearby terrain on the client. It leaves world blocks and server light unchanged.
 

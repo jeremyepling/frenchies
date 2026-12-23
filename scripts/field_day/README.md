@@ -24,6 +24,7 @@ The runner starts a loopback server, generates the terrain, builds the stations 
 | Home meadow | `-18 64 -9` | Place just the bubble toy from the play kit in the east half of the basket. Dismiss Biscuit to the nearby bed and watch for a bubble on the nose between naps. The bottle should stay in the basket. |
 | Agility | `-2 64 -32` | Barrel with a linked baton and a blank one. Five east-facing stops extend from x4 to x32 at z−36. |
 | Fetch lawn | `15 64 -14` | Start stripe with 10- and 20-block markers to its east. The west bank of the pond is at x41. |
+| Swim pond | `43 64 -6` | Throw a toy from the dry dock and look for the cap, vest and front-paw paddle. Dive in the deep east end with your Frenchie to see the scuba gear and four-paw kick, then surface to see the cap and vest return. |
 | Stockpile | `-42 63 36` | The gold block marks pickup. The receiving barrel at `-30 64 36` has an open west face. The dropper button at `-45 65 36` releases one **Yard copper** ingot. A second route can use the Create depot at `-30 64 44`. |
 | Exercise wheel | `-45 64 26` | Use the whistle to start and stop the wheel. Watch the output shaft. |
 | Train kit | `-20 64 35` | Two stops at Kennel Depot and Pond Halt. |
