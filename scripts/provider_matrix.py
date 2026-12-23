@@ -59,12 +59,14 @@ def client(version, loader, scenario, requested, installed):
 
 # Require each shared transition even when a loader silently drops a registration.
 LIFECYCLE_CASES = {
+    "frenchies:companion_whistle_unloaded_dismiss",
     "frenchies:lifecycle_seeded",
     "frenchies:lifecycle_matrix_fetch_whistle_sit_thunder",
     "frenchies:lifecycle_matrix_sleep_bubbles_owner_hurt",
     "frenchies:lifecycle_matrix_delivery_lava_rescue",
     "frenchies:lifecycle_matrix_swim_sit_drowning_shore",
     "frenchies:lifecycle_matrix_agility_ball_dimension",
+    "frenchies:lifecycle_matrix_agility_ball_catchup",
     "frenchies:lifecycle_matrix_repeated_danger",
 }
 
