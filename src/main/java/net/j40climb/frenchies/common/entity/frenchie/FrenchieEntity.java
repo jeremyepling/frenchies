@@ -1293,6 +1293,8 @@ public class FrenchieEntity extends TamableAnimal {
         swimPose.tick(isSwimming() && !isPassenger(), isEyeInFluid(FluidTags.WATER));
 
         if(this.level().isClientSide()) {
+            // A newly tracked diver is already mid-stroke. Don't replay water entry for this viewer.
+            if (tickCount == 1 && adventureOutfit() == AdventureOutfit.SCUBA) swimPose.startSubmerged();
             oldEndermanLook = endermanLook;
             endermanLook = Math.clamp(endermanLook + (isAvoidingEnderman() ? 0.16F : -0.12F), 0F, 1F);
             idleAnimationState.animateWhen(getPose() == Pose.STANDING && !isInWater()

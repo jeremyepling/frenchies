@@ -6,6 +6,10 @@ final class SwimPose {
     private int previous;
     private int ticks;
 
+    void startSubmerged() {
+        previous = ticks = DURATION;
+    }
+
     void tick(boolean swimming, boolean eyesUnderwater) {
         if (!swimming) {
             previous = ticks = 0;

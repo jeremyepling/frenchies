@@ -96,7 +96,7 @@ final class AdventureSwimPlaytest {
 
     private static void stroke(Playtest test, int[] dogId, FrenchieModel[] model, boolean diving) {
         var outfit = diving ? AdventureOutfit.SCUBA : AdventureOutfit.CAPTAIN;
-        var seen = new float[2];
+        var strokeEnds = new Pose[2];
         test.awaitClient("Observe both sides of the " + outfit + " swim stroke", mc -> {
             var dog = dog(mc, dogId[0]);
             if (dog == null || !dog.isSwimming() || dog.adventureOutfit() != outfit
@@ -121,9 +121,18 @@ final class AdventureSwimPlaytest {
                                 && Math.abs(pose.rearRight - (float) Math.toRadians(30)) < EPSILON,
                         "The surface dog moved its hind paws: " + pose);
             }
-            seen[0] = Math.min(seen[0], front);
-            seen[1] = Math.max(seen[1], front);
-            return seen[0] < -0.3F && seen[1] > 0.3F;
+            if (front < -0.3F) strokeEnds[0] = pose;
+            if (front > 0.3F) strokeEnds[1] = pose;
+            var first = strokeEnds[0];
+            var opposite = strokeEnds[1];
+            if (first == null || opposite == null) return false;
+            require(opposite.frontLeft - first.frontLeft > 0.2F && first.frontRight - opposite.frontRight > 0.2F,
+                    "Both forepaws must travel through the stroke: " + first + " -> " + opposite);
+            if (diving) {
+                require(first.rearLeft - opposite.rearLeft > 0.2F && opposite.rearRight - first.rearRight > 0.2F,
+                        "Both hind paws must travel through the diagonal kick: " + first + " -> " + opposite);
+            }
+            return true;
         });
     }
 

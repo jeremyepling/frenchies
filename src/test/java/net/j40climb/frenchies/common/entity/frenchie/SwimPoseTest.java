@@ -6,6 +6,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SwimPoseTest {
     @Test
+    void newlyTrackedDiverStartsLevelAndCanResurface() {
+        var pose = new SwimPose();
+        pose.startSubmerged();
+        assertEquals(1F, pose.amount(0));
+        assertEquals(1F, pose.amount(1));
+        pose.tick(true, false);
+        assertEquals(1F, pose.amount(0));
+        assertTrue(pose.amount(1) < 1F);
+    }
+
+    @Test
     void interpolatesAndReversesFromTheCurrentStroke() {
         var pose = new SwimPose();
         for (int i = 0; i < 4; i++) pose.tick(true, true);
