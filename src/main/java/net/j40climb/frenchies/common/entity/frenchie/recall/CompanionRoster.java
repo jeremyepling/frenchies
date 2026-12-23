@@ -89,7 +89,7 @@ public final class CompanionRoster extends SavedData {
         }
     }
 
-    private static final SavedDataType<CompanionRoster> TYPE = new SavedDataType<>(
+    static final SavedDataType<CompanionRoster> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(Frenchies.MOD_ID, "companions"),
             () -> new CompanionRoster(Map.of(), Map.of(), List.of()), RecordCodecBuilder.create(i -> i.group(
                     Codec.unboundedMap(UUIDUtil.STRING_CODEC, Entry.CODEC).fieldOf("dogs").forGetter(r -> r.dogs),

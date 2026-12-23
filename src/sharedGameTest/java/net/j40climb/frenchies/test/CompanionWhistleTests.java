@@ -2,6 +2,7 @@ package net.j40climb.frenchies.test;
 
 import net.j40climb.frenchies.common.entity.frenchie.owner.OwnerMenu;
 import net.j40climb.frenchies.common.entity.frenchie.recall.CompanionRoster;
+import net.j40climb.frenchies.common.entity.frenchie.recall.RosterAssertions;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.common.entity.frenchie.frontpack.FrontpackAttachments;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.EntityType;
 //?} else {
 /*import net.minecraft.world.entity.EntityTypes;
 *///?}
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -464,23 +466,36 @@ final class CompanionWhistleTests {
             // Finish writing the actual dog and its last known location before releasing the kennel.
             level.save(null, true, false);
             tickets.removeTicketWithRadius(TicketType.FORCED, remote, 2);
-        }).thenWaitUntil(() -> h.assertTrue(!level.hasChunkAt(kennel) && level.getEntity(id) == null,
-                "The remote dog's chunk never unloaded"))
+        }).thenWaitUntil(() -> {
+            // A whistle issued while merely hidden can reactivate the same in-memory dog.
+            h.assertTrue(!level.hasChunkAt(kennel) && level.getEntity(id) == null && dog.isRemoved()
+                            && dog.getRemovalReason() == Entity.RemovalReason.UNLOADED_TO_CHUNK,
+                    "Remote dog never unloaded: " + dog.getRemovalReason());
+        })
         .thenExecute(() -> {
             var stopWatching = KennelReload.watch(level, remote, id, () -> reopened.set(true));
             h.testInfo.addListener(new GameTestListener() {
                 @Override public void testStructureLoaded(GameTestInfo info) {}
                 @Override public void testAddedForRerun(GameTestInfo original, GameTestInfo copy, GameTestRunner runner) {}
                 @Override public void testPassed(GameTestInfo info, GameTestRunner runner) { stopWatching.run(); }
-                @Override public void testFailed(GameTestInfo info, GameTestRunner runner) { stopWatching.run(); }
+                @Override public void testFailed(GameTestInfo info, GameTestRunner runner) {
+                    stopWatching.run();
+                    com.mojang.logging.LogUtils.getLogger().error(
+                            "Kennel {} dog {} reloaded={} loaded={} ticking={} live={} {}", remote, id, reopened.get(),
+                            level.hasChunkAt(kennel), level.areEntitiesActuallyLoadedAndTicking(remote),
+                            level.getEntity(id), RosterAssertions.describe(level, id));
+                }
             });
             whistle(owner, true);
+            RosterAssertions.pending(h, id, owner.getUUID(), remote);
             h.assertTrue(!reopened.get(), "The owner must leave before the remote entity is loaded");
             disconnect(owner);
         })
         .thenWaitUntil(() -> h.assertTrue(reopened.get(), "Whistle did not reload the original dog at the remote kennel"))
-        .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) == null, "Dismissed dog remained active after the owner left"))
-        .thenExecute(() -> tickets.addTicketWithRadius(TicketType.FORCED, remote, 2))
+        .thenWaitUntil(() -> RosterAssertions.dismissed(h, id, owner.getUUID(), toy))
+        .thenExecuteAfter(1, () -> RosterAssertions.dismissed(h, id, owner.getUUID(), toy))
+        .thenWaitUntil(() -> h.assertTrue(!level.hasChunkAt(kennel), "The whistle kept the kennel loaded after dismissal"))
+        .thenExecuteAfter(1, () -> tickets.addTicketWithRadius(TicketType.FORCED, remote, 2))
         .thenWaitUntil(() -> h.assertTrue(level.areEntitiesActuallyLoadedAndTicking(remote), "Test visit did not reopen kennel"))
         .thenExecuteAfter(30, () -> {
             h.assertTrue(level.getEntity(id) == null, "Reopening the kennel left a dismissed dog physically behind");
@@ -497,6 +512,7 @@ final class CompanionWhistleTests {
         }).thenWaitUntil(() -> near(h, returning[0], id))
         .thenExecute(() -> {
             var restored = near(h, returning[0], id);
+            RosterAssertions.restored(h, id);
             h.assertTrue(ItemStack.matches(toy, restored.getOffhandItem())
                             && level.getEntities(FrenchieRegistry.FRENCHIE.get(), d -> d.isOwnedBy(returning[0])).size() == 1,
                     "Distant dismissal recreated the original or its named toy on return");
