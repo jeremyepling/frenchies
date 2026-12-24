@@ -13,7 +13,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.goal.RandomStrollGoal;
 import net.minecraft.world.phys.Vec3;
 
-import static net.j40climb.frenchies.playtest.AdventureOutfitPlaytest.POOL;
+import static net.j40climb.frenchies.playtest.SwimPool.POOL;
 import static net.j40climb.frenchies.playtest.AdventureOutfitPlaytest.teleport;
 import static net.j40climb.frenchies.playtest.Playtest.require;
 
@@ -30,7 +30,7 @@ final class AdventureSwimPlaytest {
             AdventureOutfitPlaytest.prepareObserver(player);
             var level = PlaytestLevel.of(player);
             teleport(player, level, dock);
-            AdventureOutfitPlaytest.deepPool(level);
+            SwimPool.deepPool(level);
             level.getServer().setWeatherParameters(6000, 0, false, false);
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 6000, 0, false, false));
             player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 6000, 0, false, false));
@@ -74,24 +74,28 @@ final class AdventureSwimPlaytest {
                 : "Render a blended stroke while the dog resurfaces", mc -> {
             var dog = dog(mc, dogId[0]);
             if (dog == null || !dog.isSwimming()) return false;
-            var start = state(mc, dog, 0F);
-            var middle = state(mc, dog, 0.5F);
-            var end = state(mc, dog, 1F);
-            if (end.diveAmount < 0.1F || end.diveAmount > 0.9F) return false;
-            require(diving
-                            ? start.diveAmount < middle.diveAmount && middle.diveAmount < end.diveAmount
-                            : start.diveAmount > middle.diveAmount && middle.diveAmount > end.diveAmount,
-                    "The render state advanced without interpolating between tick endpoints");
-
-            // Freeze the kick cycle so the only pose change between samples is the dive blend.
-            start.ageInTicks = end.ageInTicks = middle.ageInTicks;
-            float first = pose(model[0], start).bodyPitch;
-            float half = pose(model[0], middle).bodyPitch;
-            float last = pose(model[0], end).bodyPitch;
-            require(diving ? first < half && half < last : first > half && half > last,
-                    "The model did not smoothly change pitch between frames: " + first + ", " + half + ", " + last);
-            return true;
+            return blended(mc, dog, model[0], diving);
         });
+    }
+
+    static boolean blended(Minecraft mc, FrenchieEntity dog, FrenchieModel model, boolean diving) {
+        var start = state(mc, dog, 0F);
+        var middle = state(mc, dog, 0.5F);
+        var end = state(mc, dog, 1F);
+        if (end.diveAmount < 0.1F || end.diveAmount > 0.9F) return false;
+        require(diving
+                        ? start.diveAmount < middle.diveAmount && middle.diveAmount < end.diveAmount
+                        : start.diveAmount > middle.diveAmount && middle.diveAmount > end.diveAmount,
+                "The render state advanced without interpolating between tick endpoints");
+
+        // Freeze the kick cycle so the only pose change between samples is the dive blend.
+        start.ageInTicks = end.ageInTicks = middle.ageInTicks;
+        float first = pose(model, start).bodyPitch;
+        float half = pose(model, middle).bodyPitch;
+        float last = pose(model, end).bodyPitch;
+        require(diving ? first < half && half < last : first > half && half > last,
+                "The model did not smoothly change pitch between frames: " + first + ", " + half + ", " + last);
+        return true;
     }
 
     private static void stroke(Playtest test, int[] dogId, FrenchieModel[] model, boolean diving) {
@@ -140,7 +144,7 @@ final class AdventureSwimPlaytest {
         return mc.level.getEntity(id) instanceof FrenchieEntity dog ? dog : null;
     }
 
-    private static FrenchieRenderState state(Minecraft mc, FrenchieEntity dog, float partialTick) {
+    static FrenchieRenderState state(Minecraft mc, FrenchieEntity dog, float partialTick) {
         var renderer = (FrenchieRenderer) mc.getEntityRenderDispatcher().getRenderer(dog);
         var state = renderer.createRenderState();
         renderer.extractRenderState(dog, state, partialTick);
@@ -151,7 +155,7 @@ final class AdventureSwimPlaytest {
         return state;
     }
 
-    private static Pose pose(FrenchieModel model, FrenchieRenderState state) {
+    static Pose pose(FrenchieModel model, FrenchieRenderState state) {
         model.setupAnim(state);
         var root = model.root().getChild("root");
         var body = root.getChild("body");
@@ -164,6 +168,6 @@ final class AdventureSwimPlaytest {
         return body.getChild(leg).xRot;
     }
 
-    private record Pose(float bodyPitch, float headPitch, float frontLeft, float frontRight,
+    record Pose(float bodyPitch, float headPitch, float frontLeft, float frontRight,
                         float rearLeft, float rearRight) {}
 }

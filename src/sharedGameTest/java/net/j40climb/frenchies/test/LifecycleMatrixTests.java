@@ -233,14 +233,15 @@ final class LifecycleMatrixTests {
         var id = dog.getUUID();
         CompanionRoster.tamed(owner, dog);
         var baton = course(h);
-        var toy = ball("Dimension round");
-        var sourceBall = new ItemEntity[1];
+        var toy = ball(automatic ? "Catch-up round" : "Whistle round");
         long[] departed = new long[1];
         int[] departureAge = new int[1];
         var area = owner.getBoundingBox().inflate(10);
         var nether = h.getLevel().getServer().getLevel(Level.NETHER);
         h.assertTrue(nether != null, "Missing dedicated test Nether");
-        var landing = new BlockPos(72, 150, 72);
+        // The two registered cases can run concurrently in the same Nether.
+        var landing = new BlockPos(automatic ? 72 : 136, 150, 72);
+        var destination = new AABB(landing).inflate(10);
         var chunk = ChunkPos.containing(landing);
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) nether.getChunk(chunk.x() + dx, chunk.z() + dz);
@@ -250,33 +251,89 @@ final class LifecycleMatrixTests {
             nether.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
         }
 
+        class Trip {
+            long started;
+            long landed;
+            ItemEntity original;
+
+            String timing() {
+                long now = h.getLevel().getGameTime();
+                return " phase=" + now % 40 + " courseTicks=" + (now - started)
+                        + " landingTicks=" + (landed == 0 ? "pending" : landed - started)
+                        + " dogTicks=" + dog.tickCount + " pos=" + dog.position();
+            }
+
+            void checkCourse(String step) {
+                String context = step + timing();
+                h.assertTrue(h.getLevel().getEntity(id) == dog, "Lost the original source dog " + context);
+                h.assertTrue(nether.getEntity(id) == null, "Dog already in Nether " + context);
+                h.assertTrue(dog.agility().isActive(), "Course cancelled " + context);
+                h.assertTrue(runningAgility(dog), "Agility goal lost control " + context);
+                h.assertTrue(!dog.hasToyJob(), "Fetch accepted during agility " + context);
+                h.assertTrue(dog.getOffhandItem().isEmpty(), "Dog carrying an item during agility " + context);
+            }
+
+            int destinationCount() {
+                return nether.getEntitiesOfClass(ItemEntity.class, destination,
+                                e -> ItemStack.isSameItemSameComponents(e.getItem(), toy))
+                        .stream().mapToInt(e -> e.getItem().getCount()).sum();
+            }
+
+            void checkBall(FrenchieEntity current, String step) {
+                String context = step + timing();
+                int copies = destinationCount();
+                h.assertTrue(copies == 0, "Nether received " + copies + " marked balls " + context);
+                h.assertTrue(owner.getInventory().countItem(toy.getItem()) == 0, "Owner holds a ball " + context);
+                h.assertTrue(current.getOffhandItem().isEmpty(), "Dog retained an item " + context);
+                h.assertTrue(h.getLevel().getEntity(original.getUUID()) == original, "Source ball replaced " + context);
+                h.assertTrue(ItemStack.matches(original.getItem(), toy), "Source ball stack changed " + context);
+                int loose = looseItems(h, area, toy);
+                h.assertTrue(loose == 1, "Source ground has " + loose + " balls " + context);
+            }
+        }
+        var trip = new Trip();
         var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(dog.onGround()
                                 && nether.areEntitiesActuallyLoadedAndTicking(chunk), "Agility or Nether fixture is not ready"))
                 // Leave time for the real throw without waiting a full cycle on an active course.
-                .thenWaitUntil(() -> h.assertTrue(!automatic || h.getLevel().getGameTime() % 40 == 20,
+                .thenWaitUntil(() -> h.assertTrue(h.getLevel().getGameTime() % 40 == (automatic ? 20 : 1),
                         "Missed the agility setup window"))
-                .thenExecute(() -> startAgility(h, owner, dog, baton))
+                .thenExecute(() -> {
+                    // Idle AI can wander while the Nether loads. Align once, before giving any orders.
+                    dog.getNavigation().stop();
+                    dog.snapTo(h.absoluteVec(new Vec3(5.5, 1, 5.5)), 0, 0);
+                    dog.setDeltaMovement(Vec3.ZERO);
+                    trip.started = h.getLevel().getGameTime();
+                    startAgility(h, owner, dog, baton);
+                })
                 .thenWaitUntil(() -> h.assertTrue(runningAgility(dog), "Agility goal never controlled the dog"))
                 .thenExecute(() -> {
                     owner.setItemInHand(HAND, toy.copy());
                     owner.setOnGround(true);
+                    owner.setYRot(-90); // Throw across the yard, clear of the dog's path.
                     owner.setXRot(48);
                 });
         ToyThrowTests.charge(sequence, h, owner, HAND, toy, 5)
-                .thenWaitUntil(() -> sourceBall[0] = ToyThrowTests.landedToy(h, area, toy))
-                .thenWaitUntil(() -> {
-                    // At phase zero the roster can store the dog before its goal selector runs again.
-                    long phase = h.getLevel().getGameTime() % 40;
-                    h.assertTrue(automatic ? phase == 39 : phase > 0 && phase <= 35,
-                            "Waiting for the departure window, roster phase " + phase);
-                })
                 .thenExecute(() -> {
-                    h.assertTrue(h.getLevel().getEntity(id) == dog && nether.getEntity(id) == null
-                                    && dog.agility().isActive() && runningAgility(dog)
-                                    && !dog.hasToyJob() && dog.getOffhandItem().isEmpty()
-                                    && ToyThrowTests.landedToy(h, area, toy) == sourceBall[0]
-                                    && looseItems(h, area, toy) == 1 && owner.getInventory().countItem(toy.getItem()) == 0,
-                            "A real ball throw interrupted active agility or duplicated the ball");
+                    ToyThrowTests.launchedToy(h, area, toy);
+                    trip.checkCourse("at release");
+                })
+                .thenWaitUntil(() -> h.assertTrue(looseItems(h, area, toy) > 0
+                                || h.getLevel().getGameTime() >= trip.started + 19, "Waiting for the thrown ball"))
+                .thenExecute(() -> {
+                    trip.landed = h.getLevel().getGameTime();
+                    h.assertTrue(looseItems(h, area, toy) > 0, "Missed the landing deadline" + trip.timing());
+                    trip.original = ToyThrowTests.landedToy(h, area, toy);
+                    trip.checkCourse("at impact");
+                    trip.checkBall(dog, "at impact");
+                })
+                // Catch-up needs the first phase 39. The whistle case leaves time for goal cancellation.
+                .thenWaitUntil(() -> h.assertTrue(!automatic || h.getLevel().getGameTime() >= trip.started + 19,
+                        "Waiting for roster phase 39"))
+                .thenExecute(() -> {
+                    long elapsed = h.getLevel().getGameTime() - trip.started;
+                    h.assertTrue(automatic ? elapsed == 19 : elapsed <= 34, "Missed departure" + trip.timing());
+                    trip.checkCourse("before departure");
+                    trip.checkBall(dog, "before departure");
                     h.assertTrue(owner.teleportTo(nether, landing.getX() + .5, landing.getY(), landing.getZ() + .5,
                                     Set.of(), 0, 0, true) && owner.level() == nether,
                             "Owner did not cross dimensions");
@@ -307,27 +364,38 @@ final class LifecycleMatrixTests {
                             "The departed owner left the old course, navigation, or rejected fetch active: " + state);
                 })
                 .thenExecute(() -> {
-                    h.assertTrue(ToyThrowTests.landedToy(h, area, toy) == sourceBall[0] && dog.getOffhandItem().isEmpty(),
-                            "The original ball did not remain on the ground before recall");
+                    trip.checkBall(dog, "before whistle");
                     CompanionWhistleTests.equip(owner);
                     CompanionWhistleTests.whistle(owner, false);
                 });
         }
         Runnable checkArrival = () -> {
             var current = liveInOwnerLevel(h, owner, id);
-            h.assertTrue(h.getLevel().getEntity(id) == null && current.distanceToSqr(owner) < 36
-                            && nether.getEntities(FrenchieRegistry.FRENCHIE.get(), d -> d.isOwnedBy(owner)).size() == 1
-                            && !current.agility().isActive() && !runningAgility(current)
-                            && !current.hasToyJob() && !current.isOrderedToSit() && current.getOffhandItem().isEmpty()
-                            && owner.getInventory().countItem(toy.getItem()) == 0 && looseItems(h, area, toy) == 1
-                            && ToyThrowTests.landedToy(h, area, toy) == sourceBall[0],
-                    "Dimension transfer retained an activity, duplicated the dog, or moved the source ball");
+            trip.checkBall(current, "after arrival");
+            h.assertTrue(h.getLevel().getEntity(id) == null, "Original dog remained in the yard");
+            h.assertTrue(current.distanceToSqr(owner) < 36, "Arriving dog too far from owner");
+            h.assertTrue(nether.getEntities(FrenchieRegistry.FRENCHIE.get(), d -> d.isOwnedBy(owner)).size() == 1,
+                    "Multiple owned dogs in the Nether");
+            h.assertTrue(!current.agility().isActive() && !runningAgility(current), "Agility resumed after travel");
+            h.assertTrue(!current.hasToyJob(), "Fetch resumed after travel");
+            h.assertTrue(!current.isOrderedToSit(), "Travel installed a sit order");
         };
         sequence.thenWaitUntil(() -> h.assertTrue(nether.getEntity(id) != null,
                         automatic ? "Frenchie never caught up without a whistle" : "Whistle did not bring the Frenchie"))
                 .thenExecute(checkArrival)
                 .thenExecuteAfter(3, checkArrival)
                 .thenExecute(() -> {
+                    // Challenge the destination query only after both clean observations, with no tick for pickup.
+                    if (automatic) {
+                        var duplicate = new ItemEntity(nether, owner.getX(), owner.getY(), owner.getZ(), toy.copy());
+                        h.assertTrue(nether.addFreshEntity(duplicate), "Could not place the duplicate ball control");
+                        try {
+                            h.assertTrue(trip.destinationCount() == 1, "Destination check missed a duplicate ball");
+                        } finally {
+                            duplicate.discard();
+                        }
+                        checkArrival.run();
+                    }
                     nether.getChunkSource().removeTicketWithRadius(TicketType.FORCED, chunk, 2);
                     CompanionTravelTests.disconnect(owner);
                 }).thenSucceed();

@@ -2,7 +2,7 @@
 # NeoForge only. Two offline development clients connect only to a disposable loopback server.
 param(
     [switch]$Offline,
-    [ValidateSet('delivery','play','whistle','legacy','explorer','playful')][string]$Scenario = 'delivery',
+    [ValidateSet('delivery','play','whistle','legacy','explorer','playful','swim')][string]$Scenario = 'delivery',
     [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4.1')][string]$Target = '26.3'
 )
 
