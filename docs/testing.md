@@ -33,6 +33,24 @@ Use the delivery and frontpack cases in `scripts/test_dev_world.ps1` against a c
 
 [Integration contracts](../INTEGRATIONS.md) · [Workspace verification](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/docs/testing.md)
 
+### Two-client evidence
+
+Run the NeoForge pair under the installed workspace guard with Python 3.11+ available. From the Frenchies checkout, use
+
+```powershell
+& 'C:/code/minecraft/workspace/Invoke-MinecraftCheck.ps1' -Kind ScriptedClient -Checkout $PWD -Run {
+    ./scripts/test_delivery_multiplayer.ps1 -Scenario swim -Target 26.3 -Offline
+}
+```
+
+Each attempt starts with an `INCOMPLETE` receipt under `workspace/evidence/frenchies/multiplayer/<runId>/manifest.json`, outside the disposable checkout. Keep this ID when reporting a failure. The runner finalizes the receipt on exit, including after preparation errors, startup errors and timeouts. The manifest records the scenario, target, start revision, dirty state and digest of local changes, last stage, phase results, missing evidence and hidden-window guard messages for each client. Each retry gets a new directory.
+
+An explicit failed phase or swim observer failure gives `FAIL`. A missing phase, guard, required marker, log or clean runner completion gives `INCOMPLETE` unless a failure was observed. Only `PASS` counts as a completed run. Swim requires the owner's surface and dive observations and the visitor's first, blend and resurfaced observations. Other scenarios use their own phase results without swim requirements.
+
+The archive keeps small marker files and filtered diagnostic logs. The manifest gives SHA-256 hashes of the original streams and the saved diagnostics. Full console output, launch arguments, screenshots, saves and player configuration stay in the disposable run. Inspect raw logs there before cleanup if the filtered diagnostics are insufficient.
+
+Run `python -B scripts/test_multiplayer_evidence.py` to verify the archive without launching Minecraft. The tests move each synthetic run away before checking the saved evidence.
+
 ## Lifecycle regression runs
 
 Run the following commands in a guarded Headless checkout on JDK 25. The standard GameTests include a short seeded sequence and the interruption matrix. Use a longer sequence when touching orders, equipment or recovery.

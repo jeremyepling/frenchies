@@ -38,7 +38,10 @@ sourceSets.main.resources.srcDir rootProject.file("versions/${usesMinecraft26_4A
 
 apply from: rootProject.file('gradle/providers.gradle')
 sourceSets.create('sharedGameTest')
+// Pure fixture assertions are shared by the live client and JUnit only.
+def playtestSupport = rootProject.file('src/playtestSupport/java')
 sourceSets.test {
+    java.srcDir playtestSupport
     compileClasspath += sourceSets.main.compileClasspath
     runtimeClasspath += sourceSets.main.runtimeClasspath
 }
@@ -130,6 +133,7 @@ if (playtestId != null && (!(playtestId ==~ /[0-9a-f]{32}/) || !(playtestScenari
 
 def loaderPlaytest = sourceSets.create("${loader}Playtest")
 sourceSets.create('playtest') {
+    java.srcDir playtestSupport
     java.source(loaderPlaytest.java)
     resources.source(loaderPlaytest.resources)
     // The version adapters in the original NeoForge fixture only depend on Minecraft.
