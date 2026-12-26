@@ -7,7 +7,7 @@ param(
     [ValidateSet('fabric', 'neoforge')][string]$Loader = 'fabric',
     [switch]$PrepareOnly,
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
-    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureswim', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight', 'couriermedia')]
+    [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureswim', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitfit', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight', 'couriermedia')]
     [string[]]$Scenario,
     [Parameter(ParameterSetName = 'Full')]
     [switch]$All,
@@ -168,7 +168,7 @@ try {
     $failed = @()
     foreach ($name in $Scenario) {
         $gameDir = Join-Path $runRoot $name
-        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureswim', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight', 'couriermedia') { @(1) } else { @(1, 2) }
+        $phases = if ($name -in 'frenchie', 'companions', 'weather', 'rest', 'adventure', 'adventureswim', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitfit', 'outfitreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight', 'couriermedia') { @(1) } else { @(1, 2) }
         $scenarioOptions = @($options) + $plans[$name].flags
         if ($WithSodium) { $scenarioOptions += '-PwithSodium=true', "-PclientProviderTarget=$Target-$Loader" }
         foreach ($phase in $phases) {

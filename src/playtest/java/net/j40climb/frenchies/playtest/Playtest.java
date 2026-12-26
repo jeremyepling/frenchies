@@ -71,6 +71,7 @@ public final class Playtest {
             case "adventure" -> AdventureOutfitPlaytest.steps(this, phase);
             case "adventureswim" -> AdventureSwimPlaytest.steps(this);
             case "mininglight" -> AdventureOutfitPlaytest.miningLight(this);
+            case "outfitfit" -> OutfitFitPlaytest.steps(this);
             //? if fabric {
             /*case "outfitreview" -> OutfitReviewPlaytest.steps(this);
             *///?}
