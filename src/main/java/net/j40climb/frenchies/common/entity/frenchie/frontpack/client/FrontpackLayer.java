@@ -116,7 +116,7 @@ public class FrontpackLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
                 poseStack.translate(0, 0.80F / 16, 4.85F / 16);
                 poseStack.scale(0.91F, 0.60F, 1);
                 var solid = nodeCollector.order(2);
-                clothes.submitScarf(poseStack, solid, packedLight, overlay,
+                clothes.submitPackedScarf(poseStack, solid, packedLight, overlay,
                         renderState.ageInTicks, pack.flying());
             }
         }

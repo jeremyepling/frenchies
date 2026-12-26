@@ -87,10 +87,11 @@ public final class AdventureOutfitModels {
                 .box(AQUA, -0.09F, -1.72F, -0.32F, 0.18F, 3.44F, 0.64F)
                 .box(AQUA, -0.09F, -0.32F, -1.72F, 0.18F, 0.64F, 3.44F)
                 .box(SILVER, -0.18F, -0.43F, -0.43F, 0.36F, 0.86F, 0.86F);
+        // Adjacent swatches share one footprint so the cuff and sole sit flush.
         Shape boot = new Shape()
-                .box(BLUE, -1.2F, 1.38F, -1.4F, 2.4F, 1.49F, 2.55F)
-                .box(INK, -1.21F, 2.72F, -1.56F, 2.42F, 0.31F, 2.77F)
-                .box(IVORY, -1.25F, 1.13F, -1.23F, 2.5F, 0.48F, 2.47F);
+                .box(IVORY, -1.20F, 0.98F, -1.40F, 2.40F, 0.42F, 2.55F)
+                .box(BLUE, -1.20F, 1.40F, -1.40F, 2.40F, 1.33F, 2.55F)
+                .box(INK, -1.20F, 2.73F, -1.40F, 2.40F, 0.30F, 2.55F);
         Shape flipper = new Shape()
                 .box(TEAL, -1.14F, 1.72F, -1.13F, 2.28F, 1.34F, 2.28F)
                 .box(AQUA, -1.34F, 2.60F, -3.23F, 2.68F, 0.46F, 2.32F);
@@ -106,12 +107,10 @@ public final class AdventureOutfitModels {
                 .box(INK, -1.32F, -6.42F, 1.88F, 2.64F, 1.92F, 0.54F)
                 .box(INK, -0.94F, -6.76F, 1.88F, 1.88F, 0.40F, 0.54F)
                 .box(SILVER, -0.27F, -6.87F, 1.81F, 0.54F, 0.20F, 0.68F);
-        Shape scarf = new Shape()
-                .box(RED, -3.72F, -4.52F, -5.71F, 7.44F, 5.25F, 1.67F)
-                .box(IVORY, -3.76F, -4.56F, -4.60F, 7.52F, 5.34F, 0.26F)
-                .box(RED, 3.61F, -3.65F, -5.46F, 1.10F, 1.42F, 1.35F);
-        Shape scarfTail = new Shape().box(RED, -0.34F, -0.6F, -0.15F, 0.68F, 1.2F, 4.7F)
-                .box(IVORY, -0.36F, -0.62F, 3.68F, 0.72F, 1.24F, 0.55F);
+        Shape scarfTail = new Shape()
+                .box(RED, -0.30F, -0.55F, -0.15F, 0.60F, 1.10F, 3.83F)
+                .box(IVORY, -0.30F, -0.55F, 3.68F, 0.60F, 1.10F, 0.55F)
+                .box(RED, -0.30F, -0.55F, 4.23F, 0.60F, 1.10F, 0.32F);
         Shape explorer = new Shape()
                 .box(SUEDE, -3.70F, -3.39F, -5.10F, 7.40F, 0.48F, 5.78F)
                 .box(LEATHER, -3.08F, -3.94F, -4.02F, 6.16F, 0.57F, 4.32F)
@@ -190,12 +189,25 @@ public final class AdventureOutfitModels {
         mouthMap.add(mesh, "mouth_map");
         flipper.add(mesh, "flipper");
         airTank.add(mesh, "air_tank");
-        scarf.add(mesh, "scarf");
+        // Wrap past the underside of the chest. The front pack only exposes the head.
+        scarf(7.08F, 0.70F).add(mesh, "scarf");
+        scarf(7.08F, 0.91F).add(mesh, "winter_scarf");
+        scarf(5.02F, 0.70F).add(mesh, "packed_scarf");
         scarfTail.add(mesh, "scarf_tail");
         explorer.add(mesh, "explorer");
         pirate.add(mesh, "pirate");
         courier.add(mesh, "courier");
         return LayerDefinition.create(mesh, 128, 128).bakeRoot();
+    }
+
+    private static Shape scarf(float height, float bandDepth) {
+        // Stay 0.04 model units above the coat. Both trim colors follow the same contour.
+        float stripeZ = -5.54F + bandDepth;
+        return new Shape()
+                .box(RED, -3.54F, -4.29F, -5.54F, 7.08F, height, bandDepth)
+                .box(IVORY, -3.54F, -4.29F, stripeZ, 7.08F, height, 0.18F)
+                .box(RED, -3.54F, -4.29F, stripeZ + 0.18F, 7.08F, height, 0.18F)
+                .box(RED, 3.50F, -3.62F, -5.46F, 0.96F, 1.32F, 1.08F);
     }
 
     private static ModelPart bakeAstronaut() {
@@ -396,20 +408,26 @@ public final class AdventureOutfitModels {
     private record Point(float x, float y, float z) {}
 
     void submitWinterScarf(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay) {
-        // Thicken the same wrap around the neck without moving the front edge over the muzzle.
-        pose.pushPose();
-        pose.translate(0, -1.9F / 16, -4.9F / 16);
-        pose.scale(1.04F, 1.12F, 1.26F);
-        pose.translate(0, 1.9F / 16, 4.9F / 16);
-        submitScarf(pose, collector, light, overlay, 0, false);
-        pose.popPose();
+        submit("winter_scarf", pose, collector, light, overlay);
+        submitScarfTail(pose, collector, light, overlay, 0, false);
     }
 
-    public void submitScarf(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay,
-                            float age, boolean flying) {
+    void submitScarf(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay,
+                     float age, boolean flying) {
         submit("scarf", pose, collector, light, overlay);
+        submitScarfTail(pose, collector, light, overlay, age, flying);
+    }
+
+    public void submitPackedScarf(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay,
+                                  float age, boolean flying) {
+        submit("packed_scarf", pose, collector, light, overlay);
+        submitScarfTail(pose, collector, light, overlay, age, flying);
+    }
+
+    private void submitScarfTail(PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay,
+                                 float age, boolean flying) {
         pose.pushPose();
-        pose.translate(4.15F / 16, -2.96F / 16, -4.40F / 16);
+        pose.translate(3.98F / 16, -2.96F / 16, -4.60F / 16);
         rotateY(pose, flying ? 0.31F : 0.10F);
         rotateX(pose, flying ? -0.12F + 0.16F * Mth.sin(age * 0.41F) : -0.55F);
         submit("scarf_tail", pose, collector, light, overlay);
