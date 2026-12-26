@@ -12,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.function.Supplier;
+
 /** Matched views of the production outfit layers on both loaders. */
 final class OutfitFitPlaytest {
     private static final BlockPos MARK = new BlockPos(0, 235, 0);
@@ -43,17 +45,18 @@ final class OutfitFitPlaytest {
                 mc.level.getEntity(id[0]) instanceof FrenchieEntity dog && dog.getVariant() == FrenchieVariant.FAWN
                         && dog.isSitting() && dog.getPoseTime() >= 35 && dog.sitPoseAnimationState.isStarted());
         test.client("Set the field of view for the portraits", mc -> mc.options.fov().set(49));
-        portrait(test, id, "winter-seated-low-front", AdventureOutfit.WINTER, true, false, ItemStack.EMPTY);
-        portrait(test, id, "aviator-seated-low-front", AdventureOutfit.AVIATOR, true, false, ItemStack.EMPTY);
+        portrait(test, id, "winter-seated-low-front", AdventureOutfit.WINTER, true, false, () -> ItemStack.EMPTY);
+        portrait(test, id, "aviator-seated-low-front", AdventureOutfit.AVIATOR, true, false, () -> ItemStack.EMPTY);
 
         test.server("Have the same Frenchie stand for the headwear portraits",
                 player -> ((FrenchieEntity) PlaytestLevel.of(player).getEntity(id[0])).standUp());
         test.awaitClient("Wait for the standing pose to settle", mc ->
                 mc.level.getEntity(id[0]) instanceof FrenchieEntity dog && dog.getPose() == Pose.STANDING
                         && dog.getPoseTime() >= 25 && !dog.sitToStandAnimationState.isStarted());
-        portrait(test, id, "engineer-front-quarter", AdventureOutfit.NONE, false, true, ItemStack.EMPTY);
-        portrait(test, id, "miner-front-quarter", AdventureOutfit.MINING, false, false, ItemStack.EMPTY);
-        portrait(test, id, "courier-front-quarter", AdventureOutfit.NONE, false, false, CourierParcel.parcel());
+        portrait(test, id, "engineer-front-quarter", AdventureOutfit.NONE, false, true, () -> ItemStack.EMPTY);
+        portrait(test, id, "miner-front-quarter", AdventureOutfit.MINING, false, false, () -> ItemStack.EMPTY);
+        // The client queues these steps before a world has bound its item components.
+        portrait(test, id, "courier-front-quarter", AdventureOutfit.NONE, false, false, CourierParcel::parcel);
         test.client("Clear the outfit and parcel previews", mc -> {
             if (mc.level.getEntity(id[0]) instanceof FrenchieEntity dog) {
                 AdventureOutfitPreview.apply(dog, AdventureOutfit.NONE);
@@ -64,12 +67,12 @@ final class OutfitFitPlaytest {
     }
 
     private static void portrait(Playtest test, int[] id, String name, AdventureOutfit outfit,
-                                 boolean seated, boolean engineer, ItemStack parcel) {
+                                 boolean seated, boolean engineer, Supplier<ItemStack> parcelSupplier) {
         test.client("Set the portrait inputs for " + name, mc -> {
             var dog = (FrenchieEntity) mc.level.getEntity(id[0]);
             AdventureOutfitPreview.apply(dog, outfit);
             dog.syncLogistics(engineer, false, ItemStack.EMPTY);
-            dog.syncParcel(parcel);
+            dog.syncParcel(parcelSupplier.get());
             var feet = dog.position();
             var eye = feet.add(seated ? SCARF_CAMERA : HAT_CAMERA);
             AdventureOutfitPlaytest.camera(mc, eye, feet.add(0, seated ? 0.40 : 0.45, 0));
@@ -85,6 +88,7 @@ final class OutfitFitPlaytest {
             Playtest.require(state.isSitting == seated && state.outfit == outfit && state.logisticsAssigned == engineer
                             && !state.hasBackpack && !state.hasConductorHat() && state.explorerOutfit == ExplorerOutfit.NONE,
                     "The renderer received a different pose, outfit, or competing equipment for " + name);
+            var parcel = parcelSupplier.get();
             Playtest.require(state.carryingParcel == !parcel.isEmpty() && state.mouthItem.isEmpty() == parcel.isEmpty()
                             && ItemStack.matches(dog.getMouthItem(), parcel),
                     "The renderer did not receive the intended mouth item for " + name);
