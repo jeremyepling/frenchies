@@ -35,7 +35,9 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.LockSupport;
 
 import static net.j40climb.frenchies.test.CompanionTravelTests.disconnect;
 import static net.j40climb.frenchies.test.CompanionTravelTests.player;
@@ -458,7 +460,41 @@ final class CompanionWhistleTests {
         dog.setItemSlot(EquipmentSlot.OFFHAND, toy.copy());
         equip(owner);
         ServerPlayer[] returning = new ServerPlayer[1];
-        AtomicBoolean reopened = new AtomicBoolean();
+        class Reload {
+            final long startTick = level.getGameTime();
+            final long startNanos = System.nanoTime();
+            final AtomicInteger joins = new AtomicInteger();
+            boolean offlineAtJoin;
+            boolean loaded;
+            boolean ticking;
+            long lastPoll = startNanos;
+
+            void mark(String event) {
+                com.mojang.logging.LogUtils.getLogger().info("Kennel {} dog {} {} tick=+{} elapsed={}ms",
+                        remote, id, event, level.getGameTime() - startTick,
+                        TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startNanos));
+            }
+
+            void observe() {
+                if (!loaded && level.hasChunkAt(kennel)) {
+                    loaded = true;
+                    mark("chunk loaded");
+                }
+                if (!ticking && level.areEntitiesActuallyLoadedAndTicking(remote)) {
+                    ticking = true;
+                    mark("entities ticking");
+                }
+            }
+
+            void yieldToWorkers() {
+                // GameTest can sprint all 5,000 ticks in under two seconds. Pace only outstanding
+                // async work, returning every tick for the server to drain its own callbacks.
+                long remaining = TimeUnit.MILLISECONDS.toNanos(2) - (System.nanoTime() - lastPoll);
+                if (remaining > 0) LockSupport.parkNanos(remaining);
+                lastPoll = System.nanoTime();
+            }
+        }
+        var reload = new Reload();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(level.areEntitiesActuallyLoadedAndTicking(remote), "Kennel did not load"))
         .thenExecute(() -> dog.snapTo(kennel, 0, 0))
         .thenExecuteAfter(30, () -> {
@@ -473,32 +509,67 @@ final class CompanionWhistleTests {
                     "Remote dog never unloaded: " + dog.getRemovalReason());
         })
         .thenExecute(() -> {
-            var stopWatching = KennelReload.watch(level, remote, id, () -> reopened.set(true));
+            reload.mark("original unloaded");
+            var stopWatching = KennelReload.watch(level, remote, id, () -> {
+                reload.offlineAtJoin = level.getServer().getPlayerList().getPlayer(owner.getUUID()) == null;
+                reload.mark("remote entity join #" + reload.joins.incrementAndGet() + " ownerOffline=" + reload.offlineAtJoin);
+            });
             h.testInfo.addListener(new GameTestListener() {
                 @Override public void testStructureLoaded(GameTestInfo info) {}
                 @Override public void testAddedForRerun(GameTestInfo original, GameTestInfo copy, GameTestRunner runner) {}
                 @Override public void testPassed(GameTestInfo info, GameTestRunner runner) { stopWatching.run(); }
                 @Override public void testFailed(GameTestInfo info, GameTestRunner runner) {
                     stopWatching.run();
+                    reload.mark("failed");
                     com.mojang.logging.LogUtils.getLogger().error(
-                            "Kennel {} dog {} reloaded={} loaded={} ticking={} live={} {}", remote, id, reopened.get(),
+                            "Kennel {} dog {} joins={} loaded={} ticking={} live={} {}", remote, id, reload.joins.get(),
                             level.hasChunkAt(kennel), level.areEntitiesActuallyLoadedAndTicking(remote),
                             level.getEntity(id), RosterAssertions.describe(level, id));
                 }
             });
+            // The whistle requests the source ticket synchronously. Observe the effects without
+            // fetching the chunk or providing a fixture ticket until offline dismissal is proven.
+            reload.mark("dismiss request");
             whistle(owner, true);
+            reload.mark("dismiss request returned");
             RosterAssertions.pending(h, id, owner.getUUID(), remote);
-            h.assertTrue(!reopened.get(), "The owner must leave before the remote entity is loaded");
             disconnect(owner);
+            h.assertTrue(level.getServer().getPlayerList().getPlayer(owner.getUUID()) == null
+                            && reload.joins.get() == 0,
+                    "The owner must leave before the remote entity is loaded");
+            reload.mark("owner offline");
         })
-        .thenWaitUntil(() -> h.assertTrue(reopened.get(), "Whistle did not reload the original dog at the remote kennel"))
-        .thenWaitUntil(() -> RosterAssertions.dismissed(h, id, owner.getUUID(), toy))
-        .thenExecuteAfter(1, () -> RosterAssertions.dismissed(h, id, owner.getUUID(), toy))
-        .thenWaitUntil(() -> h.assertTrue(!level.hasChunkAt(kennel), "The whistle kept the kennel loaded after dismissal"))
+        .thenWaitUntil(() -> {
+            reload.observe();
+            if (reload.joins.get() == 0) reload.yieldToWorkers();
+            h.assertTrue(reload.joins.get() == 1, "Whistle did not reload exactly one original dog at the remote kennel");
+        })
+        .thenExecute(() -> h.assertTrue(reload.offlineAtJoin
+                        && level.getServer().getPlayerList().getPlayer(owner.getUUID()) == null,
+                "Remote dismissal required the owner to be online"))
+        .thenWaitUntil(() -> {
+            reload.observe();
+            RosterAssertions.dismissed(h, id, owner.getUUID(), toy);
+            reload.mark("stored offline");
+        })
+        .thenExecuteAfter(1, () -> {
+            reload.observe();
+            RosterAssertions.dismissed(h, id, owner.getUUID(), toy);
+        })
+        .thenWaitUntil(() -> {
+            reload.observe();
+            h.assertTrue(!level.hasChunkAt(kennel), "The whistle kept the kennel loaded after dismissal");
+            reload.mark("kennel released after dismissal");
+        })
         .thenExecuteAfter(1, () -> tickets.addTicketWithRadius(TicketType.FORCED, remote, 2))
-        .thenWaitUntil(() -> h.assertTrue(level.areEntitiesActuallyLoadedAndTicking(remote), "Test visit did not reopen kennel"))
+        .thenWaitUntil(() -> {
+            boolean ready = level.areEntitiesActuallyLoadedAndTicking(remote);
+            if (!ready) reload.yieldToWorkers();
+            h.assertTrue(ready, "Test visit did not reopen kennel");
+        })
         .thenExecuteAfter(30, () -> {
-            h.assertTrue(level.getEntity(id) == null, "Reopening the kennel left a dismissed dog physically behind");
+            h.assertTrue(reload.joins.get() == 1 && level.getEntity(id) == null,
+                    "Reopening the kennel reloaded a dismissed dog or left it physically behind");
             returning[0] = CompanionSafetyTests.reconnect(h, owner);
             // GameTest's embedded player does not restore inventory on reconnect. Obtain a real replacement.
             command(returning[0], "frenchie whistle");
