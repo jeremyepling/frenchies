@@ -37,7 +37,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.concurrent.locks.LockSupport;
 
 import static net.j40climb.frenchies.test.CompanionTravelTests.disconnect;
 import static net.j40climb.frenchies.test.CompanionTravelTests.player;
@@ -490,7 +489,15 @@ final class CompanionWhistleTests {
                 // GameTest can sprint all 5,000 ticks in under two seconds. Pace only outstanding
                 // async work, returning every tick for the server to drain its own callbacks.
                 long remaining = TimeUnit.MILLISECONDS.toNanos(2) - (System.nanoTime() - lastPoll);
-                if (remaining > 0) LockSupport.parkNanos(remaining);
+                // Server work signals can consume a park permit before the interval elapses.
+                if (remaining > 0) {
+                    try {
+                        TimeUnit.NANOSECONDS.sleep(remaining);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new AssertionError("Interrupted during kennel reload", interrupted);
+                    }
+                }
                 lastPoll = System.nanoTime();
             }
         }
@@ -565,6 +572,7 @@ final class CompanionWhistleTests {
         .thenWaitUntil(() -> {
             boolean ready = level.areEntitiesActuallyLoadedAndTicking(remote);
             if (!ready) reload.yieldToWorkers();
+            else reload.mark("test visit ticking");
             h.assertTrue(ready, "Test visit did not reopen kennel");
         })
         .thenExecuteAfter(30, () -> {
