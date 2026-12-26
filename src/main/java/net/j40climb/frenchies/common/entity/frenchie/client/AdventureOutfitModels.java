@@ -23,6 +23,8 @@ import org.joml.Vector3f;
 public final class AdventureOutfitModels {
     private static final Identifier ATLAS = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID,
             "textures/entity/frenchie/adventure_outfits.png");
+    private static final Identifier HEADWEAR_DETAILS = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID,
+            "textures/entity/frenchie/headwear_details.png");
     private static final Identifier ASTRONAUT_ATLAS = Identifier.fromNamespaceAndPath(Frenchies.MOD_ID,
             "textures/entity/frenchie/astronaut_suit.png");
     private static final int INK = 0, IVORY = 1, GOLD = 2, ORANGE = 3, TEAL = 4, AQUA = 5,
@@ -43,6 +45,7 @@ public final class AdventureOutfitModels {
             new Point(-SCUBA_HALF_WIDTH, SCUBA_BOTTOM, SCUBA_BACK)
     };
     private final ModelPart parts = bake();
+    private final ModelPart details = bakeHeadwearDetails();
     private final ModelPart astronaut = bakeAstronaut();
 
     private static ModelPart bake() {
@@ -56,10 +59,7 @@ public final class AdventureOutfitModels {
         Shape mining = new Shape()
                 .box(ORANGE, -3.48F, -3.45F, -4.7F, 6.96F, 0.65F, 5.21F)
                 .box(GOLD, -3.06F, -4.72F, -3.96F, 6.12F, 1.35F, 4.26F)
-                .box(GOLD, -2.2F, -5.26F, -3.05F, 4.4F, 0.54F, 1.76F)
-                .box(INK, -1.35F, -4.95F, -4.85F, 2.7F, 1.9F, 1.3F)
-                .box(SILVER, -0.96F, -4.62F, -5.05F, 1.92F, 1.24F, 0.3F)
-                .box(IVORY, -0.64F, -4.43F, -5.15F, 1.28F, 0.84F, 0.18F);
+                .box(GOLD, -2.2F, -5.26F, -3.05F, 4.4F, 0.54F, 1.76F);
         Shape scuba = scubaFrame();
         Shape aviatorCap = new Shape()
                 .box(LEATHER, -3.15F, -4.35F, -3.9F, 6.3F, 1.5F, 4.0F)
@@ -68,7 +68,7 @@ public final class AdventureOutfitModels {
                 .box(LEATHER, 2.76F, -3.15F, -2.9F, 0.62F, 3.25F, 2.65F);
         aviatorCap.box(SUEDE, -3.45F, -0.28F, -2.45F, 0.7F, 0.54F, 1.6F)
                 .box(SUEDE, 2.75F, -0.28F, -2.45F, 0.7F, 0.54F, 1.6F);
-        goggles(aviatorCap, INK, LENS);
+        addAviatorGoggles(aviatorCap);
         Shape netherGoggles = new Shape()
                 .box(INK, -3.18F, -2.33F, -4.25F, 6.40F, 2.06F, 4.48F)
                 .box(LENS, -2.86F, -2.05F, -4.43F, 2.42F, 1.48F, 0.27F)
@@ -146,16 +146,9 @@ public final class AdventureOutfitModels {
         Shape courier = new Shape()
                 .box(INK, -3.12F, -4.36F, -4.02F, 6.24F, 1.76F, 4.35F)
                 .box(BLUE, -3.15F, -3.47F, -4.06F, 6.30F, 0.47F, 4.42F)
-                .box(INK, -3.31F, -4.72F, -4.26F, 6.62F, 1.07F, 2.98F)
                 .box(INK, -2.79F, -4.98F, -3.93F, 5.58F, 0.29F, 2.64F)
                 .box(INK, -2.98F, -3.04F, -4.95F, 5.96F, 0.42F, 1.01F)
-                .box(INK, -2.31F, -2.99F, -5.25F, 4.62F, 0.36F, 0.31F)
-                .box(GOLD, -0.94F, -4.57F, -4.41F, 1.88F, 1.09F, 0.17F)
-                .box(INK, -0.89F, -4.47F, -4.46F, 0.39F, 0.21F, 0.07F)
-                .box(INK, 0.50F, -4.47F, -4.46F, 0.39F, 0.21F, 0.07F)
-                .box(INK, -0.52F, -4.26F, -4.46F, 0.36F, 0.21F, 0.07F)
-                .box(INK, 0.16F, -4.26F, -4.46F, 0.36F, 0.21F, 0.07F)
-                .box(INK, -0.18F, -4.05F, -4.46F, 0.36F, 0.21F, 0.07F);
+                .box(INK, -2.31F, -2.99F, -5.25F, 4.62F, 0.36F, 0.31F);
         // A narrow leather bridge joins the two bags behind the shoulders.
         Shape harness = new Shape()
                 .box(LEATHER, -3.78F, -4.74F, 0.54F, 7.56F, 0.54F, 1.16F);
@@ -175,8 +168,9 @@ public final class AdventureOutfitModels {
         Shape engineer = new Shape()
                 .box(INK, -3.24F, -2.25F, -3.90F, 0.25F, 0.65F, 4.35F)
                 .box(INK, 2.99F, -2.25F, -3.90F, 0.25F, 0.65F, 4.35F)
-                .box(INK, -3.24F, -2.25F, 0.20F, 6.48F, 0.65F, 0.25F);
-        goggles(engineer, GOLD, LENS).add(mesh, "engineer");
+                .box(INK, -3.24F, -2.25F, 0.20F, 6.48F, 0.65F, 0.25F)
+                .box(GOLD, -0.64F, -2.33F, -4.05F, 1.28F, 0.61F, 0.46F);
+        engineer.add(mesh, "engineer");
         captain.add(mesh, "captain");
         mining.add(mesh, "mining");
         scuba.add(mesh, "scuba");
@@ -277,17 +271,35 @@ public final class AdventureOutfitModels {
         return frame;
     }
 
-    private static Shape goggles(Shape shape, int rim, int glass) {
+    // Each detail is painted directly on its supporting cube, at eight texels per model unit.
+    private static ModelPart bakeHeadwearDetails() {
+        MeshDefinition mesh = new MeshDefinition();
+        var frames = CubeListBuilder.create();
         for (float x : new float[]{-2.93F, 0.57F}) {
-            shape.box(rim, x, -2.9F, -4.25F, 2.36F, 2.05F, 0.67F)
-                    .box(glass, x + 0.31F, -2.60F, -4.42F, 1.74F, 1.45F, 0.3F)
+            frames.texOffs(0, 0).addBox(x, -2.9F, -4.25F, 2.36F, 2.05F, 0.67F);
+        }
+        mesh.getRoot().addOrReplaceChild("engineer", frames, PartPose.ZERO);
+        mesh.getRoot().addOrReplaceChild("mining", CubeListBuilder.create().texOffs(8, 0)
+                .addBox(-1.35F, -4.95F, -4.85F, 2.7F, 1.9F, 1.3F), PartPose.ZERO);
+        mesh.getRoot().addOrReplaceChild("courier", CubeListBuilder.create().texOffs(0, 6)
+                .addBox(-3.31F, -4.72F, -4.26F, 6.62F, 1.07F, 2.98F), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 32, 16).bakeRoot();
+    }
+
+    private static void addAviatorGoggles(Shape shape) {
+        for (float x : new float[]{-2.93F, 0.57F}) {
+            shape.box(INK, x, -2.9F, -4.25F, 2.36F, 2.05F, 0.67F)
+                    .box(LENS, x + 0.31F, -2.60F, -4.42F, 1.74F, 1.45F, 0.3F)
                     .box(IVORY, x + 0.51F, -2.46F, -4.46F, 0.63F, 0.23F, 0.07F);
         }
-        return shape.box(rim, -0.64F, -2.33F, -4.05F, 1.28F, 0.61F, 0.46F);
+        shape.box(INK, -0.64F, -2.33F, -4.05F, 1.28F, 0.61F, 0.46F);
     }
 
     void submit(String part, PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay) {
         collector.submitModelPart(parts.getChild(part), pose, RenderTypes.entityCutout(ATLAS), light, overlay, null);
+        if (details.hasChild(part)) {
+            collector.submitModelPart(details.getChild(part), pose, RenderTypes.entityCutout(HEADWEAR_DETAILS), light, overlay, null);
+        }
     }
 
     void submitAstronaut(String part, PoseStack pose, OrderedSubmitNodeCollector collector, int light, int overlay) {

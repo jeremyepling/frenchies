@@ -14,6 +14,8 @@ The mod loads its outfit geometry from [AdventureOutfitModels.java](../../../src
 
 ## What is here
 
+The Engineer lenses and reflections, Miner lamp face and Courier envelope are painted on the frames, housing and cap in `Headwear details.png`. Keep it in sync with `headwear_details.png` in the runtime texture folder. The three projects share this sheet. The Aviator goggles and Pirate hat use the main outfit atlas.
+
 - **Captain, Scuba, Mining, Winter, Nether, Astronaut, Aviator** are the automatic outfit looks. Captain keeps the standard muzzle and adds a fitted cap and short life jacket with a grab handle. Scuba includes four flippers and its air tank. Astronaut has a full suit and four boots, with its own `Astronaut suit.png` texture. Copy texture edits to `astronaut_suit.png` in the runtime texture folder. Astronaut and Scuba have separately editable clear panes. Keep every hat and helmet continuous across the top. The ears pass through the material in both walking and front pack poses. Astronaut uses a solid white crown and Scuba uses one uninterrupted clear glass pane.
 - **Explorer** and **Pirate** are previews for the structure-map gear. Both hold the same rolled map at the muzzle while the mouth is free. Pirate replaces the brown fedora with a gold-trimmed bicorne and an eye patch for buried treasure.
 - **Courier** shows the mail cap with its envelope badge. The parcel comes from the actual held bundle in the game.
