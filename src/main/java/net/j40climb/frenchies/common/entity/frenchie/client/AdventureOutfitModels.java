@@ -144,11 +144,8 @@ public final class AdventureOutfitModels {
         }
         pirate.box(IVORY, -0.54F, -3.20F, -4.55F, 1.08F, 0.24F, 0.12F);
         Shape courier = new Shape()
-                .box(INK, -3.12F, -4.36F, -4.02F, 6.24F, 1.76F, 4.35F)
-                .box(BLUE, -3.15F, -3.47F, -4.06F, 6.30F, 0.47F, 4.42F)
-                .box(INK, -2.79F, -4.98F, -3.93F, 5.58F, 0.29F, 2.64F)
-                .box(INK, -2.98F, -3.04F, -4.95F, 5.96F, 0.42F, 1.01F)
-                .box(INK, -2.31F, -2.99F, -5.25F, 4.62F, 0.36F, 0.31F);
+                .box(BLUE, -3.125F, -3.45F, -4.00F, 6.25F, 0.45F, 4.25F)
+                .box(INK, -3.125F, -3.00F, -5.25F, 6.25F, 0.40F, 5.50F);
         // A narrow leather bridge joins the two bags behind the shoulders.
         Shape harness = new Shape()
                 .box(LEATHER, -3.78F, -4.74F, 0.54F, 7.56F, 0.54F, 1.16F);
@@ -281,8 +278,10 @@ public final class AdventureOutfitModels {
         mesh.getRoot().addOrReplaceChild("engineer", frames, PartPose.ZERO);
         mesh.getRoot().addOrReplaceChild("mining", CubeListBuilder.create().texOffs(8, 0)
                 .addBox(-1.35F, -4.95F, -4.85F, 2.7F, 1.9F, 1.3F), PartPose.ZERO);
+        // Keep the envelope UVs while fitting the flat crown to the 6.25 by 4.25 band.
         mesh.getRoot().addOrReplaceChild("courier", CubeListBuilder.create().texOffs(0, 6)
-                .addBox(-3.31F, -4.72F, -4.26F, 6.62F, 1.07F, 2.98F), PartPose.ZERO);
+                .addBox(-3.31F, -4.52F, -3.365F, 6.62F, 1.07F, 2.98F,
+                        new CubeDeformation(-0.185F, 0, 0.635F)), PartPose.ZERO);
         return LayerDefinition.create(mesh, 32, 16).bakeRoot();
     }
 
