@@ -69,6 +69,7 @@ public class FrenchieRenderState extends LivingEntityRenderState {
     public boolean eyesUnderwater;
     public float endermanLook;
     public AdventureOutfit outfit = AdventureOutfit.NONE;
+    public boolean miningLampLit;
     public boolean adventureFlying;
     public boolean inNether;
     public float fanAngle;

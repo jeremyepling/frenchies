@@ -48,6 +48,9 @@ final class AdventureOutfitLayer extends RenderLayer<FrenchieRenderState, French
             } else if (state.outfit.hasHeadwear()) {
                 visor = state.outfit == AdventureOutfit.SCUBA || state.outfit == AdventureOutfit.ASTRONAUT;
                 clothes.submitHeadwear(state.outfit, poses, collector, light, overlay);
+                if (state.miningLampLit) {
+                    clothes.submitLampGlow(poses, collector, overlay);
+                }
                 if (state.outfit == AdventureOutfit.SCUBA && !state.hasBackpack) {
                     hosePort = poses.last().pose().transformPosition(new Vector3f(4.15F, 1.62F, -0.51F).div(16));
                 }

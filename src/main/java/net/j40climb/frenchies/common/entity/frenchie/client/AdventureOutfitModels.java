@@ -355,6 +355,15 @@ public final class AdventureOutfitModels {
         }
     }
 
+    void submitLampGlow(PoseStack poses, SubmitNodeCollector collector, int overlay) {
+        collector.order(3).submitCustomGeometry(poses, RenderTypes.entityTranslucentEmissive(ATLAS), (pose, vertices) -> {
+            // Match the painted 16 x 10 rim and 10 x 6 lens at eight texels per model unit.
+            // The emissive pass ignores the lightmap. Keep the dark housing under normal lighting.
+            glassQuad(pose, vertices, 0, overlay, -1F, -4.625F, 1F, -3.375F, -4.86F, 0x55FFB747);
+            glassQuad(pose, vertices, 0, overlay, -0.625F, -4.375F, 0.625F, -3.625F, -4.87F, 0xF2FFF3BF);
+        });
+    }
+
     private void submitScuba(PoseStack poses, SubmitNodeCollector collector, int light, int overlay) {
         var solid = collector.order(2);
         submit("scuba", poses, solid, light, overlay);
@@ -377,8 +386,8 @@ public final class AdventureOutfitModels {
         scubaPane(pose, vertices, light, overlay, Direction.DOWN, 0, 1, 5, 4);
         scubaPane(pose, vertices, light, overlay, Direction.UP, 3, 7, 6, 2);
         // Stepped highlights give the flat pane a pixelated reflection.
-        visorQuad(pose, vertices, light, overlay, -3.48F, -3.40F, -2.03F, -3.02F, SCUBA_FRONT - 0.02F, 0x76E6F9FF);
-        visorQuad(pose, vertices, light, overlay, -3.48F, -3.02F, -3.05F, -2.41F, SCUBA_FRONT - 0.02F, 0x64E6F9FF);
+        glassQuad(pose, vertices, light, overlay, -3.48F, -3.40F, -2.03F, -3.02F, SCUBA_FRONT - 0.02F, 0x76E6F9FF);
+        glassQuad(pose, vertices, light, overlay, -3.48F, -3.02F, -3.05F, -2.41F, SCUBA_FRONT - 0.02F, 0x64E6F9FF);
     }
 
     private static void scubaPane(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay,
@@ -395,7 +404,7 @@ public final class AdventureOutfitModels {
                 normal.getStepX(), normal.getStepY(), normal.getStepZ(), 0x24B1ECFF);
     }
 
-    private static void visorQuad(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay,
+    private static void glassQuad(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay,
                                   float left, float top, float right, float bottom, float z, int color) {
         glassVertex(pose, vertices, light, overlay, left, top, z, 0, 0, -1, color);
         glassVertex(pose, vertices, light, overlay, left, bottom, z, 0, 0, -1, color);
@@ -404,9 +413,9 @@ public final class AdventureOutfitModels {
     }
 
     private static void drawAstronautVisor(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay) {
-        visorQuad(pose, vertices, light, overlay, -3.42F, -3.51F, 3.42F, 2.79F, ASTRONAUT_VISOR_Z, 0x4DA8D9FF);
-        visorQuad(pose, vertices, light, overlay, -3.12F, -3.22F, -1.65F, -2.86F, ASTRONAUT_VISOR_Z - 0.02F, 0x92EBF5FF);
-        visorQuad(pose, vertices, light, overlay, -3.12F, -2.86F, -2.74F, -2.32F, ASTRONAUT_VISOR_Z - 0.02F, 0x79EBF5FF);
+        glassQuad(pose, vertices, light, overlay, -3.42F, -3.51F, 3.42F, 2.79F, ASTRONAUT_VISOR_Z, 0x4DA8D9FF);
+        glassQuad(pose, vertices, light, overlay, -3.12F, -3.22F, -1.65F, -2.86F, ASTRONAUT_VISOR_Z - 0.02F, 0x92EBF5FF);
+        glassQuad(pose, vertices, light, overlay, -3.12F, -2.86F, -2.74F, -2.32F, ASTRONAUT_VISOR_Z - 0.02F, 0x79EBF5FF);
     }
 
     private static void glassVertex(PoseStack.Pose pose, VertexConsumer vertices, int light, int overlay,

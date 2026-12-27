@@ -178,6 +178,7 @@ public class FrenchieRenderer extends MobRenderer<FrenchieEntity, FrenchieRender
         reusedState.eyesUnderwater = entity.isEyeInFluid(FluidTags.WATER);
         reusedState.endermanLook = entity.endermanLook(partialTick);
         reusedState.outfit = entity.adventureOutfit();
+        reusedState.miningLampLit = entity.miningLightLevel() > 0;
         reusedState.inNether = entity.level().dimension() == Level.NETHER;
         reusedState.adventureFlying = entity.adventureFlying();
         reusedState.fanAngle = entity.adventureFanAngle(partialTick);
