@@ -372,13 +372,48 @@ final class AdventureOutfitPlaytest {
         });
     }
 
-    private static boolean darkCave(Level level) {
-        if (!level.getBlockState(CAVE.above(3)).is(Blocks.STONE)) return false;
-        for (var pos : BlockPos.betweenClosed(CAVE, CAVE.above())) {
-            if (!level.getBlockState(pos).isAir() || level.getBrightness(LightLayer.SKY, pos) != 0
-                    || level.getBrightness(LightLayer.BLOCK, pos) != 0) return false;
+    private record CaveSample(BlockPos unexpectedBlock, int feetSky, int feetBlock, int headSky, int headBlock) {
+        static CaveSample read(Level level) {
+            BlockPos mismatch = null;
+            for (var pos : BlockPos.betweenClosed(CAVE.offset(-4, -1, -4), CAVE.offset(4, 5, 4))) {
+                boolean inside = Math.abs(pos.getX() - CAVE.getX()) <= 3 && Math.abs(pos.getZ() - CAVE.getZ()) <= 3
+                        && pos.getY() >= CAVE.getY() && pos.getY() <= CAVE.getY() + 2;
+                var state = level.getBlockState(pos);
+                if (inside ? !state.isAir() : !state.is(Blocks.STONE)) {
+                    mismatch = pos.immutable();
+                    break;
+                }
+            }
+            return new CaveSample(mismatch, level.getBrightness(LightLayer.SKY, CAVE),
+                    level.getBrightness(LightLayer.BLOCK, CAVE), level.getBrightness(LightLayer.SKY, CAVE.above()),
+                    level.getBrightness(LightLayer.BLOCK, CAVE.above()));
         }
-        return true;
+
+        boolean dark() {
+            return unexpectedBlock == null && feetSky == 0 && feetBlock == 0 && headSky == 0 && headBlock == 0;
+        }
+    }
+
+    private static final class CaveBaseline {
+        private long lastTick = Long.MIN_VALUE;
+        private int consecutive;
+        private CaveSample previous;
+
+        boolean ready(Level level, String side, boolean observerPresent) {
+            long tick = level.getGameTime();
+            var sample = CaveSample.read(level);
+            // Multiple polls can run in one server tick. A bad poll still breaks the streak.
+            if (!observerPresent || !sample.dark()) consecutive = 0;
+            else if (tick > lastTick) consecutive++;
+            if (!sample.equals(previous) || consecutive > 0 && tick > lastTick) {
+                com.mojang.logging.LogUtils.getLogger().info(
+                        "Mining cave {} tick={} consecutive={} observerPresent={} {}",
+                        side, tick, consecutive, observerPresent, sample);
+            }
+            previous = sample;
+            lastTick = tick;
+            return consecutive >= 3;
+        }
     }
 
     private static void mine(Playtest test, int[] dogId, int[] settle, boolean checkConfig) {
@@ -402,19 +437,22 @@ final class AdventureOutfitPlaytest {
             }
         });
         settleCaveLight(test, "carving");
-        test.server("Verify the dark cave before the baseline", player -> {
-            var level = PlaytestLevel.of(player);
-            Playtest.require(darkCave(level), "Cave is not dark after carving, sky="
-                    + level.getBrightness(LightLayer.SKY, CAVE) + " block=" + level.getBrightness(LightLayer.BLOCK, CAVE));
-        });
-        test.awaitClient("Wait for the dark room to reach the observer", mc ->
-                mc.player.blockPosition().closerThan(CAVE, 4) && darkCave(mc.level));
+        var serverBaseline = new CaveBaseline();
+        var clientBaseline = new CaveBaseline();
+        test.awaitServer("Wait for stable darkness in the sealed server cave", player ->
+                serverBaseline.ready(PlaytestLevel.of(player), "server", player.blockPosition().closerThan(CAVE, 4)));
+        test.awaitClient("Wait for stable darkness in the sealed client cave", mc ->
+                clientBaseline.ready(mc.level, "client", mc.player.blockPosition().closerThan(CAVE, 4)));
         fixedCaveCamera(test, settle);
-        test.screenshot("mining-cave-before-dog");
+        test.screenshot("mining-cave-before-dog", mc -> {
+            var sample = CaveSample.read(mc.level);
+            Playtest.require(sample.dark(), "The client cave changed before capture: " + sample);
+        });
         long[] stationedAt = new long[1];
         long[] nextSample = new long[1];
         test.server("Station the owner's Frenchie in the dark room", player -> {
-            Playtest.require(darkCave(PlaytestLevel.of(player)), "The cave changed before the dog arrived");
+            var sample = CaveSample.read(PlaytestLevel.of(player));
+            Playtest.require(sample.dark(), "The server cave changed before the dog arrived: " + sample);
             var dog = spawn(player, CAVE);
             dog.setNoAi(true); // Keep the light source fixed while normal outfit and lamp updates run.
             dogId[0] = dog.getId();
