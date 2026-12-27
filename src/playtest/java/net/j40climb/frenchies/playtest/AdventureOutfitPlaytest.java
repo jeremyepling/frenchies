@@ -524,8 +524,33 @@ final class AdventureOutfitPlaytest {
                 double disabled = wallBrightness(frames.resolve("mining-cave-config-off.png"));
                 Playtest.require(Math.abs(disabled - before) <= 5, "The cave stayed lit with the lamp disabled");
             });
+            test.server("Face the stationary Frenchie straight toward the helmet camera", player -> {
+                var dog = dog(player, dogId[0]);
+                requireStationaryMiner(dog);
+                dog.snapTo(dog.position(), 0, 0);
+                dog.setYBodyRot(0);
+                dog.setYHeadRot(0);
+            });
+            int[] previousFov = new int[1];
+            test.client("Use a close field of view for the helmet pair", mc -> {
+                previousFov[0] = mc.options.fov().get();
+                mc.options.fov().set(40);
+            });
+            captureMiningLens(test, dogId, settle, "mining-lens-off", 0);
+
             test.server("Restore the mining-light setting", player -> miningLightSetting(true));
             test.awaitServer("Wait for the dog to emit light again", player -> dog(player, dogId[0]).miningLightLevel() == 11);
+            captureMiningLens(test, dogId, settle, "mining-lens-on", 11);
+            test.client("Check that the lens lights up without brightening the helmet shell or face", mc -> {
+                Path frames = mc.gameDirectory.toPath().resolve("screenshots");
+                MiningLensSample off = MiningLensSample.read(frames.resolve("mining-lens-off.png"));
+                MiningLensSample on = MiningLensSample.read(frames.resolve("mining-lens-on.png"));
+                Playtest.require(on.lens() > off.lens() + 30
+                                && Math.abs(on.shell() - off.shell()) <= 10
+                                && Math.abs(on.face() - off.face()) <= 10,
+                        "Expected a brighter lens and steady adjacent surfaces: off=" + off + ", on=" + on);
+                mc.options.fov().set(previousFov[0]);
+            });
             fixedCaveCamera(test, settle);
             test.screenshot("mining-cave-config-on");
             test.client("Check that the cave lights up again after restoring the setting", mc -> {
@@ -553,6 +578,59 @@ final class AdventureOutfitPlaytest {
             Playtest.require(Math.abs(after - before) <= 5, "The rear cave wall stayed lit: " + before + " -> " + after);
         });
         restoreCamera(test);
+    }
+
+    private static void captureMiningLens(Playtest test, int[] dogId, int[] settle, String name, int light) {
+        test.awaitClient("Wait for " + name + " in the client render state", mc -> {
+            var dog = dog(mc, dogId[0], AdventureOutfit.MINING);
+            return dog != null && dog.miningLightLevel() == light && Math.abs(dog.yBodyRot) < 1
+                    && Math.abs(dog.getYHeadRot()) < 1;
+        });
+        test.client("Frame the center of the lens for " + name, mc -> {
+            // A standing adult facing south has the lens just over half a block above its feet.
+            Vec3 lens = Vec3.atBottomCenterOf(CAVE).add(0.024, 0.58, 0.45);
+            camera(mc, lens.add(0, 0, 1.05), lens);
+            settle[0] = mc.player.tickCount + 35;
+        });
+        test.awaitClient("Wait for the helmet camera to settle for " + name, mc -> mc.player.tickCount >= settle[0]);
+        test.screenshot(name, mc -> {
+            var dog = dog(mc, dogId[0], AdventureOutfit.MINING);
+            requireStationaryMiner(dog);
+            Playtest.require(dog.miningLightLevel() == light && Math.abs(dog.getYHeadRot()) < 1,
+                    "The helmet state or facing changed before capturing " + name);
+        });
+    }
+
+    private record MiningLensSample(double lens, double shell, double face) {
+        static MiningLensSample read(Path png) {
+            try {
+                var image = ImageIO.read(png.toFile());
+                int height = image.getHeight();
+                int x = image.getWidth() / 2;
+                int y = height / 2;
+                int radius = Math.max(1, height / 80);
+                // Use patches inside the lens, shell beside it, and forehead below the brim.
+                double lens = patch(image, x, y, radius);
+                double shell = (patch(image, x - height * 13 / 100, y, radius)
+                        + patch(image, x + height * 13 / 100, y, radius)) / 2;
+                double face = patch(image, x, y + height * 16 / 100, radius);
+                return new MiningLensSample(lens, shell, face);
+            } catch (IOException ex) {
+                throw new IllegalStateException("Cannot read helmet evidence " + png.getFileName(), ex);
+            }
+        }
+
+        private static double patch(java.awt.image.BufferedImage image, int centerX, int centerY, int radius) {
+            double sum = 0;
+            for (int y = centerY - radius; y <= centerY + radius; y++) {
+                for (int x = centerX - radius; x <= centerX + radius; x++) {
+                    int pixel = image.getRGB(x, y);
+                    sum += ((pixel >> 16 & 255) + (pixel >> 8 & 255) + (pixel & 255)) / 3.0;
+                }
+            }
+            int width = 2 * radius + 1;
+            return sum / (width * width);
+        }
     }
 
     private static void requireStationaryMiner(FrenchieEntity dog) {
