@@ -72,6 +72,9 @@ public final class Playtest {
             case "adventureswim" -> AdventureSwimPlaytest.steps(this);
             case "mininglight" -> AdventureOutfitPlaytest.miningLight(this);
             case "outfitfit" -> OutfitFitPlaytest.steps(this);
+            //? if fabric && >=26.3 && <26.4 {
+            /*case "scarfreview" -> OutfitReviewPlaytest.scarves(this);
+            *///?}
             //? if fabric {
             /*case "outfitreview" -> OutfitReviewPlaytest.steps(this);
             *///?}

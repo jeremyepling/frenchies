@@ -25,11 +25,14 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Set;
 
 public final class OutfitReviewPlaytest {
     private static final BlockPos FEET = new BlockPos(0, 235, 0);
     private static final Vec3 TARGET = Vec3.atBottomCenterOf(FEET).add(0, 0.40, 0);
+    private static final BlockPos SCARF_FEET = new BlockPos(0, 300, 0);
+    private static final View FRONT = new View("front", 0, 0);
     private static final View FRONT_QUARTER = new View("front-quarter", 42, 0.27);
     private static final View HIGH_FRONT_QUARTER = new View("high-front-quarter", 42, 0.70);
     private static final Set<String> HIGH_FRONT_QUARTER_LOOKS = Set.of(
@@ -37,23 +40,42 @@ public final class OutfitReviewPlaytest {
             "astronaut", "astronaut-bagged", "engineer", "nether");
     private static final View SIDE = new View("side", 90, 0);
     private static final View[] VIEWS = {
-            new View("front", 0, 0),
+            FRONT,
             FRONT_QUARTER,
             SIDE,
             new View("rear-quarter", 140, 0.27),
             new View("opposite-rear-quarter", -140, 0.27)
     };
+    private static final View[] SCARF_VIEWS = {
+            FRONT,
+            SIDE,
+            new View("top", 0, 1.28),
+            new View("bottom", 0, -1.28),
+            new View("low-front", 0, -0.33, 1.05)
+    };
+    private static final Look AVIATOR = new Look("aviator", AdventureOutfit.AVIATOR);
+    private static final Look WINTER = new Look("winter", AdventureOutfit.WINTER);
+    private static final Look WINTER_EXPLORER = new Look("winter-explorer", AdventureOutfit.WINTER,
+            ExplorerOutfit.EXPLORER, false, false, false);
+    private static final Look WINTER_PIRATE = new Look("winter-pirate", AdventureOutfit.WINTER,
+            ExplorerOutfit.PIRATE, false, false, false);
+    private static final Look WINTER_ENGINEER = new Look("winter-engineer", AdventureOutfit.WINTER,
+            ExplorerOutfit.NONE, true, false, false);
+    private static final Look WINTER_COURIER = new Look("winter-courier", AdventureOutfit.WINTER);
+    private static final Look[] SCARF_LOOKS = {
+            WINTER, AVIATOR, WINTER_EXPLORER, WINTER_PIRATE, WINTER_ENGINEER, WINTER_COURIER
+    };
     private static final Look[] LOOKS = {
             new Look("bare", AdventureOutfit.NONE),
             new Look("engineer", AdventureOutfit.NONE, ExplorerOutfit.NONE, true, false, false),
-            new Look("aviator", AdventureOutfit.AVIATOR),
+            AVIATOR,
             new Look("nether", AdventureOutfit.NETHER),
             new Look("captain-vest", AdventureOutfit.CAPTAIN, ExplorerOutfit.NONE, false, true, false),
             new Look("mining", AdventureOutfit.MINING),
             new Look("pirate", AdventureOutfit.NONE, ExplorerOutfit.PIRATE, false, false, false),
             new Look("explorer", AdventureOutfit.NONE, ExplorerOutfit.EXPLORER, false, false, false),
-            new Look("winter", AdventureOutfit.WINTER),
-            new Look("winter-explorer", AdventureOutfit.WINTER, ExplorerOutfit.EXPLORER, false, false, false),
+            WINTER,
+            WINTER_EXPLORER,
             new Look("scuba", AdventureOutfit.SCUBA),
             new Look("astronaut", AdventureOutfit.ASTRONAUT),
             new Look("saddlebags", AdventureOutfit.NONE, ExplorerOutfit.NONE, false, false, true)
@@ -72,6 +94,88 @@ public final class OutfitReviewPlaytest {
     private static int floatingRouteDog = -1;
     private static Look portraitLook;
     private static float portraitHeadYaw;
+    private static float portraitHeadPitch;
+
+    static void scarves(Playtest test) {
+        int[] id = new int[1];
+        Vec3 feet = Vec3.atBottomCenterOf(SCARF_FEET);
+        Vec3 target = feet.add(0, 0.40, 0);
+        test.server("Stage a standing Frenchie with open space beneath the scarf", player -> {
+            var level = PlaytestLevel.of(player).getServer().overworld();
+            level.setBlockAndUpdate(SCARF_FEET.offset(5, -1, 5), Blocks.SMOOTH_STONE.defaultBlockState());
+            player.teleportTo(level, 5.5, SCARF_FEET.getY(), 5.5, Set.of(), 180, 0, true);
+            player.setGameMode(GameType.CREATIVE);
+            level.getServer().setWeatherParameters(6000, 0, false, false);
+            level.getServer().getCommands().performPrefixedCommand(
+                    level.getServer().createCommandSourceStack().withLevel(level), "time set noon");
+            for (BlockPos pos : BlockPos.betweenClosed(SCARF_FEET.offset(-2, -2, -2), SCARF_FEET.offset(2, 2, 2))) {
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+            var dog = FrenchieRegistry.FRENCHIE.get().create(level, EntitySpawnReason.COMMAND);
+            Playtest.require(dog != null, "Could not create the scarf portrait Frenchie");
+            dog.setAge(0);
+            dog.setNoAi(true);
+            dog.setNoGravity(true);
+            dog.setPersistenceRequired();
+            dog.snapTo(feet, 0, 0);
+            Playtest.require(level.addFreshEntity(dog), "Could not place the scarf portrait Frenchie");
+            id[0] = dog.getId();
+        });
+        for (var coat : FrenchieVariant.values()) {
+            String coatName = coat.name().toLowerCase(Locale.ROOT);
+            test.server("Set the scarf dog's coat to " + coatName, player -> {
+                var dog = (FrenchieEntity) PlaytestLevel.of(player).getEntity(id[0]);
+                Playtest.require(dog != null, "The scarf portrait Frenchie disappeared");
+                dog.setVariant(coat);
+            });
+            test.awaitClient("Track the " + coatName + " scarf portrait Frenchie", mc ->
+                    mc.level.getEntity(id[0]) instanceof FrenchieEntity dog && dog.getVariant() == coat);
+            for (var look : SCARF_LOOKS) {
+                captureScarfPose(test, id, feet, target, coatName, look, "head-up", -30F);
+                captureScarfPose(test, id, feet, target, coatName, look, "head-down", 35F);
+            }
+        }
+        test.client("Clear the scarf portrait state", mc -> {
+            if (mc.level.getEntity(id[0]) instanceof FrenchieEntity dog) dog.syncParcel(ItemStack.EMPTY);
+            portraitDog = -1;
+            portraitLook = null;
+            portraitHeadPitch = 0;
+            mc.setCameraEntity(mc.player);
+        });
+    }
+
+    private static void captureScarfPose(Playtest test, int[] id, Vec3 feet, Vec3 target, String coat,
+                                         Look look, String pose, float pitch) {
+        String portrait = coat + "-" + look.name + "-" + pose;
+        test.client("Stage scarf portrait " + portrait, mc -> {
+            var dog = (FrenchieEntity) mc.level.getEntity(id[0]);
+            Playtest.require(dog != null && dog.position().distanceToSqr(feet) < 0.01,
+                    "The scarf portrait Frenchie moved out of frame");
+            portraitDog = id[0];
+            portraitLook = look;
+            portraitHeadYaw = 0;
+            portraitHeadPitch = pitch;
+            boolean courier = look == WINTER_COURIER;
+            dog.syncParcel(courier ? CourierParcel.parcel() : ItemStack.EMPTY);
+            var renderer = (FrenchieRenderer) mc.getEntityRenderDispatcher().getRenderer(dog);
+            var state = renderer.createRenderState();
+            renderer.extractRenderState(dog, state, 0);
+            Playtest.require(state.outfit == look.outfit && state.explorerOutfit == look.map && !state.isSitting
+                            && state.logisticsAssigned == look.engineer && state.carryingParcel == courier,
+                    "The renderer did not receive the standing scarf outfit for " + portrait);
+            var model = renderer.getModel();
+            model.setupAnim(state);
+            var head = model.root().getChild("root").getChild("body").getChild("head");
+            Playtest.require(Math.abs(head.xRot - Math.toRadians(pitch)) < 0.01,
+                    "The outfit model did not apply the requested head tilt for " + portrait);
+        });
+        for (View view : SCARF_VIEWS) {
+            test.client("Frame the " + view.name + " scarf portrait", mc ->
+                    AdventureOutfitPlaytest.camera(mc, target.add(view.offset()), target));
+            test.settleFrames(4);
+            test.screenshot("scarf-review-" + portrait + "-" + view.name);
+        }
+    }
 
     static void steps(Playtest test) {
         int[] id = new int[1];
@@ -291,13 +395,16 @@ public final class OutfitReviewPlaytest {
         state.logisticsAssigned = look.engineer;
         state.hasVest = look.vest;
         state.hasBackpack = look.bags;
-        state.bagColor = bagColors.main();
-        state.flapColor = bagColors.accent();
+        if (look.bags) {
+            state.bagColor = bagColors.main();
+            state.flapColor = bagColors.accent();
+        }
         state.captain = false;
         state.adventureFlying = false;
         state.fanAngle = 0;
         state.dragonDuckTime = 0;
-        state.bodyRot = state.xRot = 0;
+        state.bodyRot = 0;
+        state.xRot = portraitHeadPitch;
         state.yRot = portraitHeadYaw;
         state.walkAnimationSpeed = 0;
         state.idleAnimationState.stop();
@@ -312,10 +419,14 @@ public final class OutfitReviewPlaytest {
         }
     }
 
-    private record View(String name, double degrees, double rise) {
+    private record View(String name, double degrees, double rise, double distance) {
+        private View(String name, double degrees, double rise) {
+            this(name, degrees, rise, 1.30);
+        }
+
         private Vec3 offset() {
             double yaw = Math.toRadians(degrees);
-            double radius = Math.sqrt(1.30 * 1.30 - rise * rise);
+            double radius = Math.sqrt(distance * distance - rise * rise);
             return new Vec3(radius * Math.sin(yaw), rise, radius * Math.cos(yaw));
         }
     }

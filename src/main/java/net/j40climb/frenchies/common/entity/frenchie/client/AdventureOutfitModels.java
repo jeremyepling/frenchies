@@ -181,9 +181,9 @@ public final class AdventureOutfitModels {
         flipper.add(mesh, "flipper");
         airTank.add(mesh, "air_tank");
         // Wrap past the underside of the chest. The front pack only exposes the head.
-        scarf(7.08F, 0.70F).add(mesh, "scarf");
-        scarf(7.08F, 0.91F).add(mesh, "winter_scarf");
-        scarf(5.02F, 0.70F).add(mesh, "packed_scarf");
+        scarf(7.08F, -5.46F, 0.62F).add(mesh, "scarf");
+        scarf(7.08F, -5.46F, 0.83F).add(mesh, "winter_scarf");
+        scarf(5.02F, -5.54F, 0.70F).add(mesh, "packed_scarf");
         scarfTail.add(mesh, "scarf_tail");
         explorer.add(mesh, "explorer");
         pirate.add(mesh, "pirate");
@@ -191,11 +191,11 @@ public final class AdventureOutfitModels {
         return LayerDefinition.create(mesh, 128, 128).bakeRoot();
     }
 
-    private static Shape scarf(float height, float bandDepth) {
-        // Stay 0.04 model units above the coat. Both trim colors follow the same contour.
-        float stripeZ = -5.54F + bandDepth;
+    private static Shape scarf(float height, float frontZ, float bandDepth) {
+        // Start just behind the chest face at -5.50 so only the rim shows. The pack has no chest mesh.
+        float stripeZ = frontZ + bandDepth;
         return new Shape()
-                .box(RED, -3.54F, -4.29F, -5.54F, 7.08F, height, bandDepth)
+                .box(RED, -3.54F, -4.29F, frontZ, 7.08F, height, bandDepth)
                 .box(IVORY, -3.54F, -4.29F, stripeZ, 7.08F, height, 0.18F)
                 .box(RED, -3.54F, -4.29F, stripeZ + 0.18F, 7.08F, height, 0.18F)
                 .box(RED, 3.50F, -3.62F, -5.46F, 0.96F, 1.32F, 1.08F);
