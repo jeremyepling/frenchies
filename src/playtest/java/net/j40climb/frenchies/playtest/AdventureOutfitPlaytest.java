@@ -64,7 +64,8 @@ import static net.j40climb.frenchies.playtest.SwimPool.deepPool;
 
 /** Real client captures of adventure gear following the server's normal context checks. */
 final class AdventureOutfitPlaytest {
-    private static final BlockPos CAVE = new BlockPos(5, -52, 5);
+    // Keep the floor, walls and full roof in one section, clear of the flat world's terrain.
+    private static final BlockPos CAVE = new BlockPos(5, 132, 5);
     private static final BlockPos POOL_DECK = POOL.offset(0, 7, 1);
     private static final BlockPos SNOW = new BlockPos(5, 210, 5);
     private static final BlockPos NETHER = new BlockPos(5, 39, 5);
@@ -417,17 +418,14 @@ final class AdventureOutfitPlaytest {
     }
 
     private static void mine(Playtest test, int[] dogId, int[] settle, boolean checkConfig) {
-        test.server("Fill the cave with stone except for the observer", player -> {
+        test.server("Build a solid stone enclosure with the observer on the roof", player -> {
             ServerLevel level = PlaytestLevel.of(player).getServer().overworld();
             prepareObserver(player);
-            var observer = CAVE.south(2);
-            teleport(player, level, observer);
             level.getServer().setWeatherParameters(6000, 0, false, false);
-            // Force a real light transition even when the future room starts as sunlit air.
             for (BlockPos pos : BlockPos.betweenClosed(CAVE.offset(-4, -1, -4), CAVE.offset(4, 5, 4))) {
-                boolean pocket = pos.equals(observer) || pos.equals(observer.above());
-                level.setBlock(pos, (pocket ? Blocks.AIR : Blocks.STONE).defaultBlockState(), Block.UPDATE_ALL);
+                level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
             }
+            teleport(player, level, CAVE.above(6));
         });
         settleCaveLight(test, "stone fill");
         test.server("Carve the enclosed cave", player -> {
@@ -437,6 +435,8 @@ final class AdventureOutfitPlaytest {
             }
         });
         settleCaveLight(test, "carving");
+        test.server("Enter the sealed cave after carving", player ->
+                teleport(player, PlaytestLevel.of(player), CAVE.south(2)));
         var serverBaseline = new CaveBaseline();
         var clientBaseline = new CaveBaseline();
         test.awaitServer("Wait for stable darkness in the sealed server cave", player ->
