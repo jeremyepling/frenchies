@@ -1,0 +1,59 @@
+FRENCHIES    /    Adventure films
+Minecraft 26.3 Fabric    •    Frenchies 0.0.44
+
+The on-screen lines are baked into both films. The voiceover below is optional.
+Both films use Switchback, an original instrumental generated with Sound.
+
+
+14 SECONDS    /    QUICK CUT
+
+00.0–01.5    Meet your captain
+             Open on the Frenchie in a life vest with Alex at the oars.
+01.5–03.0    Dive below the waves
+             Follow the diving helmet past the coral.
+03.0–04.5    His lamp lights the cave
+             Follow the light across the ore as he trots past.
+04.5–06.0    Brave the End
+             Cut to the spacesuit against the obsidian pillars.
+06.0–07.5    Snow day
+             The scarfed Frenchie dives in and pops up in a puff of snow.
+07.5–09.5    Send a bundle to a friend
+             Follow the bundle from the courier to the other player.
+09.5–11.7    Time for fetch
+             Show the throw, the pickup and the return to the player.
+11.7–12.5    The two Frenchies jump together.
+12.5–14.0    Frenchies
+             Cut to the Lantern Mine thumbnail. A glint crosses the title, then the artwork holds.
+
+Optional voiceover
+“By boat, by sea, through caves and the End. A dive in the snow, a delivery for a friend, and there’s still time for fetch.”
+
+
+26 SECONDS    /    FULL STORY
+
+00.0–02.5    Meet your captain
+02.5–04.5    Dive below the waves
+04.5–07.0    His lamp lights the cave
+07.0–08.5    Brave the End
+08.5–10.5    Snow day
+             Follow the scarfed Frenchie into the snow and hold for the puff of powder.
+10.5–12.0    Show him a treasure map
+             Let the player show the map before the pirate hat appears.
+12.0–14.5    Sniff out buried treasure
+             Hold on the paws kicking up sand. The chest stays buried.
+14.5–17.0    Explorer map? Follow his lead
+             A different map brings out the explorer hat and rolled map.
+17.0–21.0    Send a bundle to a friend
+             Show the bundle in the dog’s mouth, then in the recipient’s hand.
+21.0–23.7    Time for fetch
+             Follow the throw through to the toy coming back.
+23.7–24.5    The two Frenchies jump together.
+24.5–26.0    Frenchies
+             Cut to the Lantern Mine thumbnail. A glint crosses the title, then the artwork holds.
+
+Optional voiceover
+“Your Frenchie called dibs on the bow. He’ll dive with you, light up
+a dark cave and follow you to the End. Snow? Headfirst, of course.
+Show him a treasure map and he’ll sniff out the spot. With an explorer
+map, he leads the way. He’ll even deliver a bundle to a friend.
+His favorite thing to bring back? That ball.”

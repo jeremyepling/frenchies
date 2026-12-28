@@ -1,0 +1,282 @@
+{
+  "schema": 1,
+  "title": "Frenchies",
+  "mod": "frenchies",
+  "edition": "switchback-glow-0.0.44",
+  "revision": "a61e93900bdec14f31e2d7c1198c03b7b18dec33",
+  "target": "26.3-fabric",
+  "encoder": "e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1",
+  "thumbnail": "Frenchies-Thumbnail.png",
+  "palette": {
+    "ink": "FFF2D4",
+    "shade": "724039",
+    "edge": "1C101B",
+    "face": "311F2A",
+    "rim": "AB6A50",
+    "drop": "160D17"
+  },
+  "captions": {
+    "type0": {
+      "text": "Meet your captain",
+      "position": "bottom-left"
+    },
+    "type1": {
+      "text": "Dive below the waves",
+      "position": "bottom-left"
+    },
+    "type2": {
+      "text": "His lamp lights the cave",
+      "position": "bottom-left"
+    },
+    "type3": {
+      "text": "Brave the End",
+      "position": "bottom-left"
+    },
+    "type4": {
+      "text": "Snow day",
+      "position": "bottom-left"
+    },
+    "type5": {
+      "text": "Send a bundle to a friend",
+      "position": "bottom-left"
+    },
+    "type7": {
+      "text": "Show him a treasure map",
+      "position": "top-right"
+    },
+    "type8": {
+      "text": "Sniff out buried treasure",
+      "position": "bottom-left"
+    },
+    "type9": {
+      "text": "Explorer map? Follow his lead",
+      "position": "bottom-left"
+    },
+    "type10": {
+      "text": "Time for fetch",
+      "position": "bottom-left"
+    }
+  },
+  "films": [
+    {
+      "name": "Frenchies-Quick",
+      "music": "Switchback-14s.m4a",
+      "cuts": [
+        {
+          "clip": "captain-rowing-2af9916f0554a247.mp4",
+          "start": 4,
+          "frames": 45,
+          "caption": "type0"
+        },
+        {
+          "clip": "reef-9c3729a0ad39ae68.mp4",
+          "start": 7,
+          "frames": 45,
+          "caption": "type1"
+        },
+        {
+          "clip": "lamp14.mp4",
+          "start": 0,
+          "frames": 45,
+          "caption": "type2"
+        },
+        {
+          "clip": "moon-29c93b063bfb5df0.mp4",
+          "start": 0,
+          "frames": 45,
+          "caption": "type3"
+        },
+        {
+          "clip": "snow14.mp4",
+          "start": 0,
+          "frames": 45,
+          "caption": "type4"
+        },
+        {
+          "clip": "send-a88a5851b1145f1d.mp4",
+          "start": 2,
+          "frames": 20,
+          "caption": "type5"
+        },
+        {
+          "clip": "parcel-dfc5c6358d901b67.mp4",
+          "start": 10,
+          "frames": 20,
+          "caption": "type5"
+        },
+        {
+          "clip": "parcel-1831936849d7d89b.mp4",
+          "start": 0,
+          "frames": 20,
+          "caption": null
+        },
+        {
+          "clip": "fetch-owner-f837f44defac158e.mp4",
+          "start": 20,
+          "frames": 24,
+          "caption": "type10"
+        },
+        {
+          "clip": "fetch-owner-b80b113ecd83f88a.mp4",
+          "start": 10,
+          "frames": 30,
+          "caption": "type10"
+        },
+        {
+          "clip": "fetch-owner-157523c3a43f3484.mp4",
+          "start": 0,
+          "frames": 12,
+          "caption": null
+        },
+        {
+          "clip": "jump.mp4",
+          "start": 0,
+          "frames": 24,
+          "caption": null
+        },
+        {
+          "clip": "card.mp4",
+          "start": 0,
+          "frames": 45,
+          "caption": "title"
+        }
+      ]
+    },
+    {
+      "name": "Frenchies-Adventure",
+      "music": "Switchback-26s.m4a",
+      "cuts": [
+        {
+          "clip": "captain-rowing-daadec2af905766a.mp4",
+          "start": 0,
+          "frames": 75,
+          "caption": "type0"
+        },
+        {
+          "clip": "reef-9c3729a0ad39ae68.mp4",
+          "start": 0,
+          "frames": 60,
+          "caption": "type1"
+        },
+        {
+          "clip": "lamp26.mp4",
+          "start": 0,
+          "frames": 75,
+          "caption": "type2"
+        },
+        {
+          "clip": "moon-29c93b063bfb5df0.mp4",
+          "start": 0,
+          "frames": 45,
+          "caption": "type3"
+        },
+        {
+          "clip": "snow26.mp4",
+          "start": 0,
+          "frames": 60,
+          "caption": "type4"
+        },
+        {
+          "clip": "pirate-owner-42951fa3a9eed081.mp4",
+          "start": 0,
+          "frames": 45,
+          "caption": "type7"
+        },
+        {
+          "clip": "pirate-owner-4a2e08dd70b1ceea.mp4",
+          "start": 0,
+          "frames": 75,
+          "caption": "type8"
+        },
+        {
+          "clip": "explorer-owner-6dd7ce2ac65b9437.mp4",
+          "start": 0,
+          "frames": 75,
+          "caption": "type9"
+        },
+        {
+          "clip": "send-a88a5851b1145f1d.mp4",
+          "start": 0,
+          "frames": 30,
+          "caption": "type5"
+        },
+        {
+          "clip": "parcel-98f6a80eed2f8b34.mp4",
+          "start": 0,
+          "frames": 45,
+          "caption": "type5"
+        },
+        {
+          "clip": "parcel-04040bdb85ac157a.mp4",
+          "start": 0,
+          "frames": 45,
+          "caption": null
+        },
+        {
+          "clip": "fetch-owner-f837f44defac158e.mp4",
+          "start": 6,
+          "frames": 36,
+          "caption": "type10"
+        },
+        {
+          "clip": "fetch-owner-b80b113ecd83f88a.mp4",
+          "start": 6,
+          "frames": 33,
+          "caption": "type10"
+        },
+        {
+          "clip": "fetch-owner-157523c3a43f3484.mp4",
+          "start": 0,
+          "frames": 12,
+          "caption": null
+        },
+        {
+          "clip": "jump.mp4",
+          "start": 0,
+          "frames": 24,
+          "caption": null
+        },
+        {
+          "clip": "card.mp4",
+          "start": 0,
+          "frames": 45,
+          "caption": "title"
+        }
+      ]
+    }
+  ],
+  "sources": {
+    "captain-rowing-2af9916f0554a247.mp4": "52f387263c4b8a5fa88c8ecad2d9acf253e41074673b0cfd71e2cf1fd7ab32a3",
+    "captain-rowing-daadec2af905766a.mp4": "3d349f9b1f02999fa3ff3e18ed5c3caa24c1022a2b1a190289765503b9729427",
+    "card.mp4": "908c9a2ccf7c51dd78810d87c0731bd24782d27b29e5e9d763de0d715ea71f73",
+    "explorer-owner-6dd7ce2ac65b9437.mp4": "7fa7ce670cadfd41c61a998ffe342ecf41319f66a203ab9f62f7b6a48cd84cff",
+    "fetch-owner-157523c3a43f3484.mp4": "25b3dfd9e7b651af51d390b4c90dac344bb85c3eb9459d3af16716ca96463643",
+    "fetch-owner-b80b113ecd83f88a.mp4": "873d15b8ed87510f45b545422e9c87f6b7f8d7d492802b5895154fcbb73850a8",
+    "fetch-owner-f837f44defac158e.mp4": "3aa26da437b7c6acbb0177b988bd784b6443e2d77d796cd9fa2c97d2ca6de68a",
+    "Frenchies-Thumbnail.png": "ae7231f96e25352a0f1a1cbab4a47cc1e6d6e02fbe14e530b79d795843eff1f8",
+    "jump.mp4": "a47dabac18d4b5b176a7f7ab20686dbec88af8a0129f54b4100cb8507e109d49",
+    "lamp14.mp4": "cf95d31fc77efbf352f61bfd68ee8ad8b156e310f0a5a949a8f576961d8b4c3f",
+    "lamp26.mp4": "e24989fedf75d7c784a85e7405caf4de692e8be822f9a3eb2fddd3a28b44136b",
+    "moon-29c93b063bfb5df0.mp4": "26b8fcf6ec7772af368e36fc33d6915442ff0aec65dc1ab578e2fdbf5640b4c3",
+    "parcel-04040bdb85ac157a.mp4": "e6021eee53fad7cb869101b057931eeb2579253544e0837bdda86336872c4ec5",
+    "parcel-1831936849d7d89b.mp4": "f9df0e820281574e8264731ecab33a9eac19f446ec6c04f8e73508a1a195700a",
+    "parcel-98f6a80eed2f8b34.mp4": "ded6780ab770b89d5da54a571290d4d63d66adaa25dbeccdbc1a7a064c315ce7",
+    "parcel-dfc5c6358d901b67.mp4": "1ee736ecdfdeb386afeb7156d417f12b11913a52700a688f0850fd0aabf1ed2c",
+    "pirate-owner-42951fa3a9eed081.mp4": "2d4182cdca16fb8aad6740ea621e8404bfc1a778279e32e81d77f163ac120b97",
+    "pirate-owner-4a2e08dd70b1ceea.mp4": "10943460e1b894947f3388070f648ac2d69fb009456402e8fa6589eafebf1b0e",
+    "reef-9c3729a0ad39ae68.mp4": "f2ceb667c82dd277f3ad6ba0ca8505328e454104101cc37139bb3671f683d37d",
+    "send-a88a5851b1145f1d.mp4": "0fb79aef4dbfd4d199eda4842d394bcf8661286289665e134b5d4995ead65c10",
+    "snow14.mp4": "c408f44bc88b1b3db0a9d13d3be37e0a813af76995bc2ae3e979dc302e29ac0a",
+    "snow26.mp4": "6457eca537ac6fe0122a97e78316dce242975c7faa4d03ad6ce05fe215635bc0",
+    "Switchback-14s.m4a": "0238291b2372f8a9901fa3baa000319b2fe36c1cbe08a559134ec15d75c459ff",
+    "Switchback-26s.m4a": "f36c733556a442a75cfa2083f4f48e9567a99b2584dd6aecd8a85e5646f403c1"
+  },
+  "approved": {
+    "Frenchies-Adventure.mp4": "d73c4f99bba93768b8efd33031290128556a964c8cae7070b9c30f940d8a8258",
+    "Frenchies-Adventure.srt": "497076ce426b8d45237054f65d8d37d9cd43843711ef9613d85cf10b2a04114c",
+    "Frenchies-Quick.mp4": "e04b6167bca72fd66a1b4c42f4bccd33bd00724fb73844c05e98ef91c3aee5dd",
+    "Frenchies-Quick.srt": "768d8d254fc1827804938ab19b75953e572b911ff5a465e9cf7fb80aaf2a36b5",
+    "Frenchies-Thumbnail.png": "ae7231f96e25352a0f1a1cbab4a47cc1e6d6e02fbe14e530b79d795843eff1f8",
+    "Script.txt": "7acec2336e228112a33442bf8e4a5ff46d4c5e9cd4ba6d89c682030c3d4cc830"
+  }
+}
