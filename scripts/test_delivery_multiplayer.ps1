@@ -8,6 +8,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
+if ($IsWindows -and (
+        $env:MINECRAFT_PLAYTEST_INPUT -cne 'hidden' -or $env:ALSOFT_DRIVERS -cne 'null' -or
+        $env:JAVA_TOOL_OPTIONS -cnotmatch '(?:^|\s)"-javaagent:[^"]+[\\/]mouse\.jar=hidden"(?:\s|$)')) {
+    throw 'Run through workspace/Invoke-MinecraftCheck.ps1 -Kind ScriptedClient with the hidden input and audio guard.'
+}
 $checkout = Split-Path $PSScriptRoot -Parent
 $targetDir = Join-Path $checkout "versions/${Target}-neoforge"
 $project = ":${Target}-neoforge"
@@ -88,7 +93,7 @@ try {
         try {
             foreach ($role in $roles) {
                 $processes += Start-Process -FilePath $env:ComSpec -WorkingDirectory $launchDir `
-                    -ArgumentList '/d', '/c', "runDelivery$role.cmd" -WindowStyle Hidden -PassThru `
+                    -ArgumentList '/d', '/c', "runDelivery$role.cmd" -NoNewWindow -PassThru `
                     -RedirectStandardOutput (Join-Path $root "$role-$phase.log") -RedirectStandardError (Join-Path $root "$role-$phase.err")
                 if ($role -eq 'Server') {
                     while (!(Test-Path -LiteralPath (Join-Path $root "ready-$phase"))) {
