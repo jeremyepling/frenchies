@@ -45,6 +45,7 @@ import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 //? if >=26.1 {
 import net.minecraft.world.level.storage.TagValueInput;
 //?}
@@ -579,6 +580,12 @@ final class FrenchieDeliveryGameTests {
         sender.gameMode.destroyBlock(pos);
         h.assertTrue(level.getBlockEntity(pos) == box, "A visitor broke the mailbox through normal player block removal");
         sender.snapTo(dog.position().add(0, 0, -1), 0, 0);
+        var comparator = pos.south();
+        if (outcome.equals("offline")) {
+            level.setBlockAndUpdate(comparator, Blocks.COMPARATOR.defaultBlockState()
+                    .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+            expectMailSignal(h, comparator, 0);
+        }
         var previous = parcel();
         previous.set(DataComponents.CUSTOM_NAME, Component.literal("Earlier delivery"));
         if (!outcome.equals("removed")) box.setItem(0, previous.copy());
@@ -593,7 +600,7 @@ final class FrenchieDeliveryGameTests {
         order(sender, dog, "send " + address);
         h.assertTrue(dog.isDelivering() && sender.getMainHandItem().isEmpty() && ItemStack.matches(dog.getParcel(), expected),
                 "Confirming mailbox delivery did not transfer the exact bundle to the courier");
-        h.startSequence()
+        var sequence = h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(level.getEntity(id) == null, "Courier never entered transit"))
                 .thenExecute(() -> {
                     if (outcome.equals("removed")) {
@@ -636,7 +643,34 @@ final class FrenchieDeliveryGameTests {
                         }
                     }
                     disconnect(sender);
-                }).thenSucceed();
+                });
+        if (outcome.equals("offline")) {
+            // Read the wired output, without forcing a neighbor update after delivery or collection.
+            sequence.thenWaitUntil(() -> expectMailSignal(h, comparator, 2))
+                    .thenExecute(() -> h.assertTrue(ItemStack.matches(box.removeItem(1, 1), expected),
+                            "Collection must remove the delivered Bundle"))
+                    .thenWaitUntil(() -> expectMailSignal(h, comparator, 1))
+                    .thenExecute(() -> {
+                        for (int slot = 1; slot <= 13; slot++) box.setItem(slot, new ItemStack(Items.STONE, 64));
+                    })
+                    .thenWaitUntil(() -> expectMailSignal(h, comparator, 8))
+                    .thenExecute(() -> {
+                        for (int slot = 14; slot < box.getContainerSize(); slot++) box.setItem(slot, new ItemStack(Items.STONE, 64));
+                    })
+                    .thenWaitUntil(() -> expectMailSignal(h, comparator, 15))
+                    .thenExecute(() -> {
+                        for (int slot = 0; slot < box.getContainerSize(); slot++) box.removeItem(slot, 64);
+                    })
+                    .thenWaitUntil(() -> expectMailSignal(h, comparator, 0));
+        }
+        sequence.thenSucceed();
+    }
+
+    private static void expectMailSignal(GameTestHelper h, BlockPos comparator, int expected) {
+        var level = h.getLevel();
+        h.assertTrue(level.getBlockState(comparator).is(Blocks.COMPARATOR), "Mailbox comparator missing");
+        int actual = level.getSignal(comparator, Direction.NORTH);
+        h.assertTrue(actual == expected, "Mailbox comparator expected " + expected + " but read " + actual);
     }
 
     static void disconnectedRecipient(GameTestHelper h) {

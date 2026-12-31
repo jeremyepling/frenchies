@@ -54,6 +54,10 @@ Send a bundle across dimensions with a four-legged courier. Your Frenchie can si
 
 ![A Frenchie takes a bundle and delivers it to the player’s bed.](docs/media/special-delivery.gif)
 
+For a round trip, place your own Mailbox and send the bundle to your name in the delivery menu. Your Frenchie leaves the bundle inside and comes back to you. If the box is full, the dog brings it back.
+
+Point a redstone comparator away from the Mailbox to read its 27 slots like a barrel. An empty box gives 0, one bundle gives 1 and a full box gives 15. Put a lamp right against the comparator output to catch even the first letter. Only the owner can open the Mailbox and hoppers cannot take the mail.
+
 [Meet your Frenchie](docs/player-guide.md#meet-your-frenchie) · [Build an agility course](docs/player-guide.md#build-an-agility-course) · [Toys and treats](docs/item-interactions.md)
 
 ## A little help around the base

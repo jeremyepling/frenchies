@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -54,6 +55,20 @@ public final class MailboxBlock extends Block implements EntityBlock {
     }
 
     @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    //? if >=26.1 {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
+    //?} else {
+    /*protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    *///?}
+        return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
+    }
+
+    @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (level instanceof ServerLevel serverLevel && placer instanceof Player player
@@ -72,12 +87,18 @@ public final class MailboxBlock extends Block implements EntityBlock {
         return InteractionResult.SUCCESS;
     }
 
-    //? if <26.1 {
+    //? if >=26.1 {
+    @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+        net.minecraft.world.Containers.updateNeighboursAfterDestroy(state, level, pos);
+    }
+    //?} else {
     /*@Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
         if (!state.is(next.getBlock()) && !level.isClientSide() && level.getBlockEntity(pos) instanceof MailboxBlockEntity box) {
             box.unregister();
             net.minecraft.world.Containers.dropContents(level, pos, box);
+            level.updateNeighbourForOutputSignal(pos, this);
         }
         super.onRemove(state, level, pos, next, moving);
     }
