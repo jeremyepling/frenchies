@@ -9,7 +9,7 @@ For a local repeat, use Python 3.11+, the target's Java on PATH and the exact ja
 ```powershell
 python -B scripts/test_packaged_server.py --matrix
 $revision = git rev-parse HEAD
-$target = '26.3-fabric'
+$target = '1.21.1-neoforge'
 $version = (ConvertFrom-StringData (Get-Content gradle.properties -Raw)).mod_version
 $jar = Get-Item "versions/$target/build/libs/frenchies-$target-$version.jar" -ErrorAction Stop
 $out = "$env:TEMP/frenchies-$revision/$target/server.json"
@@ -25,9 +25,9 @@ For a Nether regression, filter to `frenchies:frenchie_delivery_cross_dimension`
 
 ## Gameplay checks
 
-Start with 26.3 Fabric on JDK 25. In the Minecraft workspace, run `./Invoke-MinecraftParity.ps1 -Checkout <feature-checkout>` to test, assemble and compile scripted fixtures on every supported version and loader. Use Invoke-MinecraftCheck with Build for Gradle checks, Headless for server tests and ScriptedClient for the in-game fixtures. Use a private game directory and check the input guard.
+Start with 1.21.1 NeoForge. Run Gradle on JDK 25 with the Java 21 game toolchain. In the Minecraft workspace, run `./Invoke-MinecraftParity.ps1 -Checkout <feature-checkout>` to test, assemble and compile scripted fixtures on every supported version and loader. Use Invoke-MinecraftCheck with Build for Gradle checks, Headless for server tests and ScriptedClient for the in-game fixtures. Use a private game directory and check the input guard.
 
-The singleplayer runner accepts `-Target` and `-Loader` for both loaders. Use `-Target 26.3 -Loader fabric` for integration. The multiplayer runners use NeoForge server and input events. Provider cases need the corresponding provider.
+The singleplayer runner accepts `-Target` and `-Loader` for both loaders. Use `-Target 1.21.1 -Loader neoforge` for integration. The multiplayer runners use NeoForge server and input events. Provider cases need the corresponding provider.
 
 Use the delivery and frontpack cases in `scripts/test_dev_world.ps1` against a closed save. Check full capacity, owner identity and post-reload item counts. For the cross-mod test use FloraFauna’s companions scenario with all four mods. Keep optional provider tests separate from vanilla equipment checks.
 

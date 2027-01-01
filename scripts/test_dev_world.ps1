@@ -3,8 +3,8 @@
 [CmdletBinding(DefaultParameterSetName = 'Selected')]
 param(
     [ValidateSet('1.21.1', '26.1.2', '26.3', '26.4.1')]
-    [string]$Target = '26.3',
-    [ValidateSet('fabric', 'neoforge')][string]$Loader = 'fabric',
+    [string]$Target = '1.21.1',
+    [ValidateSet('fabric', 'neoforge')][string]$Loader = 'neoforge',
     [switch]$PrepareOnly,
     [Parameter(ParameterSetName = 'Selected', Position = 0)]
     [ValidateSet('frenchie', 'frontpack', 'companions', 'delivery', 'weather', 'rest', 'adventure', 'adventureswim', 'adventurecarried', 'adventureflight', 'adventurenether', 'adventureend', 'outfitfit', 'outfitreview', 'scarfreview', 'toycharge', 'ownermenu', 'backpack', 'kitchen', 'mininglight', 'couriermedia')]
@@ -32,9 +32,9 @@ if ($All) {
     throw 'Choose a client scenario, e.g. -Scenario delivery, or use -All for the full gameplay suite.'
 }
 $checkout = Split-Path $PSScriptRoot -Parent
-# Keep the existing Create yard, accessory profiles and Sophisticated Backpacks on NeoForge.
-if (!$PSBoundParameters.ContainsKey('Loader') -and ($AccessoryJar -or 'curios' -in $AccessoryProvider -or 'baubles' -in $AccessoryProvider -or 'backpack' -in $Scenario -or ($Target -eq '1.21.1' -and 'trinkets' -notin $AccessoryProvider))) {
-    $Loader = 'neoforge'
+# Default 1.21.1 to NeoForge, except for Fabric-only Trinkets. Keep explicit loader choices.
+if (!$PSBoundParameters.ContainsKey('Loader') -and 'trinkets' -in $AccessoryProvider) {
+    $Loader = 'fabric'
 }
 $Loader = $Loader.ToLowerInvariant()
 if ($WithSodium -and ($Scenario.Count -ne 1 -or $Scenario[0] -ne 'mininglight')) {
