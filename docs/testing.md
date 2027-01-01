@@ -33,6 +33,19 @@ Use the delivery and frontpack cases in `scripts/test_dev_world.ps1` against a c
 
 [Integration contracts](../INTEGRATIONS.md) · [Workspace verification](https://github.com/jeremyepling/minecraft-workspace/blob/main/workspace/docs/testing.md)
 
+### Replaying weather and travel failures
+
+Keep the first failed `gametest.xml` and `latest.log` together before a replay. Run a single case from the checkout in a guarded Headless session. For example, use `./gradlew.bat :1.21.1-neoforge:runGameTestServer -PskipPlaytestSync '-PgameTestFilter=frenchies:frenchie_home_recall'`. Use the same target and provider flags as the original run. Require a fresh, passing XML entry for the selected case.
+
+| Case | Required observation | Negative control |
+| --- | --- | --- |
+| `frenchies:adventure_snow` | One snowy dog reaches five layers while the sheltered dog stays dry. Both finish under cover. | A roof above both dogs prevents the initial exposure check from passing. |
+| `frenchies:companion_reaction_quiet` | The dog voluntarily sits under the only roof, rests, then leaves the pose when the owner moves. | Removing the roof fails the sky check before the dog stands up. |
+| `frenchies:frenchie_home_recall` | The parked dog unloads. A stranger gets zero recalls. Two owner calls produce one reload at the bed and one empty dog beside the owner. | Accepting the stranger's request fails immediately, even if the bed is still unloaded. |
+| `frenchies:companion_waystones` | Add `-PgameTestWaystones=true -PproviderSuite=true`. Both destinations must tick before the first warp. Check all nine phases, including cancellation and passenger retention. | Moving a seated dog fails the source and transfer-count checks. |
+
+For a suite-order replay, use `python -B scripts/provider_matrix.py run 1.21.1-neoforge --evidence <new-absolute-directory>` in the same guard. The runner checks both provider modes. The weather cases report sky access, precipitation and positions. The travel cases report destination readiness and the last observed recall or warp state. Never fetch the bed chunk during the refusal check.
+
 ### Two-client evidence
 
 Run the NeoForge pair under the installed workspace guard with Python 3.11+ available. From the Frenchies checkout, use

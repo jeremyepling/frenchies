@@ -91,7 +91,7 @@ class ProviderTests(unittest.TestCase):
                 self.assertIn("--offline", command)
                 providers = {name: "test-version" for name, installed in
                              json.loads(env["FRENCHIES_PROVIDER_EXPECTATIONS"]).items() if installed}
-                names = matrix.expectations(target) if present else matrix.LIFECYCLE_CASES | {
+                names = matrix.expectations(target) if present else matrix.SHARED_CASES | {
                     "frenchies:dog_treat_registration", "frenchies:frenchie_frontpack_right_click_equip",
                     "frenchies:frenchie_unavailable_death",
                 }
@@ -115,5 +115,8 @@ class ProviderTests(unittest.TestCase):
             self.assertEqual(result["providers"], {"waystones": "test-version"})
             self.assertIn("companion_waystones", result["tests"])
             self.assertNotIn("companion_waystones", result["absentTests"])
+            for name in ("adventure_snow", "companion_reaction_quiet", "frenchie_home_recall"):
+                self.assertIn(name, result["tests"])
+                self.assertIn(name, result["absentTests"])
             self.assertTrue((evidence / "present/gametest.xml").is_file())
             self.assertTrue((evidence / "absent/latest.log").is_file())

@@ -466,7 +466,6 @@ final class CompanionWhistleTests {
             boolean offlineAtJoin;
             boolean loaded;
             boolean ticking;
-            long lastPoll = startNanos;
 
             void mark(String event) {
                 com.mojang.logging.LogUtils.getLogger().info("Kennel {} dog {} {} tick=+{} elapsed={}ms",
@@ -484,24 +483,9 @@ final class CompanionWhistleTests {
                     mark("entities ticking");
                 }
             }
-
-            void yieldToWorkers() {
-                // GameTest can sprint all 5,000 ticks in under two seconds. Pace only outstanding
-                // async work, returning every tick for the server to drain its own callbacks.
-                long remaining = TimeUnit.MILLISECONDS.toNanos(2) - (System.nanoTime() - lastPoll);
-                // Server work signals can consume a park permit before the interval elapses.
-                if (remaining > 0) {
-                    try {
-                        TimeUnit.NANOSECONDS.sleep(remaining);
-                    } catch (InterruptedException interrupted) {
-                        Thread.currentThread().interrupt();
-                        throw new AssertionError("Interrupted during kennel reload", interrupted);
-                    }
-                }
-                lastPoll = System.nanoTime();
-            }
         }
         var reload = new Reload();
+        var pacer = new GameTestPacer();
         h.startSequence().thenWaitUntil(() -> h.assertTrue(level.areEntitiesActuallyLoadedAndTicking(remote), "Kennel did not load"))
         .thenExecute(() -> dog.snapTo(kennel, 0, 0))
         .thenExecuteAfter(30, () -> {
@@ -548,7 +532,7 @@ final class CompanionWhistleTests {
         })
         .thenWaitUntil(() -> {
             reload.observe();
-            if (reload.joins.get() == 0) reload.yieldToWorkers();
+            if (reload.joins.get() == 0) pacer.yieldToWorkers();
             h.assertTrue(reload.joins.get() == 1, "Whistle did not reload exactly one original dog at the remote kennel");
         })
         .thenExecute(() -> h.assertTrue(reload.offlineAtJoin
@@ -571,7 +555,7 @@ final class CompanionWhistleTests {
         .thenExecuteAfter(1, () -> tickets.addTicketWithRadius(TicketType.FORCED, remote, 2))
         .thenWaitUntil(() -> {
             boolean ready = level.areEntitiesActuallyLoadedAndTicking(remote);
-            if (!ready) reload.yieldToWorkers();
+            if (!ready) pacer.yieldToWorkers();
             else reload.mark("test visit ticking");
             h.assertTrue(ready, "Test visit did not reopen kennel");
         })

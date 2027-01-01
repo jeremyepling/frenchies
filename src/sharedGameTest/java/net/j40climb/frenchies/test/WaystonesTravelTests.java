@@ -104,7 +104,12 @@ final class WaystonesTravelTests {
             @Override public void testStructureLoaded(GameTestInfo info) {}
             @Override public void testAddedForRerun(GameTestInfo original, GameTestInfo copy, GameTestRunner runner) {}
             @Override public void testPassed(GameTestInfo info, GameTestRunner runner) { cleanup(); }
-            @Override public void testFailed(GameTestInfo info, GameTestRunner runner) { cleanup(); }
+            @Override public void testFailed(GameTestInfo info, GameTestRunner runner) {
+                LOGGER.error("companion_waystones source={} distant={} nether={} warp={} owner={} completed={}",
+                        sourcePos, distant.describe(), crossDimension.describe(), trial.warp,
+                        trial.owner == null ? null : trial.owner.position(), trial.result != null);
+                cleanup();
+            }
 
             private void cleanup() {
                 active = null;
@@ -116,8 +121,13 @@ final class WaystonesTravelTests {
             }
         });
 
-        var sequence = h.startSequence().thenWaitUntil(() -> h.assertTrue(distant.ticking() && crossDimension.ticking(),
-                "The prepared Waystone destinations are not entity-ticking yet"));
+        var pacer = new GameTestPacer();
+        var sequence = h.startSequence().thenWaitUntil(() -> {
+            if (distant.ticking() && crossDimension.ticking()) return;
+            pacer.yieldToWorkers();
+            h.assertTrue(false, "The prepared Waystone destinations are not entity-ticking yet: "
+                    + distant.describe() + ", " + crossDimension.describe());
+        });
         // Each phase uses new players and dogs. Only this opt-in test changes Waystones' server rules.
         for (var warp : Warp.values()) {
             sequence.thenExecute(() -> {
@@ -159,6 +169,7 @@ final class WaystonesTravelTests {
         private FrenchieEntity leashed;
         private FrenchieEntity passenger;
         private boolean cancel;
+        private Warp warp;
         private WaystoneTeleportEvent.Complete result;
 
         private Trial(GameTestHelper h, Waystone source, Landing distant, Landing crossDimension) {
@@ -169,6 +180,7 @@ final class WaystonesTravelTests {
         }
 
         private void start(Warp warp) {
+            this.warp = warp;
             cancel = warp == Warp.CANCELLED;
             owner = player("WarpBagOwner", 4.5);
             visitor = player("WarpBagVisitor", 6.5);
@@ -387,6 +399,7 @@ final class WaystonesTravelTests {
             level.getChunkSource().addTicketWithRadius(TicketType.FORCED, chunk, 2);
             for (var floor : BlockPos.betweenClosed(pos.offset(-4, -1, -4), pos.offset(4, -1, 4))) {
                 level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+                for (int dy = 1; dy <= 3; dy++) level.setBlockAndUpdate(floor.above(dy), Blocks.AIR.defaultBlockState());
             }
             return new Landing(level, pos, placeWaystone(level, pos));
         }
@@ -394,6 +407,10 @@ final class WaystonesTravelTests {
         boolean ticking() {
             var chunk = ChunkPos.containing(pos);
             return level.areEntitiesActuallyLoadedAndTicking(chunk);
+        }
+
+        String describe() {
+            return level.dimension() + " " + pos + " loaded=" + level.hasChunkAt(pos) + " ticking=" + ticking();
         }
 
         void release() {

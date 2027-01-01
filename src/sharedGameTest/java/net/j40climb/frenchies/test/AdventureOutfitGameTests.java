@@ -3,6 +3,7 @@ package net.j40climb.frenchies.test;
 import net.j40climb.frenchies.common.entity.frenchie.AdventureOutfit;
 import net.j40climb.frenchies.common.entity.frenchie.FrenchieEntity;
 import net.j40climb.frenchies.common.entity.frenchie.travel.ExplorerOutfit;
+import net.j40climb.frenchies.common.entity.frenchie.weather.WeatherPlayGoal;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -42,37 +43,58 @@ import static net.j40climb.frenchies.test.CompanionTravelTests.player;
 final class AdventureOutfitGameTests {
     static void snow(GameTestHelper h) {
         var level = h.getLevel();
-        var from = h.absolutePos(new BlockPos(0, 0, 0)).below(3);
-        var to = h.absolutePos(new BlockPos(10, 5, 10));
+        // Biome lookup can select a neighboring quart outside the yard.
+        var from = h.absolutePos(new BlockPos(-4, -4, -4));
+        var to = h.absolutePos(new BlockPos(14, 6, 14));
         var original = level.getBiome(h.absolutePos(new BlockPos(5, 1, 5)));
         var snowy = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.SNOWY_PLAINS);
-        h.assertTrue(FillBiomeCommand.fill(level, from, to, snowy).left().orElse(0) > 0,
-                "Could not make the yard cold enough for snowfall");
-        h.testInfo.addListener(new GameTestListener() {
-            @Override public void testStructureLoaded(GameTestInfo info) {}
-            @Override public void testAddedForRerun(GameTestInfo originalTest, GameTestInfo copy, GameTestRunner runner) {}
-            @Override public void testPassed(GameTestInfo info, GameTestRunner runner) { restore(); }
-            @Override public void testFailed(GameTestInfo info, GameTestRunner runner) { restore(); }
-
-            private void restore() { FillBiomeCommand.fill(level, from, to, original); }
-        });
-
+        var open = new BlockPos(3, 1, 5);
+        var covered = new BlockPos(7, 1, 5);
+        boolean needsSnow = !level.getBiome(h.absolutePos(open)).is(Biomes.SNOWY_PLAINS)
+                || !level.getBiome(h.absolutePos(covered)).is(Biomes.SNOWY_PLAINS);
+        if (needsSnow) {
+            h.assertTrue(FillBiomeCommand.fill(level, from, to, snowy).left().orElse(0) > 0,
+                    "Could not make the yard cold enough for snowfall");
+        }
+        YardExposure.clearPlatforms(h, open, covered);
         addShelter(h, 7);
         var owner = player(h, 5.5, 5.5);
         var exposed = h.spawn(FrenchieRegistry.FRENCHIE.get(), 3, 1, 5);
         var sheltered = h.spawn(FrenchieRegistry.FRENCHIE.get(), 7, 1, 5);
+        h.testInfo.addListener(new GameTestListener() {
+            @Override public void testStructureLoaded(GameTestInfo info) {}
+            @Override public void testAddedForRerun(GameTestInfo originalTest, GameTestInfo copy, GameTestRunner runner) {}
+            @Override public void testPassed(GameTestInfo info, GameTestRunner runner) { restore(); }
+            @Override public void testFailed(GameTestInfo info, GameTestRunner runner) {
+                com.mojang.logging.LogUtils.getLogger().error("adventure_snow owner={} exposed={} layers={} sheltered={} layers={}",
+                        owner.position(), YardExposure.describe(level, BlockPos.containing(exposed.getEyePosition())),
+                        exposed.snowLayer(), YardExposure.describe(level, BlockPos.containing(sheltered.getEyePosition())),
+                        sheltered.snowLayer());
+                restore();
+            }
+
+            private void restore() {
+                if (needsSnow) FillBiomeCommand.fill(level, from, to, original);
+            }
+        });
+
         exposed.tame(owner);
         sheltered.tame(owner);
         exposed.sitDown();
         sheltered.sitDown();
 
+        var pacer = new GameTestPacer();
         h.startSequence()
                 .thenWaitUntil(() -> {
                     var exposedEyes = BlockPos.containing(exposed.getEyePosition());
                     var shelteredEyes = BlockPos.containing(sheltered.getEyePosition());
-                    h.assertTrue(net.j40climb.frenchies.common.entity.frenchie.weather.WeatherPlayGoal.precipitationAt(level, exposedEyes) == Precipitation.SNOW
-                                    && net.j40climb.frenchies.common.entity.frenchie.weather.WeatherPlayGoal.precipitationAt(level, shelteredEyes) == Precipitation.NONE,
-                            "Snowfall fixture did not expose one Frenchie and shelter the other");
+                    boolean ready = level.getBiome(exposedEyes).is(Biomes.SNOWY_PLAINS)
+                            && level.getBiome(shelteredEyes).is(Biomes.SNOWY_PLAINS)
+                            && level.canSeeSky(exposedEyes) && !level.canSeeSky(shelteredEyes)
+                            && WeatherPlayGoal.precipitationAt(level, exposedEyes) == Precipitation.SNOW
+                            && WeatherPlayGoal.precipitationAt(level, shelteredEyes) == Precipitation.NONE;
+                    if (!ready) pacer.yieldToWorkers();
+                    h.assertTrue(ready, "Snowfall fixture did not expose one Frenchie and shelter the other");
                 })
                 .thenExecuteFor(100, () -> h.assertTrue(exposed.snowLayer() <= 2 && sheltered.snowLayer() == 0,
                         "Coat accumulated too quickly or accumulated under shelter"))
@@ -83,7 +105,13 @@ final class AdventureOutfitGameTests {
                         "Snow vanished abruptly or accumulated under shelter"))
                 .thenWaitUntil(() -> h.assertTrue(exposed.snowLayer() == 0 && exposed.adventureOutfit() == AdventureOutfit.WINTER,
                         "Coat did not melt normally while the cold-weather outfit remained equipped"))
-                .thenExecute(() -> disconnect(owner)).thenSucceed();
+                .thenExecute(() -> {
+                    var eyes = BlockPos.containing(exposed.getEyePosition());
+                    h.assertTrue(!level.canSeeSky(eyes) && WeatherPlayGoal.precipitationAt(level, eyes) == Precipitation.NONE
+                                    && sheltered.snowLayer() == 0,
+                            "Melting control did not end under shelter");
+                    disconnect(owner);
+                }).thenSucceed();
     }
 
     private static void addShelter(GameTestHelper h, int x) {

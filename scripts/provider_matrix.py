@@ -71,12 +71,19 @@ LIFECYCLE_CASES = {
 }
 
 
+SHARED_CASES = LIFECYCLE_CASES | {
+    "frenchies:adventure_snow",
+    "frenchies:companion_reaction_quiet",
+    "frenchies:frenchie_home_recall",
+}
+
+
 def expectations(target):
     names = supported(target["minecraft"], target["loader"])
     tests = {"frenchie_unavailable_death", "dog_treat_registration"}
     for name in names:
         tests.update(PROVIDERS[name].get("tests", []))
-    return LIFECYCLE_CASES | {"frenchies:" + case for case in tests}
+    return SHARED_CASES | {"frenchies:" + case for case in tests}
 
 
 def verify(report, expected):
@@ -121,7 +128,7 @@ def capture_mode(target, output, providers, offline):
             shutil.copyfile(logs[0], output / "latest.log")
     if len(reports) != 1 or len(logs) != 1:
         raise ValueError(f"Expected one fresh GameTest report and log, got {reports} and {logs}")
-    required = expectations(target) if providers else LIFECYCLE_CASES | {
+    required = expectations(target) if providers else SHARED_CASES | {
         "frenchies:dog_treat_registration", "frenchies:frenchie_frontpack_right_click_equip",
         "frenchies:frenchie_unavailable_death",
     }
@@ -211,7 +218,7 @@ def run(keys, *, lifecycle=False, providers=True, seed=None, steps=None):
         fresh = [p for p in ROOT.glob(pattern) if previous.get(p) != p.stat().st_mtime_ns]
         if len(fresh) != 1:
             raise ValueError(f"Expected one fresh report matching {pattern}, got {fresh}")
-        required = expectations(target) if providers else LIFECYCLE_CASES
+        required = expectations(target) if providers else SHARED_CASES
         if lifecycle:
             required = {name for name in required if name.startswith("frenchies:lifecycle_")}
         verify(fresh[0], required)

@@ -133,21 +133,37 @@ final class CompanionReactionTests {
         var sheltered = new BlockPos(4, 1, 6);
         var open = new BlockPos(6, 1, 4);
         var campfire = new BlockPos(8, 1, 5);
+        YardExposure.clearPlatforms(h, sheltered, open, sheltered.east(4));
         h.setBlock(sheltered.above(3), Blocks.STONE);
         // The old preference ranked the open spot near the lit campfire ahead of shelter.
         h.setBlock(campfire, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, true));
         var shelteredSpot = Vec3.atBottomCenterOf(h.absolutePos(sheltered));
+        var level = h.getLevel();
+        var pacer = new GameTestPacer();
+        Runnable checkShelter = () -> {
+            var roof = h.absolutePos(sheltered);
+            var rear = h.absolutePos(open);
+            var side = h.absolutePos(sheltered.east(4));
+            boolean ready = !level.canSeeSky(roof) && level.canSeeSky(rear) && level.canSeeSky(side);
+            if (!ready) {
+                pacer.yieldToWorkers();
+                h.assertTrue(false, "Fixture needs a sheltered spot and an open spot beside the owner. Owner="
+                        + owner.position() + " dog=" + dog.position() + " sheltered=" + YardExposure.describe(level, roof)
+                        + " open=" + YardExposure.describe(level, rear) + " side=" + YardExposure.describe(level, side));
+            }
+        };
         // Keep the dog beside a clear approach while its owner meets the idle requirement.
         // A roaming dog can otherwise end up across the fire, where the safe fallback is an open spot.
-        h.startSequence().thenExecuteAfter(820, dog::standUp)
+        h.startSequence().thenWaitUntil(checkShelter)
+                .thenExecuteAfter(820, () -> {
+                    checkShelter.run();
+                    dog.standUp();
+                })
                 .thenWaitUntil(() -> h.assertTrue(dog.playPose() == PlayPose.AMBIENT_SIT
                                 && dog.distanceToSqr(owner) <= 12 && !dog.isOrderedToSit(),
                         "Idle dog never sat beside its owner voluntarily"))
                 .thenExecute(() -> {
-                    h.assertTrue(!h.getLevel().canSeeSky(h.absolutePos(sheltered))
-                                    && h.getLevel().canSeeSky(h.absolutePos(open))
-                                    && h.getLevel().canSeeSky(h.absolutePos(sheltered.east(4))),
-                            "Fixture needs a sheltered spot and an open spot beside the owner");
+                    checkShelter.run();
                     h.assertTrue(dog.distanceToSqr(shelteredSpot) < 0.8,
                             "Expected sheltered rest at " + sheltered + ", but the dog sat at " + h.relativePos(dog.blockPosition()));
                     // Looking at the resting dog must not start an unsolicited pet invitation.
