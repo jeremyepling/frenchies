@@ -584,6 +584,7 @@ final class FrenchieDeliveryGameTests {
         if (outcome.equals("offline")) {
             level.setBlockAndUpdate(comparator, Blocks.COMPARATOR.defaultBlockState()
                     .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+            level.setBlockAndUpdate(pos.north(), Blocks.REDSTONE_LAMP.defaultBlockState());
             expectMailSignal(h, comparator, 0);
         }
         var previous = parcel();
@@ -669,6 +670,14 @@ final class FrenchieDeliveryGameTests {
     private static void expectMailSignal(GameTestHelper h, BlockPos comparator, int expected) {
         var level = h.getLevel();
         h.assertTrue(level.getBlockState(comparator).is(Blocks.COMPARATOR), "Mailbox comparator missing");
+        var pos = comparator.north();
+        for (var direction : Direction.values()) {
+            int power = level.getSignal(pos, direction);
+            h.assertTrue(power == (expected == 0 ? 0 : 15), "Mailbox power on " + direction + " was " + power);
+        }
+        var lamp = level.getBlockState(pos.north());
+        h.assertTrue(lamp.is(Blocks.REDSTONE_LAMP) && lamp.getValue(BlockStateProperties.LIT) == (expected != 0),
+                "Adjacent lamp did not follow mail presence");
         int actual = level.getSignal(comparator, Direction.NORTH);
         h.assertTrue(actual == expected, "Mailbox comparator expected " + expected + " but read " + actual);
     }

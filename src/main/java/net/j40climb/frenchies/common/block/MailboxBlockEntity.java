@@ -30,6 +30,8 @@ import java.util.UUID;
 public final class MailboxBlockEntity extends BaseContainerBlockEntity implements WorldlyContainer {
     private static final int[] NO_SLOTS = {};
     private NonNullList<ItemStack> items = NonNullList.withSize(27, ItemStack.EMPTY);
+    // Only suppress redundant neighbor updates. The inventory remains the source of the signal.
+    private boolean lastHasMail;
     private UUID owner;
     private UUID id;
 
@@ -60,6 +62,22 @@ public final class MailboxBlockEntity extends BaseContainerBlockEntity implement
 
     @Override
     public boolean stillValid(Player player) { return ownedBy(player) && super.stillValid(player); }
+
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        if (!(level instanceof ServerLevel server) || isRemoved()) return;
+        boolean hasMail = !isEmpty();
+        if (lastHasMail == hasMail) return;
+        lastHasMail = hasMail;
+        server.updateNeighborsAt(worldPosition, getBlockState().getBlock());
+    }
+
+    @Override
+    public void clearContent() {
+        super.clearContent();
+        setChanged();
+    }
 
     public boolean deposit(ItemStack bundle) {
         if (bundle.isEmpty() || bundle.getCount() > getMaxStackSize(bundle)) return false;
@@ -105,6 +123,7 @@ public final class MailboxBlockEntity extends BaseContainerBlockEntity implement
         id = input.read("MailboxId", UUIDUtil.CODEC).orElse(null);
         items = NonNullList.withSize(getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(input, items);
+        lastHasMail = !isEmpty();
     }
 
     @Override
@@ -122,6 +141,7 @@ public final class MailboxBlockEntity extends BaseContainerBlockEntity implement
         id = tag.hasUUID("MailboxId") ? tag.getUUID("MailboxId") : null;
         items = NonNullList.withSize(getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag, items, registries);
+        lastHasMail = !isEmpty();
     }
 
     @Override

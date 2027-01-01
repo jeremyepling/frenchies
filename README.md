@@ -56,7 +56,7 @@ Send a bundle across dimensions with a four-legged courier. Your Frenchie can si
 
 For a round trip, place your own Mailbox and send the bundle to your name in the delivery menu. Your Frenchie leaves the bundle inside and comes back to you. If the box is full, the dog brings it back.
 
-Point a redstone comparator away from the Mailbox to read its 27 slots like a barrel. An empty box gives 0, one bundle gives 1 and a full box gives 15. Put a lamp right against the comparator output to catch even the first letter. Only the owner can open the Mailbox and hoppers cannot take the mail.
+Place a Redstone Lamp against the Mailbox or sneak-place a Create Redstone Link on its side. The first delivery powers every face at strength 15 until you collect the last item. A Comparator pointing away from the Mailbox still reads its 27 slots like a Barrel. An empty box gives 0, one Bundle gives 1 and a full box gives 15. Only the owner can open the Mailbox and hoppers cannot take the mail.
 
 [Meet your Frenchie](docs/player-guide.md#meet-your-frenchie) · [Build an agility course](docs/player-guide.md#build-an-agility-course) · [Toys and treats](docs/item-interactions.md)
 
