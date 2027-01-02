@@ -9,7 +9,6 @@ import net.j40climb.frenchies.common.entity.frenchie.delivery.DeliveryPopupPaylo
 import net.j40climb.frenchies.common.entity.frenchie.recall.FrenchieCommands;
 import net.j40climb.frenchies.setup.FrenchieRegistry;
 import net.j40climb.frenchies.setup.WaystonesCompat;
-import net.j40climb.frenchies.test.CompanionTests;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
@@ -17,11 +16,9 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
-import java.util.Arrays;
 
 @Mod(Frenchies.MOD_ID)
 public final class NeoForgeFrenchies {
@@ -43,14 +40,6 @@ public final class NeoForgeFrenchies {
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(DogBackpackIntegration::initialize));
         //?}
         NeoForge.EVENT_BUS.addListener(NeoForgeFrenchies::commands);
-        if (Arrays.asList(System.getProperty("neoforge.enabledGameTestNamespaces", "").split(",")).contains(Frenchies.MOD_ID)) {
-            //? if >=26.1 {
-            bus.addListener((RegisterGameTestsEvent event) ->
-                    new CompanionTests(event::registerEnvironment, event::registerTest).register());
-            //?} else {
-            /*bus.addListener((RegisterGameTestsEvent event) -> event.register(CompanionTests.Generator.class));
-            *///?}
-        }
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {

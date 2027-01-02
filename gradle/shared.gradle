@@ -160,3 +160,5 @@ if (rendererFiles != null) {
 tasks.matching { it.name == 'runWorldPlaytest' }.configureEach {
     timeout = Duration.ofMinutes(4)
 }
+
+apply from: rootProject.file('gradle/game-tests.gradle')
