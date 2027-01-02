@@ -8,23 +8,25 @@ run-name: >-
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    paths-ignore: ['*.md', '*.rst', 'docs/**']
   push:
     branches: [main, '[0-9]+.[0-9]+', '[0-9]+.[0-9]+.[0-9]+']
     tags: ['**']
-    paths-ignore: ['*.md', '*.rst', 'docs/**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.event.pull_request.number || github.ref }}
+  group: build-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
+  scope:
+    uses: jeremyepling/minecraft-workspace/.github/workflows/prose.yml@fb770a242aaffcde12a6f82139f51d0ca472aa3f
+
   previous:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: scope
+    if: needs.scope.outputs.prose != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -38,9 +40,8 @@ jobs:
         uses: jeremyepling/minecraft-workspace/workspace/tools/ci_scope@eb466bb0d91082b824ad2241e071471fe035fa7a
 
   build:
-    needs: previous
-    # PRs, tags, manual runs and missing evidence all take the normal test path.
-    if: ${{ !cancelled() && needs.previous.outputs.verified != 'true' }}
+    needs: [scope, previous]
+    if: ${{ !cancelled() && needs.scope.outputs.prose != 'true' && needs.previous.outputs.verified != 'true' }}
     uses: jeremyepling/minecraft-workspace/.github/workflows/ci.yml@1b546e61a5c679a53cc0035c813d80114b1c5eb1
 
   server-targets:
